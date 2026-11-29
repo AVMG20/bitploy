@@ -182,7 +182,9 @@ func TestAddDomain(t *testing.T) {
 	// Validation and reserved names.
 	_, err = e.svc.AddDomain(ctx, e.owner, "quiet-otter-3f9a", "https://x.example.com/")
 	wantCode(t, err, "domain_invalid")
-	_, err = e.svc.AddDomain(ctx, e.owner, "quiet-otter-3f9a", "other.bitploy.test")
+	_, err = e.svc.AddDomain(ctx, e.owner, "quiet-otter-3f9a", "bitploy.test")
+	wantCode(t, err, "domain_reserved")
+	_, err = e.svc.AddDomain(ctx, e.owner, "quiet-otter-3f9a", "edge.bitploy.test")
 	wantCode(t, err, "domain_reserved")
 	_, err = e.svc.AddDomain(ctx, e.owner, "bot-worker", "bot.example.com")
 	wantCode(t, err, "domain_worker_app")

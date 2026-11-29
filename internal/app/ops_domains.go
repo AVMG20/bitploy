@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/AVMG20/bitploy/internal/apperr"
+	"github.com/AVMG20/bitploy/internal/deploy"
 	"github.com/AVMG20/bitploy/internal/domains"
 	"github.com/AVMG20/bitploy/internal/ids"
 	"github.com/AVMG20/bitploy/internal/store/db"
@@ -40,10 +41,78 @@ func (s *Service) dnsResolvers() []domains.Named {
 	return domains.PublicResolvers()
 }
 
+// appDomainName reports whether host is <name>.<app domain>: an address on
+// one of bitploy's own domains, which any app can take as an extra domain. It
+// uses that domain's DNS and certificate, so it needs no records and no check.
+func (s *Service) appDomainName(host string) (name, domain string, ok bool) {
+	name, domain, ok = s.AppHostSlug(host)
+	return name, domain, ok && name != ""
+}
+
+// checkAppDomainName runs before an app takes <name>.<domain> as an extra
+// domain: the name follows the slug rules, the owner may use the domain, and
+// no other app has that address.
+func (s *Service) checkAppDomainName(ctx context.Context, app db.App, ownerUser db.User, host, name, domain string) error {
+	if e := deploy.ValidateSlug(name); e != nil {
+		if e.Code == "slug_reserved" {
+			return apperr.BadRequest("domain_reserved", quote(host)+" is reserved by bitploy.", e.Hint).WithNext("add_domain")
+		}
+		return apperr.BadRequest("domain_invalid", quote(host)+" cannot be used: "+e.Message, e.Hint).WithNext("add_domain")
+	}
+	base := s.normalizeBaseDomain(domain)
+	if err := s.reservedHostErr(name, base); err != nil {
+		return err
+	}
+	if base != "" {
+		if _, err := s.pickAppDomain(ctx, ownerUser, domain); err != nil {
+			return err
+		}
+	}
+	taken := func() error {
+		return apperr.Conflict("domain_taken", quote(host)+" is already the address of another app.",
+			"Pick another name on "+domain+".")
+	}
+	if other, err := s.Q.GetAppBySlug(ctx, name); err == nil {
+		if other.ID == app.ID && s.appDomainOf(other) == domain {
+			return apperr.BadRequest("domain_invalid", quote(host)+" is already the address of this app.", "Pick another name on "+domain+".")
+		}
+		if s.appDomainOf(other) == domain {
+			return taken()
+		}
+	} else if !errors.Is(err, sql.ErrNoRows) {
+		return apperr.Internal(err)
+	}
+	if res, err := s.Q.GetSlugReservation(ctx, name); err == nil && res.ExpiresAt > s.now() && res.UserID != app.UserID {
+		return taken()
+	} else if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return apperr.Internal(err)
+	}
+	return nil
+}
+
+// hostClaimedErr refuses an app address (<slug>.<domain>) that an app already
+// has as an extra domain.
+func (s *Service) hostClaimedErr(ctx context.Context, slug, baseDomain string) error {
+	_, err := s.Q.OpsGetDomainByHostname(ctx, s.Cfg.AppHostOn(slug, baseDomain))
+	if err == nil {
+		return slugTaken(slug)
+	}
+	if !errors.Is(err, sql.ErrNoRows) {
+		return apperr.Internal(err)
+	}
+	return nil
+}
+
 func (s *Service) domainView(d db.Domain) Domain {
-	recs, notes := domains.RecordsFor(d.Hostname, d.TxtToken, domains.Targets{
-		EdgeHost: s.Cfg.EdgeHost, IPv4: s.Cfg.ServerIPv4, IPv6: s.Cfg.ServerIPv6,
-	})
+	var recs []domains.Record
+	var notes []string
+	if _, domain, ok := s.appDomainName(d.Hostname); ok {
+		notes = []string{d.Hostname + " is on " + domain + ", a bitploy domain, so it uses that domain's DNS and certificate: there is nothing to set up."}
+	} else {
+		recs, notes = domains.RecordsFor(d.Hostname, d.TxtToken, domains.Targets{
+			EdgeHost: s.Cfg.EdgeHost, IPv4: s.Cfg.ServerIPv4, IPv6: s.Cfg.ServerIPv6,
+		})
+	}
 	v := Domain{
 		ID: d.ID, Hostname: d.Hostname, Status: d.Status, LastError: d.LastError,
 		Records: make([]DNSRecord, len(recs)), Notes: notes,
@@ -81,9 +150,14 @@ func (s *Service) AddDomain(ctx context.Context, a Actor, ref, hostname string) 
 	if err != nil {
 		return Domain{}, err
 	}
-	host, verr := domains.Validate(hostname, s.domainRules())
-	if verr != nil {
-		return Domain{}, verr
+	host := domains.Normalize(hostname)
+	name, onDomain, own := s.appDomainName(host)
+	if !own {
+		h, verr := domains.Validate(hostname, s.domainRules())
+		if verr != nil {
+			return Domain{}, verr
+		}
+		host = h
 	}
 	if app.Type == "worker" {
 		return Domain{}, apperr.BadRequest("domain_worker_app",
@@ -112,6 +186,11 @@ func (s *Service) AddDomain(ctx context.Context, a Actor, ref, hostname string) 
 	owner, err := s.Q.GetUser(ctx, app.UserID)
 	if err != nil {
 		return Domain{}, apperr.Internal(err)
+	}
+	if own {
+		if err := s.checkAppDomainName(ctx, app, owner, host, name, onDomain); err != nil {
+			return Domain{}, err
+		}
 	}
 	n, err := s.Q.OpsCountDomainsByApp(ctx, app.ID)
 	if err != nil {
@@ -254,6 +333,17 @@ func (s *Service) runDomainCheck(ctx context.Context, a Actor, d db.Domain, manu
 
 	if d.Status == "issuing_cert" {
 		return s.finishDomain(ctx, a, d) // DNS already passed; the route write failed or is retried
+	}
+	if _, _, own := s.appDomainName(d.Hostname); own {
+		// the app domain's own DNS and certificate: nothing to check
+		if d.Status == "active" {
+			return s.saveDomain(ctx, a, d, "active", "", d.CheckUntil, d.ActivatedAt)
+		}
+		d, err := s.saveDomain(ctx, a, d, "issuing_cert", "", d.CheckUntil, d.ActivatedAt)
+		if err != nil {
+			return d, err
+		}
+		return s.finishDomain(ctx, a, d)
 	}
 
 	cctx, cancel := context.WithTimeout(ctx, domainCheckTimeout)

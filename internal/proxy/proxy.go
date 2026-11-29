@@ -15,10 +15,13 @@ import (
 
 // Route is everything Traefik needs to serve one app.
 type Route struct {
-	Slug     string
-	Host     string   // quiet-otter-3f9a.bitploy.nl
-	Custom   []string // active custom hostnames, served with certResolver letsencrypt
-	Upstream string   // http://bp-quiet-otter-3f9a-7:8080; empty = app not serving (catch-all takes over)
+	Slug   string
+	Host   string   // quiet-otter-3f9a.bitploy.nl
+	Custom []string // active custom hostnames, served with certResolver letsencrypt
+	// Names are extra hostnames on an app domain (en.example.com), served
+	// with the app domains' certificates like Host.
+	Names    []string
+	Upstream string // http://bp-quiet-otter-3f9a-7:8080; empty = app not serving (catch-all takes over)
 	// Candidate is the upstream of a new container during its health check.
 	// It is exposed only on the internal entrypoint under CandidateHost(slug),
 	// so bitploy can probe it through Traefik before the swap.
@@ -199,6 +202,15 @@ func (w *Writer) Render(r Route) ([]byte, error) {
 			}
 		}
 		f.HTTP.Routers[RootRouterName(r.Slug)] = rr
+	}
+	names := append([]string(nil), r.Names...)
+	sort.Strings(names)
+	for _, h := range names {
+		nr := router{Rule: fmt.Sprintf("Host(`%s`)", h), EntryPoints: []string{w.entry()}, Service: name, Middlewares: public}
+		if w.TLS {
+			nr.TLS = &tlsConf{}
+		}
+		f.HTTP.Routers[hostRouterName(r.Slug, h)] = nr
 	}
 	custom := append([]string(nil), r.Custom...)
 	sort.Strings(custom)

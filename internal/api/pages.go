@@ -69,6 +69,8 @@ func (a *API) appPage(w http.ResponseWriter, r *http.Request, slug, domain strin
 		var err error
 		if slug == "" {
 			row, err = a.svc.Q.GetRootApp(r.Context(), domain)
+		} else if d, derr := a.svc.Q.OpsGetDomainByHostname(r.Context(), slug+"."+domain); derr == nil {
+			row, err = a.svc.Q.GetApp(r.Context(), d.AppID) // an extra domain of an app
 		} else {
 			row, err = a.svc.Q.GetAppBySlug(r.Context(), slug)
 			if err == nil && !strings.EqualFold(a.svc.AppDomainOf(row), domain) {

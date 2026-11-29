@@ -699,6 +699,9 @@ func (s *Service) UpdateApp(ctx context.Context, a Actor, ref string, in UpdateA
 		if err := s.reservedHostErr(row.Slug, p.BaseDomain); err != nil {
 			return App{}, err
 		}
+		if err := s.hostClaimedErr(ctx, row.Slug, p.BaseDomain); err != nil {
+			return App{}, err
+		}
 	}
 
 	if renamed {
@@ -1324,6 +1327,9 @@ func (s *Service) checkSlugFree(ctx context.Context, slug, userID, baseDomain st
 	// (BITPLOY_PUBLIC_URL, BITPLOY_EDGE_HOST). An app with that label would get
 	// a router for the same hostname and could serve a fake login page there.
 	if err := s.reservedHostErr(slug, baseDomain); err != nil {
+		return err
+	}
+	if err := s.hostClaimedErr(ctx, slug, baseDomain); err != nil {
 		return err
 	}
 	n, err := s.Q.AppSlugExists(ctx, slug)

@@ -295,7 +295,13 @@ func (s *Service) desiredRoute(ctx context.Context, app db.App) proxy.Route {
 	// public service, and apps.type follows it once that deployment is live.
 	if app.Type == "web" || s.candidate(app.ID) != "" {
 		if hs, err := s.ActiveHostnames(ctx, app.ID); err == nil {
-			r.Custom = hs
+			for _, h := range hs {
+				if _, _, own := s.appDomainName(h); own {
+					r.Names = append(r.Names, h)
+				} else {
+					r.Custom = append(r.Custom, h)
+				}
+			}
 		}
 		if root := appRoot(app); root != "" {
 			r.Root, r.RootOwnCert = root, s.apexHasCert(root)

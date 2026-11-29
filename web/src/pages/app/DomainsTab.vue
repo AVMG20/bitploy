@@ -52,7 +52,8 @@ const { handleSubmit, resetForm } = useForm({
 const add = useMutation({
   mutationFn: (hostname: string) => api.addDomain(props.slug, hostname),
   onSuccess: (d) => {
-    toastOk(`Added ${d.hostname}`, 'Add the DNS records shown below.')
+    if (d.status === 'active') toastOk(`${d.hostname} is working`)
+    else toastOk(`Added ${d.hostname}`, 'Add the DNS records shown below.')
     resetForm()
     refresh()
   },
@@ -118,7 +119,7 @@ const remove = useMutation({
     <Card>
       <CardHeader>
         <CardTitle>Your own domain</CardTitle>
-        <CardDescription>Use a domain you own, like www.example.com. You add a few DNS records where you bought it.</CardDescription>
+        <CardDescription>Use a domain you own, like www.example.com. You add a few DNS records where you bought it. A name on one of bitploy's own app domains needs no records and works at once.</CardDescription>
       </CardHeader>
       <CardContent>
         <form class="flex flex-col gap-2 sm:flex-row sm:items-start" novalidate @submit.prevent="submit">

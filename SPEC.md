@@ -564,6 +564,8 @@ SSL/TLS mode **Full (strict)**, with a Cloudflare Origin CA certificate for `bit
 
 The TXT token keeps a user from claiming someone else's domain that already points at bitploy, which matters once the platform opens up. Limit: 5 custom domains per app; one hostname belongs to one app.
 
+**Names on an app domain.** A custom domain can also be a name on one of bitploy's app domains (`en.example.com` next to `shop.example.com`, or `shop-nl.bitploy.nl`), for any web app, within the same 5 per app. It uses that domain's DNS and certificate, so it needs no records and no check: `add_domain` makes it `active` at once and its router uses `tls: {}` like the app's own address. The name follows the slug rules (one level, not reserved), the app's owner must be allowed to use the domain, and it must not be another app's address there or a slug reserved for someone else. Once taken, no app can get that address on that domain (`slug_taken`). The domain itself stays the address `@` (root) feature.
+
 **Route file** written by bitploy for each app:
 
 ```yaml

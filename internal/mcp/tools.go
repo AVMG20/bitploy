@@ -938,20 +938,24 @@ func (s *srv) registerTools() {
 		})
 
 	addTool(s, "add_domain", "Add a custom domain",
-		"Attaches your own domain (www.example.com) to a web app and returns the DNS records the USER must create at their domain provider. Give the user the tell_the_user text from the result, then call check_domain after they say it is done.",
+		"Attaches your own domain (www.example.com) to a web app and returns the DNS records the USER must create at their domain provider. A name on a bitploy app domain (shop.<a domain from whoami>) works too: it needs no DNS records and is active at once. Give the user the tell_the_user text from the result, then call check_domain after they say it is done.",
 		write(), true, nil,
 		func(ctx context.Context, a app.Actor, in domainIn) (*result, error) {
 			d, err := svc.AddDomain(ctx, a, in.App, in.Hostname)
 			if err != nil {
 				return nil, err
 			}
+			next := []string{
+				"Tell the user, in plain words, what to do: use the tell_the_user text. It takes 5 to 30 minutes (rarely longer) before DNS works.",
+				"When the user says the records are in, call check_domain with the same app and hostname. Repeat until status is active.",
+			}
+			if d.Status == "active" {
+				next = []string{"The domain works. Tell the user it is live at https://" + d.Hostname + "."}
+			}
 			return &result{
 				Summary: fmt.Sprintf("Domain %s added, status %s.", d.Hostname, d.Status),
 				Data:    data("domain", d, "tell_the_user", dnsMessage(d)),
-				Next: []string{
-					"Tell the user, in plain words, what to do: use the tell_the_user text. It takes 5 to 30 minutes (rarely longer) before DNS works.",
-					"When the user says the records are in, call check_domain with the same app and hostname. Repeat until status is active.",
-				},
+				Next:    next,
 			}, nil
 		})
 

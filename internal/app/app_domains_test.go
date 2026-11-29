@@ -191,6 +191,83 @@ func TestAppDomainMoveRewritesRoute(t *testing.T) {
 	}
 }
 
+func TestNameOnAppDomainAsExtraDomain(t *testing.T) {
+	e := newDomainEnv(t)
+	e.svc.ops.syncRoute = nil // write the real route file
+	ctx := context.Background()
+	d := e.addAppDomain(t, "example.com")
+	if _, err := e.svc.AdminSetUserAppDomains(ctx, e.admin, "usr_owner", []string{d.ID}); err != nil {
+		t.Fatal(err)
+	}
+	e.addApp(t, "app_1", "shop", "usr_owner", "web")
+	e.addApp(t, "app_2", "blog", "usr_owner", "web")
+	e.addApp(t, "app_3", "other-app", "usr_other", "web")
+	e.exec(t, `UPDATE apps SET base_domain = 'example.com' WHERE id IN ('app_1', 'app_2')`)
+	e.exec(t, `INSERT INTO deployments (id, app_id, seq, state, source_kind, channel, image, container_name, port, queued_at) VALUES ('dep_seed', 'app_1', 1, 'running', 'files', 'api', 'bitploy/shop:1', 'bp-shop-1', 8080, 1)`)
+
+	// A name on the app domain is active at once, without DNS records.
+	en, err := e.svc.AddDomain(ctx, e.owner, "shop", "EN.example.com")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if en.Hostname != "en.example.com" || en.Status != "active" || len(en.Records) != 0 || len(en.Notes) == 0 {
+		t.Fatalf("domain = %+v", en)
+	}
+	// Also on the default domain, next to the app's own address.
+	if d, err := e.svc.AddDomain(ctx, e.owner, "shop", "winkel.bitploy.test"); err != nil || d.Status != "active" {
+		t.Fatalf("default domain name: %+v, %v", d, err)
+	}
+	b, _ := e.svc.Routes.Read("shop")
+	route := string(b)
+	for _, host := range []string{"Host(`shop.example.com`)", "Host(`en.example.com`)", "Host(`winkel.bitploy.test`)"} {
+		if !strings.Contains(route, host) {
+			t.Fatalf("route has no %s:\n%s", host, route)
+		}
+	}
+	if strings.Contains(route, "letsencrypt") {
+		t.Fatalf("a name on an app domain uses the domain's certificate, not Let's Encrypt:\n%s", route)
+	}
+	// check_domain keeps it active without looking at DNS.
+	if d, err := e.svc.CheckDomain(ctx, e.owner, "shop", "en.example.com"); err != nil || d.Status != "active" {
+		t.Fatalf("check: %+v, %v", d, err)
+	}
+
+	// Another app's address, a name on a domain you may not use, two levels,
+	// the domain itself and a name another app has are refused.
+	_, err = e.svc.AddDomain(ctx, e.owner, "shop", "blog.example.com")
+	wantCode(t, err, "domain_taken")
+	_, err = e.svc.AddDomain(ctx, e.owner, "shop", "shop.example.com")
+	wantCode(t, err, "domain_invalid")
+	_, err = e.svc.AddDomain(ctx, e.other, "other-app", "de.example.com")
+	wantCode(t, err, "domain_not_allowed")
+	_, err = e.svc.AddDomain(ctx, e.owner, "shop", "a.b.example.com")
+	wantCode(t, err, "domain_invalid")
+	_, err = e.svc.AddDomain(ctx, e.owner, "shop", "example.com")
+	wantCode(t, err, "domain_reserved")
+	_, err = e.svc.AddDomain(ctx, e.owner, "blog", "en.example.com")
+	wantCode(t, err, "domain_taken")
+
+	// The name is no longer free as an app address on that domain.
+	enSlug := "en"
+	_, err = e.svc.CreateApp(ctx, e.owner, CreateAppInput{Name: "En", Slug: "en", Domain: "example.com"})
+	wantCode(t, err, "slug_taken")
+	_, err = e.svc.UpdateApp(ctx, e.owner, "blog", UpdateAppInput{Slug: &enSlug})
+	wantCode(t, err, "slug_taken")
+	// On another domain it still is.
+	if _, err := e.svc.CreateApp(ctx, e.owner, CreateAppInput{Name: "En", Slug: "en"}); err != nil {
+		t.Fatalf("slug en on the default domain: %v", err)
+	}
+
+	// Removing it frees the name and drops the router.
+	if err := e.svc.RemoveDomain(ctx, e.owner, "shop", "en.example.com"); err != nil {
+		t.Fatal(err)
+	}
+	b, _ = e.svc.Routes.Read("shop")
+	if strings.Contains(string(b), "en.example.com") {
+		t.Fatalf("router left after removal:\n%s", b)
+	}
+}
+
 func containsStr(list []string, s string) bool {
 	for _, v := range list {
 		if v == s {
@@ -266,7 +343,7 @@ func TestAppDomainValidationInService(t *testing.T) {
 		t.Fatalf("console on the default domain: %v", err)
 	}
 
-	// Custom domains may not be added below an app domain.
+	// Reserved names may not be added below an app domain.
 	_, err = e.svc.AddDomain(ctx, e.owner, "shop", "www.example.net")
 	wantCode(t, err, "domain_reserved")
 }
