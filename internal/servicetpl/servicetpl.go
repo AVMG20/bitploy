@@ -328,7 +328,9 @@ var templates = []Template{
 			{"MEILI_DB_PATH", "/data/data.ms"}, {"MEILI_DUMP_DIR", "/data/dumps"}, {"MEILI_SNAPSHOT_DIR", "/data/snapshots"},
 			{"MEILI_ENV", "production"}, {"MEILI_NO_ANALYTICS", "true"}, {"MEILI_HTTP_ADDR", "0.0.0.0:7700"},
 		},
-		Workdir:      "/data",
+		// No WORKDIR /data: an image directory at the volume's mount point makes
+		// Docker copy its root:root 755 owner onto the new, empty volume, which
+		// overrides PrepareVolume's 1777 and leaves /data unwritable for 10001.
 		Healthcheck:  "curl -fsS -o /dev/null http://127.0.0.1:7700/health || exit 1",
 		HealthStartS: 20,
 		Connection: []ConnVar{

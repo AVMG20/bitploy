@@ -110,3 +110,20 @@ func TestPostgresConnection(t *testing.T) {
 		t.Error("redis should be hidden behind valkey")
 	}
 }
+
+// A template whose image gets a directory at the volume's mount point (WORKDIR
+// /data, or any WORKDIR below it) makes Docker copy that directory's root
+// owner onto the new volume on first start, so a non-root service crashes with
+// "permission denied" (seen with Meilisearch). No template may do that.
+func TestNoTemplateCreatesDataDirInImage(t *testing.T) {
+	for _, tpl := range All() {
+		if tpl.Workdir == "/data" || strings.HasPrefix(tpl.Workdir, "/data/") {
+			t.Errorf("%s: Workdir %q is on the /data volume; Docker would copy its root owner onto the volume", tpl.ID, tpl.Workdir)
+		}
+		for _, line := range strings.Split(tpl.Dockerfile(), "\n") {
+			if f := strings.Fields(line); len(f) >= 2 && f[0] == "WORKDIR" && (f[1] == "/data" || strings.HasPrefix(f[1], "/data/")) {
+				t.Errorf("%s: Dockerfile has %q", tpl.ID, line)
+			}
+		}
+	}
+}
