@@ -38,8 +38,8 @@ fi
 if ! command -v git >/dev/null; then
   echo "==> Installing git"
   export DEBIAN_FRONTEND=noninteractive
-  apt-get update -qq
-  apt-get install -y -qq git ca-certificates >/dev/null
+  apt-get -o DPkg::Lock::Timeout=900 update -qq
+  apt-get -o DPkg::Lock::Timeout=900 install -y -qq git ca-certificates >/dev/null
 fi
 
 # The token goes in a one-off HTTP header, never into .git/config.

@@ -41,6 +41,9 @@ die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 [ "$(id -u)" -eq 0 ] || die "run as root: sudo $0"
 [ "$(uname -s)" = Linux ] || die "install.sh only runs on Linux"
 export DEBIAN_FRONTEND=noninteractive
+# unattended-upgrades holds the dpkg lock for minutes at a time (daily, and after
+# a boot); wait for it instead of failing the install or an automatic update.
+apt_get() { apt-get -o DPkg::Lock::Timeout=900 "$@"; }
 
 # True when we can ask questions, also under `curl … | sudo bash` (stdin is the pipe).
 has_tty() { [ -z "${BITPLOY_NONINTERACTIVE:-}" ] && { : </dev/tty; } 2>/dev/null; }
@@ -77,8 +80,8 @@ if [ -z "${BITPLOY_SKIP_OS_CHECK:-}" ]; then
     *) die "this script supports Ubuntu 24.04 and 26.04 LTS, found ${PRETTY_NAME:-unknown}. Set BITPLOY_SKIP_OS_CHECK=1 to try anyway." ;;
   esac
 fi
-apt-get update -qq
-apt-get install -y -qq ca-certificates curl gnupg openssl iptables sqlite3 restic >/dev/null
+apt_get update -qq
+apt_get install -y -qq ca-certificates curl gnupg openssl iptables sqlite3 restic >/dev/null
 if ! command -v docker >/dev/null || ! docker buildx version >/dev/null 2>&1 || ! docker compose version >/dev/null 2>&1; then
   install -m 0755 -d /etc/apt/keyrings
   curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
@@ -87,8 +90,8 @@ if ! command -v docker >/dev/null || ! docker buildx version >/dev/null 2>&1 || 
   . /etc/os-release
   echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu ${UBUNTU_CODENAME:-$VERSION_CODENAME} stable" \
     >/etc/apt/sources.list.d/docker.list
-  apt-get update -qq
-  apt-get install -y -qq docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin >/dev/null
+  apt_get update -qq
+  apt_get install -y -qq docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin >/dev/null
 fi
 
 # ---------------------------------------------------------------- 2. daemon.json
@@ -133,7 +136,7 @@ systemctl daemon-reload
 systemctl enable bitploy-firewall.service >/dev/null 2>&1
 systemctl restart bitploy-firewall.service
 
-apt-get install -y -qq unattended-upgrades >/dev/null
+apt_get install -y -qq unattended-upgrades >/dev/null
 cat >/etc/apt/apt.conf.d/20auto-upgrades <<'CONF'
 APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Unattended-Upgrade "1";
