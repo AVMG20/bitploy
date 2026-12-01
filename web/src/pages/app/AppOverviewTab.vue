@@ -258,8 +258,8 @@ const schedule = computed(() => SCHEDULE[backups.data.value?.settings.schedule ?
                     <StatusBadge :label="pill(d).label" :tone="pill(d).tone" />
                     <span class="w-7 shrink-0 font-mono text-xs text-muted-foreground">v{{ d.seq }}</span>
                     <span class="min-w-0 flex-1 truncate max-sm:basis-full max-sm:order-last" :title="messageOf(d)">{{ messageOf(d) }}</span>
-                    <span class="inline-flex items-center gap-1 text-xs text-muted-foreground"><Sparkles v-if="d.channel === 'mcp'" class="size-3.5 text-primary-text" aria-hidden="true" />{{ who(d) }}</span>
-                    <span class="w-20 text-right text-xs text-muted-foreground"><RelativeTime :date="d.finished_at ?? d.queued_at" /></span>
+                    <span class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs text-muted-foreground"><Sparkles v-if="d.channel === 'mcp'" class="size-3.5 text-primary-text" aria-hidden="true" />{{ who(d) }}</span>
+                    <span class="shrink-0 whitespace-nowrap text-right text-xs text-muted-foreground"><RelativeTime :date="d.finished_at ?? d.queued_at" /></span>
                     <Button v-if="canRollback(d)" size="xs" variant="ghost" class="h-6 px-2 text-xs" @click="target = d"><Undo2 /> Roll back</Button>
                   </li>
                 </ul>
