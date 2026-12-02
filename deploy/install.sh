@@ -18,7 +18,8 @@
 # Questions are asked on the terminal. To run without questions, set
 #   BITPLOY_APPS_DOMAIN, BITPLOY_ACME_EMAIL and either BITPLOY_ORIGIN_CERT_FILE
 #   and BITPLOY_ORIGIN_KEY_FILE or put origin.pem and origin.key in /etc/bitploy/origin.
-# Optional: BITPLOY_PUBLIC_URL, BITPLOY_EDGE_HOST, BITPLOY_SERVER_IPV4, BITPLOY_SERVER_IPV6,
+# Optional: BITPLOY_APPS_TLS (cloudflare, the default, or letsencrypt for a domain
+#   that is not on Cloudflare: then no Origin CA certificate is used), BITPLOY_PUBLIC_URL, BITPLOY_EDGE_HOST, BITPLOY_SERVER_IPV4, BITPLOY_SERVER_IPV6,
 #   BITPLOY_IMAGE (a published image to pull instead of building from this checkout),
 #   BITPLOY_ADMIN_EMAIL and BITPLOY_ADMIN_PASSWORD (first admin, created once),
 #   BITPLOY_SKIP_SSH_HARDENING=1, BITPLOY_SKIP_OS_CHECK=1, BITPLOY_SKIP_PROBE=1.
@@ -193,6 +194,19 @@ if [ -z "$(env_get BITPLOY_SECRET_KEY)" ]; then
 fi
 
 ask BITPLOY_APPS_DOMAIN "Domain for apps and the dashboard (apps become <name>.THIS)" "$(env_get BITPLOY_APPS_DOMAIN)"
+default_tls="$(env_get BITPLOY_APPS_TLS)"
+ask BITPLOY_APPS_TLS "Certificates for app addresses: cloudflare (domain proxied by Cloudflare) or letsencrypt (any DNS provider)" "${default_tls:-cloudflare}"
+BITPLOY_APPS_TLS="${BITPLOY_APPS_TLS,,}"
+case "$BITPLOY_APPS_TLS" in
+  cloudflare | letsencrypt) ;;
+  *) die "BITPLOY_APPS_TLS must be cloudflare or letsencrypt, got '$BITPLOY_APPS_TLS'" ;;
+esac
+# A re-run may switch the mode, so this one is written every time (unlike env_default).
+if grep -q '^BITPLOY_APPS_TLS=' "$ENV_FILE"; then
+  sed -i "s|^BITPLOY_APPS_TLS=.*|BITPLOY_APPS_TLS=$BITPLOY_APPS_TLS|" "$ENV_FILE"
+else
+  printf '%s\n' "BITPLOY_APPS_TLS=$BITPLOY_APPS_TLS" >>"$ENV_FILE"
+fi
 default_url="$(env_get BITPLOY_PUBLIC_URL)"
 ask BITPLOY_PUBLIC_URL "Dashboard URL" "${default_url:-https://$BITPLOY_APPS_DOMAIN}"
 ask BITPLOY_ACME_EMAIL "Email for Let's Encrypt (custom domains)" "$(env_get BITPLOY_ACME_EMAIL)"
@@ -224,8 +238,37 @@ if ! grep -q '^BITPLOY_PUBLIC_PORTS=' "$ENV_FILE"; then
   env_default BITPLOY_PUBLIC_PORTS ""
 fi
 
-# Cloudflare Origin CA certificate: the default certificate in Traefik.
-if [ ! -s "$ORIGIN_DIR/origin.pem" ] || [ ! -s "$ORIGIN_DIR/origin.key" ]; then
+# The default certificate in Traefik (/etc/bitploy/origin, see traefik/tls.yml).
+# Traefik asks Let's Encrypt only for names that no certificate it holds already
+# covers, the default one included. With BITPLOY_APPS_TLS=letsencrypt the default
+# certificate is therefore a self-signed one for a name that never resolves
+# ($PLACEHOLDER_CN), so every app hostname gets a certificate of its own.
+PLACEHOLDER_CN=bitploy-default.invalid
+if [ "$BITPLOY_APPS_TLS" = letsencrypt ]; then
+  if ! openssl x509 -in "$ORIGIN_DIR/origin.pem" -noout -subject 2>/dev/null | grep -q "$PLACEHOLDER_CN"; then
+    if [ -s "$ORIGIN_DIR/origin.pem" ] && [ ! -f "$ORIGIN_DIR/.self-signed" ]; then
+      stamp="$(date +%Y%m%d%H%M%S)"
+      mv "$ORIGIN_DIR/origin.pem" "$ORIGIN_DIR/origin.pem.bak.$stamp"
+      mv "$ORIGIN_DIR/origin.key" "$ORIGIN_DIR/origin.key.bak.$stamp" 2>/dev/null || true
+      warn "BITPLOY_APPS_TLS=letsencrypt: moved the Origin CA certificate aside ($ORIGIN_DIR/origin.*.bak.$stamp);
+  Traefik would serve it instead of asking Let's Encrypt."
+    fi
+    ( umask 077
+      openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=$PLACEHOLDER_CN" \
+        -addext "subjectAltName=DNS:$PLACEHOLDER_CN" \
+        -keyout "$ORIGIN_DIR/origin.key" -out "$ORIGIN_DIR/origin.pem" 2>/dev/null )
+    chmod 0644 "$ORIGIN_DIR/origin.pem"
+  fi
+  rm -f "$ORIGIN_DIR/.self-signed"
+  touch "$ORIGIN_DIR/.placeholder"
+elif [ -f "$ORIGIN_DIR/.placeholder" ]; then
+  # Back from letsencrypt to cloudflare: drop the placeholder, so the Origin CA
+  # certificate is asked for (or a self-signed one for the domain is made) below.
+  rm -f "$ORIGIN_DIR/origin.pem" "$ORIGIN_DIR/origin.key" "$ORIGIN_DIR/.placeholder"
+fi
+if [ "$BITPLOY_APPS_TLS" = letsencrypt ]; then
+  : # nothing more: the placeholder above is the default certificate
+elif [ ! -s "$ORIGIN_DIR/origin.pem" ] || [ ! -s "$ORIGIN_DIR/origin.key" ]; then
   if [ -n "${BITPLOY_ORIGIN_CERT_FILE:-}" ] && [ -n "${BITPLOY_ORIGIN_KEY_FILE:-}" ]; then
     install -m 0644 "$BITPLOY_ORIGIN_CERT_FILE" "$ORIGIN_DIR/origin.pem"
     install -m 0600 "$BITPLOY_ORIGIN_KEY_FILE" "$ORIGIN_DIR/origin.key"
@@ -245,7 +288,9 @@ MSG
     chmod 0600 "$ORIGIN_DIR/origin.key"
   fi
 fi
-if ! grep -q 'BEGIN CERTIFICATE' "$ORIGIN_DIR/origin.pem" 2>/dev/null || ! grep -q 'PRIVATE KEY' "$ORIGIN_DIR/origin.key" 2>/dev/null; then
+if [ "$BITPLOY_APPS_TLS" = letsencrypt ]; then
+  :
+elif ! grep -q 'BEGIN CERTIFICATE' "$ORIGIN_DIR/origin.pem" 2>/dev/null || ! grep -q 'PRIVATE KEY' "$ORIGIN_DIR/origin.key" 2>/dev/null; then
   domain="$(env_get BITPLOY_APPS_DOMAIN)"
   warn "no Cloudflare Origin CA certificate in $ORIGIN_DIR; generating a self-signed one for $domain and *.$domain.
   Set Cloudflare SSL/TLS to \"Full\" (not strict) for now. For Full (strict), create an Origin CA certificate,
@@ -285,7 +330,9 @@ public_host="$(env_get BITPLOY_PUBLIC_URL)"
 public_host="${public_host#*://}"
 public_host="${public_host%%/*}"
 public_host="${public_host%%:*}"
-sed "s|__PUBLIC_HOST__|$public_host|g" "$HERE/traefik/dashboard.yml.tmpl" >"$data_dir/traefik/dynamic/_dashboard.yml"
+dashboard_tls="{}"
+[ "$(env_get BITPLOY_APPS_TLS)" != letsencrypt ] || dashboard_tls="{ certResolver: letsencrypt }"
+sed -e "s|__PUBLIC_HOST__|$public_host|g" -e "s|__DASHBOARD_TLS__|$dashboard_tls|g" "$HERE/traefik/dashboard.yml.tmpl" >"$data_dir/traefik/dynamic/_dashboard.yml"
 chmod 0644 "$data_dir/traefik/dynamic/_dashboard.yml"
 
 # Backups run from a systemd timer once /etc/bitploy/backup.env exists (see README).
@@ -373,6 +420,18 @@ fi
 
 ssl_note="SSL/TLS to Full (strict)"
 [ ! -f "$ORIGIN_DIR/.self-signed" ] || ssl_note="SSL/TLS to Full (self-signed certificate; switch to Full (strict) after adding an Origin CA certificate)"
+dns_note="  2. In Cloudflare add the DNS records and set $ssl_note:
+       $(env_get BITPLOY_APPS_DOMAIN)        A     $(env_get BITPLOY_SERVER_IPV4)   Proxied
+       *.$(env_get BITPLOY_APPS_DOMAIN)      A     $(env_get BITPLOY_SERVER_IPV4)   Proxied
+       $(env_get BITPLOY_EDGE_HOST)      A     $(env_get BITPLOY_SERVER_IPV4)   DNS only
+     (add AAAA records for IPv6 the same way)"
+if [ "$(env_get BITPLOY_APPS_TLS)" = letsencrypt ]; then
+  dns_note="  2. At your DNS provider add these records (if the domain is on Cloudflare: DNS only, grey cloud):
+       $(env_get BITPLOY_APPS_DOMAIN)        A     $(env_get BITPLOY_SERVER_IPV4)
+       *.$(env_get BITPLOY_APPS_DOMAIN)      A     $(env_get BITPLOY_SERVER_IPV4)
+     (add AAAA records for IPv6 the same way). Traefik gets a Let's Encrypt certificate
+     for every app address (HTTP challenge on port 80) the first time it is served."
+fi
 
 cat <<MSG
 
@@ -380,11 +439,7 @@ bitploy is running at $(env_get BITPLOY_PUBLIC_URL)
 
 Next:
 $admin_note
-  2. In Cloudflare add the DNS records and set $ssl_note:
-       $(env_get BITPLOY_APPS_DOMAIN)        A     $(env_get BITPLOY_SERVER_IPV4)   Proxied
-       *.$(env_get BITPLOY_APPS_DOMAIN)      A     $(env_get BITPLOY_SERVER_IPV4)   Proxied
-       $(env_get BITPLOY_EDGE_HOST)      A     $(env_get BITPLOY_SERVER_IPV4)   DNS only
-     (add AAAA records for IPv6 the same way)
+$dns_note
   3. In the Hetzner Cloud Firewall allow 22 from your IP only, and 80 and 443 from anywhere.
      Public ports are off. To let users open database ports for debugging, set
      BITPLOY_PUBLIC_PORTS (like 30000-30099) in $ENV_FILE, allow that TCP range there too,

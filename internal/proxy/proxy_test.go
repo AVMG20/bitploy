@@ -128,3 +128,57 @@ func TestRemoveRewritesCatchAll(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// BITPLOY_APPS_TLS: behind Cloudflare (default) the app's own hostname and its
+// app-domain names use the default certificate; with letsencrypt they get a
+// certificate of their own. Custom domains get Let's Encrypt either way, and
+// the internal routers never have TLS.
+func TestRenderHostCertResolver(t *testing.T) {
+	r := Route{Slug: "my-app", Host: "my-app.bitploy.nl", Names: []string{"en.example.com"}, Custom: []string{"www.example.org"},
+		Upstream: "http://bp-my-app-1:8080", Candidate: "http://bp-my-app-2:8080"}
+	for _, tc := range []struct {
+		resolver string
+		want     string // resolver of the app-domain routers
+	}{
+		{resolver: "", want: ""},
+		{resolver: "letsencrypt", want: "letsencrypt"},
+	} {
+		w := &Writer{Dir: t.TempDir(), EntryPoint: "websecure", TLS: true, HostCertResolver: tc.resolver}
+		b, err := w.Render(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var f file
+		if err := yaml.Unmarshal(b, &f); err != nil {
+			t.Fatal(err)
+		}
+		want := map[string]string{
+			RouterName("my-app"):                        tc.want,
+			HostRouterName("my-app", "en.example.com"):  tc.want,
+			HostRouterName("my-app", "www.example.org"): "letsencrypt",
+		}
+		for name, resolver := range want {
+			rt, ok := f.HTTP.Routers[name]
+			if !ok || rt.TLS == nil {
+				t.Fatalf("resolver %q: router %s missing or without TLS", tc.resolver, name)
+			}
+			if rt.TLS.CertResolver != resolver {
+				t.Errorf("resolver %q: router %s has certResolver %q, want %q", tc.resolver, name, rt.TLS.CertResolver, resolver)
+			}
+		}
+		for name, rt := range f.HTTP.Routers {
+			if _, public := want[name]; !public && rt.TLS != nil {
+				t.Errorf("resolver %q: internal router %s has TLS", tc.resolver, name)
+			}
+		}
+	}
+	// Local dev (no TLS) stays plain HTTP whatever the resolver.
+	w := &Writer{Dir: t.TempDir(), EntryPoint: "web", HostCertResolver: "letsencrypt"}
+	b, err := w.Render(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(b), "certResolver") || strings.Contains(string(b), "tls:") {
+		t.Fatalf("dev route has TLS:\n%s", b)
+	}
+}

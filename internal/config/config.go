@@ -97,7 +97,33 @@ type Config struct {
 	PublicPortsTo      int
 	PublicPortsPerUser int    // open public ports per user (BITPLOY_PUBLIC_PORTS_PER_USER, default 3)
 	PublicPortsHost    string // the host shown with a public port (BITPLOY_PUBLIC_PORTS_HOST; default the server's IPv4, else the edge host)
+	// AppsTLS is where app addresses get their certificate (BITPLOY_APPS_TLS):
+	// AppsTLSCloudflare (default) serves the default certificate and expects
+	// Cloudflare's proxy in front; AppsTLSLetsEncrypt asks Let's Encrypt for a
+	// certificate per hostname, for domains that are not behind Cloudflare.
+	AppsTLS string
 }
+
+// Values of BITPLOY_APPS_TLS.
+const (
+	AppsTLSCloudflare  = "cloudflare"
+	AppsTLSLetsEncrypt = "letsencrypt"
+)
+
+// ParseAppsTLS reads BITPLOY_APPS_TLS: empty is AppsTLSCloudflare.
+func ParseAppsTLS(v string) (string, error) {
+	switch m := strings.ToLower(strings.TrimSpace(v)); m {
+	case "", AppsTLSCloudflare:
+		return AppsTLSCloudflare, nil
+	case AppsTLSLetsEncrypt:
+		return m, nil
+	}
+	return "", fmt.Errorf("BITPLOY_APPS_TLS must be %q or %q, got %q", AppsTLSCloudflare, AppsTLSLetsEncrypt, v)
+}
+
+// AppsLetsEncrypt reports whether app hostnames get their own Let's Encrypt
+// certificate instead of the default (Cloudflare Origin) certificate.
+func (c *Config) AppsLetsEncrypt() bool { return c.AppsTLS == AppsTLSLetsEncrypt }
 
 // Bounds of BITPLOY_PUBLIC_PORTS.
 const (
@@ -194,6 +220,9 @@ func Load() (*Config, error) {
 		return nil, err
 	}
 	c.PublicPortsFrom, c.PublicPortsTo = from, to
+	if c.AppsTLS, err = ParseAppsTLS(os.Getenv("BITPLOY_APPS_TLS")); err != nil {
+		return nil, err
+	}
 	c.PublicPortsPerUser = DefaultPublicPortsPerUser
 	if v := os.Getenv("BITPLOY_PUBLIC_PORTS_PER_USER"); v != "" {
 		n, err := strconv.Atoi(v)

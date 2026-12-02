@@ -82,3 +82,32 @@ func TestLoadPublicPorts(t *testing.T) {
 		t.Fatal("a bad range must fail")
 	}
 }
+
+func TestLoadAppsTLS(t *testing.T) {
+	t.Setenv("BITPLOY_SECRET_KEY", "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=")
+	for _, tc := range []struct {
+		in      string
+		want    string
+		le, bad bool
+	}{
+		{in: "", want: AppsTLSCloudflare},
+		{in: "cloudflare", want: AppsTLSCloudflare},
+		{in: " LetsEncrypt ", want: AppsTLSLetsEncrypt, le: true},
+		{in: "acme", bad: true},
+	} {
+		t.Setenv("BITPLOY_APPS_TLS", tc.in)
+		c, err := Load()
+		if tc.bad {
+			if err == nil {
+				t.Errorf("%q: want an error", tc.in)
+			}
+			continue
+		}
+		if err != nil {
+			t.Fatalf("%q: %v", tc.in, err)
+		}
+		if c.AppsTLS != tc.want || c.AppsLetsEncrypt() != tc.le {
+			t.Errorf("%q: got %q (letsencrypt %v), want %q", tc.in, c.AppsTLS, c.AppsLetsEncrypt(), tc.want)
+		}
+	}
+}

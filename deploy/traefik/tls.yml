@@ -1,6 +1,8 @@
 # Default certificate: the Cloudflare Origin CA certificate for bitploy.nl and *.bitploy.nl.
 # Every router with `tls: {}` and no certResolver (the dashboard and the app subdomains)
 # uses it. Custom domains get their own Let's Encrypt certificates instead.
+# With BITPLOY_APPS_TLS=letsencrypt it is a self-signed placeholder for bitploy-default.invalid,
+# and the dashboard and app subdomains get Let's Encrypt certificates too (install.sh).
 # install.sh copies this file to <data dir>/traefik/dynamic/_tls.yml.
 tls:
   stores:

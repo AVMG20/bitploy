@@ -30,6 +30,7 @@ import (
 	"time"
 
 	"github.com/AVMG20/bitploy/internal/apperr"
+	"github.com/AVMG20/bitploy/internal/config"
 	"github.com/AVMG20/bitploy/internal/domains"
 	"github.com/AVMG20/bitploy/internal/ids"
 	"github.com/AVMG20/bitploy/internal/proxy"
@@ -66,6 +67,7 @@ type AppDomainList struct {
 	Items      []AppDomain `json:"items"`
 	ServerIPv4 string      `json:"server_ipv4" doc:"BITPLOY_SERVER_IPV4: the address for the A record; empty when not set"`
 	ServerIPv6 string      `json:"server_ipv6" doc:"BITPLOY_SERVER_IPV6: the address for the AAAA record; empty when not set"`
+	AppsTLS    string      `json:"apps_tls" enum:"cloudflare,letsencrypt" doc:"BITPLOY_APPS_TLS: cloudflare (domains proxied by Cloudflare) or letsencrypt (a Let's Encrypt certificate per app address)"`
 }
 
 // AddAppDomainInput adds a wildcard domain for app addresses.
@@ -552,7 +554,7 @@ func (s *Service) AdminListAppDomains(ctx context.Context, a Actor) (AppDomainLi
 	}
 	out := AppDomainList{
 		Items:      []AppDomain{{ID: DefaultAppDomainID, Domain: s.Cfg.AppsDomain, Default: true, Certificate: "install", AppCount: apps[""] + apps[s.defaultAppDomain()]}},
-		ServerIPv4: s.Cfg.ServerIPv4, ServerIPv6: s.Cfg.ServerIPv6,
+		ServerIPv4: s.Cfg.ServerIPv4, ServerIPv6: s.Cfg.ServerIPv6, AppsTLS: s.appsTLS(),
 	}
 	for _, r := range rows {
 		v := s.appDomainView(r)
@@ -785,4 +787,12 @@ func (s *Service) AdminSetUserAppDomains(ctx context.Context, a Actor, userID st
 		s.Audit(ctx, a, "admin.user_app_domains", "user", u.ID, map[string]any{"added": names(added), "removed": names(removed)})
 	}
 	return s.adminUser(ctx, u)
+}
+
+// appsTLS is BITPLOY_APPS_TLS; a Config made without Load (tests) counts as cloudflare.
+func (s *Service) appsTLS() string {
+	if s.Cfg.AppsLetsEncrypt() {
+		return config.AppsTLSLetsEncrypt
+	}
+	return config.AppsTLSCloudflare
 }

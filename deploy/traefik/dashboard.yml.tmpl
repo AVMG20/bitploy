@@ -8,7 +8,8 @@ http:
       entryPoints: [websecure]
       service: bitploy-dashboard
       middlewares: [bitploy-strip-real-ip]
-      tls: {}
+      # {} (default certificate) or { certResolver: letsencrypt } with BITPLOY_APPS_TLS=letsencrypt.
+      tls: __DASHBOARD_TLS__
   middlewares:
     # Traefik does not touch X-Real-IP, so a visitor could set it to any address.
     # An empty value deletes the header; bitploy then falls back to X-Forwarded-For.

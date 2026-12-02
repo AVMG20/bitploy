@@ -128,6 +128,9 @@ func newService(ctx context.Context, log *slog.Logger, needDocker bool) (*app.Se
 	if cfg.Dev {
 		routes.EntryPoint, routes.TLS = "web", false
 	}
+	if cfg.AppsLetsEncrypt() {
+		routes.HostCertResolver = "letsencrypt"
+	}
 	svc := app.New(cfg, st, crypto, dk, routes, log)
 	svc.Version = version
 	return svc, nil

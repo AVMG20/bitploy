@@ -769,6 +769,7 @@ In the Hetzner Cloud Firewall, allow 22 from the admin's IP only, and 80 and 443
 | `BITPLOY_PUBLIC_URL` | `https://bitploy.nl` | Dashboard, API and MCP origin (also the CSRF origin) |
 | `BITPLOY_APPS_DOMAIN` | `bitploy.nl` | Parent domain for app subdomains |
 | `BITPLOY_EDGE_HOST` | `edge.bitploy.nl` | DNS-only CNAME target for custom domains |
+| `BITPLOY_APPS_TLS` | `cloudflare` | `cloudflare` (default) or `letsencrypt`: a Let's Encrypt certificate per app address, for a domain that is not on Cloudflare |
 | `BITPLOY_SERVER_IPV4`, `BITPLOY_SERVER_IPV6` | `203.0.113.10` | Used in DNS checks and instructions |
 | `BITPLOY_SECRET_KEY` | 32 random bytes, base64 | Encrypts env vars and the GitHub App's credentials |
 | `BITPLOY_DATA_DIR` | `/var/lib/bitploy` | Database, uploads, logs, route files |
