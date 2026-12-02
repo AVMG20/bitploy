@@ -69,6 +69,12 @@ type Writer struct {
 	Dir        string // BITPLOY_DATA_DIR/traefik/dynamic
 	EntryPoint string // websecure (prod) or web (local dev)
 	TLS        bool   // false in local dev (HTTP only)
+	// HostCertResolver, when set, is the Traefik certificate resolver for an
+	// app's own hostname and its other app-domain names (BITPLOY_APPS_TLS=
+	// letsencrypt). Empty: those routers use the default certificate (or a
+	// stored app-domain certificate picked by SNI), as behind Cloudflare.
+	// Traefik never asks the resolver for a name a stored certificate covers.
+	HostCertResolver string
 	// InternalEntryPoint is an unpublished Traefik entrypoint (":8081") used
 	// for candidate health checks. Default "internal".
 	InternalEntryPoint string
@@ -187,7 +193,7 @@ func (w *Writer) Render(r Route) ([]byte, error) {
 
 	rt := router{Rule: fmt.Sprintf("Host(`%s`)", r.Host), EntryPoints: []string{w.entry()}, Service: name, Middlewares: public}
 	if w.TLS {
-		rt.TLS = &tlsConf{}
+		rt.TLS = w.hostTLS()
 	}
 	f.HTTP.Routers[name] = rt
 	lname := name + "_live"
@@ -208,7 +214,7 @@ func (w *Writer) Render(r Route) ([]byte, error) {
 	for _, h := range names {
 		nr := router{Rule: fmt.Sprintf("Host(`%s`)", h), EntryPoints: []string{w.entry()}, Service: name, Middlewares: public}
 		if w.TLS {
-			nr.TLS = &tlsConf{}
+			nr.TLS = w.hostTLS()
 		}
 		f.HTTP.Routers[hostRouterName(r.Slug, h)] = nr
 	}
@@ -230,6 +236,9 @@ func (w *Writer) internal() string {
 	}
 	return "internal"
 }
+
+// hostTLS is the TLS block of the routers for app-domain hostnames.
+func (w *Writer) hostTLS() *tlsConf { return &tlsConf{CertResolver: w.HostCertResolver} }
 
 func (w *Writer) entry() string {
 	if w.EntryPoint != "" {

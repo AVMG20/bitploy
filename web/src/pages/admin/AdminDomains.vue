@@ -26,6 +26,8 @@ const qc = useQueryClient()
 const list = useQuery({ queryKey: keys.adminAppDomains, queryFn: api.adminAppDomains, refetchInterval: 30_000 })
 const ipv4 = computed(() => list.data.value?.server_ipv4 ?? '')
 const ipv6 = computed(() => list.data.value?.server_ipv6 ?? '')
+// BITPLOY_APPS_TLS=letsencrypt: app addresses get a Let's Encrypt certificate each, no Cloudflare proxy.
+const letsEncrypt = computed(() => list.data.value?.apps_tls === 'letsencrypt')
 
 function refresh() {
   void qc.invalidateQueries({ queryKey: keys.adminAppDomains })
@@ -104,7 +106,7 @@ function who(d: AppDomain): string {
 }
 function certInfo(d: AppDomain): { label: string; tone: string } {
   if (d.certificate === 'install') return { label: 'Set up with bitploy', tone: 'text-muted-foreground' }
-  if (d.certificate === 'none' || !d.cert_expires_at) return { label: 'No certificate needed for Full', tone: 'text-muted-foreground' }
+  if (d.certificate === 'none' || !d.cert_expires_at) return { label: letsEncrypt.value ? "Let's Encrypt, per app address" : 'No certificate needed for Full', tone: 'text-muted-foreground' }
   const until = new Date(d.cert_expires_at)
   const soon = until.getTime() - Date.now() < 30 * 86_400_000
   return { label: `Valid until ${until.toLocaleDateString()}`, tone: soon ? 'text-destructive' : 'text-muted-foreground' }
@@ -164,11 +166,29 @@ function certInfo(d: AppDomain): { label: string; tone: string } {
     <Card>
       <CardHeader>
         <CardTitle>Add a domain</CardTitle>
-        <CardDescription>Apps on it get an address like <span class="font-mono">name.{{ example }}</span>. The domain has to be on Cloudflare.</CardDescription>
+        <CardDescription v-if="letsEncrypt">
+          Apps on it get an address like <span class="font-mono">name.{{ example }}</span>, each with its own Let's Encrypt certificate. Any DNS provider works.
+        </CardDescription>
+        <CardDescription v-else>Apps on it get an address like <span class="font-mono">name.{{ example }}</span>. The domain has to be on Cloudflare.</CardDescription>
       </CardHeader>
       <CardContent class="grid gap-5">
         <ol class="grid list-decimal gap-3 pl-5 text-sm">
-          <li>
+          <li v-if="letsEncrypt">
+            At the DNS provider of {{ example }}, add a record of type <b>A</b>, name <span class="font-mono">*</span> (the star means every name under the domain), pointing at this server. If the
+            domain is on Cloudflare, turn the orange cloud off (<b>DNS only</b>): the server answers Let's Encrypt itself.
+            <span v-if="ipv4" class="mt-1.5 flex items-center gap-1">
+              <code class="rounded bg-muted px-1.5 py-0.5 font-mono text-[13px]">{{ ipv4 }}</code>
+              <CopyButton :value="ipv4" what="IP address copied" />
+            </span>
+            <span v-if="ipv6" class="mt-2 block">
+              The server also has an IPv6 address, so add a record of type <b>AAAA</b>, name <span class="font-mono">*</span>, too:
+              <span class="mt-1.5 flex items-center gap-1">
+                <code class="rounded bg-muted px-1.5 py-0.5 font-mono text-[13px] break-all">{{ ipv6 }}</code>
+                <CopyButton :value="ipv6" what="IP address copied" />
+              </span>
+            </span>
+          </li>
+          <li v-else>
             In Cloudflare, open {{ example }} and go to <b>DNS</b>. Add a record of type <b>A</b>, name <span class="font-mono">*</span> (the star means every name under the domain), with the orange cloud on
             (<b>Proxied</b>), pointing at this server:
             <span v-if="ipv4" class="mt-1.5 flex items-center gap-1">
@@ -186,7 +206,7 @@ function certInfo(d: AppDomain): { label: string; tone: string } {
               </span>
             </span>
           </li>
-          <li>
+          <li v-if="!letsEncrypt">
             Go to <b>SSL/TLS → Overview</b> and set the encryption mode to <b>Full</b>. Cloudflare then encrypts the connection to this server without checking its
             certificate, so you don't need one.
           </li>
@@ -198,7 +218,7 @@ function certInfo(d: AppDomain): { label: string; tone: string } {
             <Label for="app-domain">Domain</Label>
             <Input id="app-domain" v-model="domain" placeholder="example.com" autocapitalize="off" autocomplete="off" spellcheck="false" class="font-mono" />
           </div>
-          <Collapsible v-model:open="showCert">
+          <Collapsible v-if="!letsEncrypt" v-model:open="showCert">
             <CollapsibleTrigger as-child>
               <button type="button" class="inline-flex items-center gap-1 text-sm font-medium hover:underline">
                 <ChevronRight :class="['size-4 transition-transform', showCert && 'rotate-90']" /> Optional: a certificate for Full (strict)

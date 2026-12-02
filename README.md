@@ -117,6 +117,16 @@ An admin can add more domains for app addresses under Admin, Domains (for exampl
 
 Slugs stay unique across all domains. When a person may use more than one domain, New project, Ready-made and the app's Settings show a domain menu next to the name; AI assistants pass `domain` to `create_app`, `update_app` or `deploy_catalog_app` (`whoami` lists them). Moving an app to another domain changes its address at once. A domain that apps still use cannot be removed; taking a domain away from a person leaves their apps where they are. No compose or install changes are needed: the certificate files sit in the folder Traefik already reads.
 
+#### Without Cloudflare (Let's Encrypt for every app)
+
+Is your domain at another DNS provider and you don't want to move it? Install with `BITPLOY_APPS_TLS=letsencrypt` (`install.sh` asks). Traefik then gets a Let's Encrypt certificate for the dashboard and every app address the first time it is served, through the HTTP challenge on port 80, like it already does for custom domains.
+
+1. DNS: `yourdomain` and `*.yourdomain`, A (and AAAA) to the server IP, at any DNS provider. On Cloudflare, set them to **DNS only** (grey cloud).
+2. No Origin CA certificate: the default certificate becomes a self-signed one for `bitploy-default.invalid`, so it never covers an app address. Traefik only asks Let's Encrypt for names that no certificate it holds already covers, which is why an Origin CA certificate (or the self-signed one for your domain) is moved aside when you switch. To switch back, set `BITPLOY_APPS_TLS=cloudflare` and run `install.sh` again.
+3. More app domains under Admin, Domains work the same way: a wildcard A record, no certificate. A domain with a stored certificate keeps using it.
+
+What you give up: Cloudflare's cache and DDoS protection, and `Cf-Ipcountry` (countries come from DB-IP). Let's Encrypt allows 50 new certificates per registered domain per week, and the first request to a new app waits a few seconds for its certificate.
+
 ### 2. Hetzner Cloud Firewall
 
 | Port | Allow from |
@@ -195,6 +205,7 @@ All settings are environment variables in `/etc/bitploy/bitploy.env`. Restart wi
 | `BITPLOY_PUBLIC_URL` | `https://bitploy.nl` | Dashboard, API and MCP origin; also the CSRF origin |
 | `BITPLOY_APPS_DOMAIN` | `bitploy.nl` | Default parent domain of app subdomains (admins can add more under Admin, Domains) |
 | `BITPLOY_EDGE_HOST` | `edge.bitploy.nl` | DNS-only name that custom domains point to (default `edge.<apps domain>`) |
+| `BITPLOY_APPS_TLS` | `letsencrypt` | `cloudflare` (default): app addresses use the default certificate behind Cloudflare's proxy. `letsencrypt`: each app address and the dashboard get a Let's Encrypt certificate, for a domain that is not on Cloudflare. Change it with `install.sh`, which also sets the default certificate |
 | `BITPLOY_SERVER_IPV4`, `BITPLOY_SERVER_IPV6` | `203.0.113.10` | Shown in DNS instructions and accepted by DNS checks |
 | `BITPLOY_SECRET_KEY` | 32 random bytes, base64 | Encrypts env vars and the GitHub App's credentials. `openssl rand -base64 32` |
 | `BITPLOY_DATA_DIR` | `/var/lib/bitploy` | Database, uploads, logs, route files, backups |

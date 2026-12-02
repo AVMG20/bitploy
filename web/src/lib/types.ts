@@ -94,6 +94,8 @@ export interface AppDomainList {
   items: AppDomain[]
   server_ipv4: string
   server_ipv6: string
+  /** BITPLOY_APPS_TLS: where app addresses get their certificate. */
+  apps_tls: 'cloudflare' | 'letsencrypt'
 }
 
 export interface SessionInfo {
