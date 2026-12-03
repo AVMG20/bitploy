@@ -150,3 +150,44 @@ func TestHashPassword(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// Every public router shows bitploy's page when the app does not answer, as a
+// 503 (Cloudflare replaces a 502 from the origin with its own page). The
+// internal routers never do: health checks must see the real 502.
+func TestRenderDownPageOnPublicRoutersOnly(t *testing.T) {
+	w := &Writer{Dir: t.TempDir(), EntryPoint: "websecure", TLS: true}
+	b, err := w.Render(Route{Slug: "my-app", Host: "my-app.bitploy.nl", Custom: []string{"www.example.com"}, Root: "example.com",
+		Upstream: "http://bp-my-app-1:8080", Candidate: "http://bp-my-app-2:8080"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rs, mws := routers(t, b)
+	down := DownMiddlewareName("my-app")
+	for _, name := range []string{"app-my-app", RootRouterName("my-app"), HostRouterName("my-app", "www.example.com")} {
+		if !has(rs[name], down) {
+			t.Errorf("public router %s lacks %s: %v", name, down, rs[name])
+		}
+	}
+	for _, name := range []string{"app-my-app_candidate", "app-my-app_live"} {
+		if has(rs[name], down) {
+			t.Errorf("internal router %s must not have the down page", name)
+		}
+	}
+	m, _ := mws[down].(map[string]any)
+	e, _ := m["errors"].(map[string]any)
+	if e == nil {
+		t.Fatalf("no errors middleware: %v", mws)
+	}
+	if e["service"] != CatchAllService || e["query"] != DownPagePrefix+"my-app" {
+		t.Errorf("errors middleware = %v", e)
+	}
+	if st, _ := e["status"].([]any); len(st) != 2 || st[0] != "502" || st[1] != "504" {
+		t.Errorf("status = %v (an app's own 503 must pass)", e["status"])
+	}
+	if rw, _ := e["statusRewrites"].(map[string]any); rw["502"] != 503 || rw["504"] != 503 {
+		t.Errorf("statusRewrites = %v", e["statusRewrites"])
+	}
+	if h, _ := e["errorRequestHeaders"].([]any); len(h) != 1 || h[0] != "Accept" {
+		t.Errorf("errorRequestHeaders = %v (no cookies to bitploy)", e["errorRequestHeaders"])
+	}
+}

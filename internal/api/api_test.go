@@ -3,6 +3,8 @@ package api
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"io"
 	"log/slog"
@@ -19,6 +21,7 @@ import (
 	"github.com/AVMG20/bitploy/internal/app"
 	"github.com/AVMG20/bitploy/internal/auth"
 	"github.com/AVMG20/bitploy/internal/config"
+	"github.com/AVMG20/bitploy/internal/proxy"
 	"github.com/AVMG20/bitploy/internal/store"
 )
 
@@ -761,6 +764,60 @@ func TestCatchAllAppPages(t *testing.T) {
 	e.h.ServeHTTP(w, r)
 	if strings.Contains(w.Body.String(), "<script>") {
 		t.Error("slug not escaped")
+	}
+}
+
+// Traefik shows the down page at an app's own address (any host, a custom
+// domain too) when the app does not answer: always a 503, so Cloudflare shows
+// it instead of its own 502 page.
+func TestDownPage(t *testing.T) {
+	e := newEnv(t)
+	u, _ := e.svc.CreateUser(context.Background(), "me@example.nl", "Me", "password-1234", false)
+	for _, row := range []struct{ slug, status, desired string }{
+		{"busy-app", "running", "running"}, {"live-app", "running", "running"}, {"stopped-app", "stopped", "stopped"},
+	} {
+		if _, err := e.svc.Store.DB.Exec(`INSERT INTO apps (id, user_id, slug, name, status, desired_state, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 1, 1)`,
+			"app_"+row.slug, u.ID, row.slug, row.slug, row.status, row.desired); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := e.svc.Store.DB.Exec(`INSERT INTO deployments (id, app_id, seq, state, source_kind, channel, queued_at) VALUES ('dep_1', 'app_busy-app', 1, 'starting', 'files', 'api', 1)`); err != nil {
+		t.Fatal(err)
+	}
+	tests := []struct {
+		host, slug, text string
+		poll             bool
+	}{
+		{"artifacts.example.com", "busy-app", "New version moving in", true},
+		{"live-app.bitploy.test", "live-app", "not responding", true},
+		{"bitploy.test", "stopped-app", "This app is stopped", false},
+		{"gone.example.com", "gone", "not responding", true},
+	}
+	for _, tt := range tests {
+		r := httptest.NewRequest("GET", proxy.DownPagePrefix+tt.slug, nil)
+		r.Host = tt.host
+		w := httptest.NewRecorder()
+		e.h.ServeHTTP(w, r)
+		body := w.Body.String()
+		if w.Code != 503 || !strings.Contains(body, tt.text) {
+			t.Errorf("%s: %d %q", tt.slug, w.Code, body)
+		}
+		if strings.Contains(body, "<script>") != tt.poll || (w.Header().Get("Retry-After") != "") != tt.poll {
+			t.Errorf("%s: poll script/Retry-After should be %v", tt.slug, tt.poll)
+		}
+		if strings.Contains(body, `href="`) {
+			t.Errorf("%s: the down page links to the dashboard", tt.slug)
+		}
+		if w.Header().Get("Strict-Transport-Security") != "" {
+			t.Errorf("%s: HSTS on an app's address", tt.slug)
+		}
+		if tt.poll {
+			sum := sha256.Sum256([]byte(pageScript))
+			if !strings.Contains(w.Header().Get("Content-Security-Policy"), base64.StdEncoding.EncodeToString(sum[:])) ||
+				!strings.Contains(body, "<script>"+pageScript+"</script>") {
+				t.Errorf("%s: the CSP hash does not cover the script", tt.slug)
+			}
+		}
 	}
 }
 

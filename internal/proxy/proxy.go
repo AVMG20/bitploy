@@ -83,6 +83,34 @@ func routerName(slug string) string { return "app-" + slug }
 // AuthMiddlewareName is the basic-auth middleware of a protected app.
 func AuthMiddlewareName(slug string) string { return "app-" + slug + "_auth" }
 
+// DownMiddlewareName is the errors middleware of an app: when the app does
+// not answer, bitploy's "app is down" page is shown instead of Traefik's
+// "Bad Gateway".
+func DownMiddlewareName(slug string) string { return "app-" + slug + "_down" }
+
+// DownPagePrefix is the path on bitploy that serves the page shown while an
+// app does not answer, followed by the app slug.
+const DownPagePrefix = "/_bitploy/down/"
+
+// CatchAllService is the Traefik service of bitploy itself (_catchall.yml).
+const CatchAllService = "bitploy-catchall"
+
+// downMiddleware catches the 502 (container stopped or gone, as while a
+// deploy with saved files swaps it) and 504 (no answer in time) Traefik
+// itself returns, and shows bitploy's page instead, as a 503. Cloudflare
+// replaces a 502 or 504 from the origin with its own error page, but shows a
+// 503 as it is. A 503 from the app itself (a maintenance page) is left alone.
+// Only the Accept header goes to bitploy: no cookies or logins of the app.
+func downMiddleware(slug string) middleware {
+	return middleware{Errors: &errorsConf{
+		Status:              []string{"502", "504"},
+		StatusRewrites:      map[string]int{"502": 503, "504": 503},
+		Service:             CatchAllService,
+		Query:               DownPagePrefix + slug,
+		ErrorRequestHeaders: []string{"Accept"},
+	}}
+}
+
 // AuthRealm is the realm of the login prompt. Some browsers show it.
 const AuthRealm = "Private app"
 
@@ -118,10 +146,20 @@ type router struct {
 	Middlewares []string `yaml:"middlewares,omitempty"`
 }
 
-// middleware is a Traefik middleware: either response headers or basic auth.
+// middleware is a Traefik middleware: response headers, basic auth or an error page.
 type middleware struct {
 	Headers   *headersConf   `yaml:"headers,omitempty"`
 	BasicAuth *basicAuthConf `yaml:"basicAuth,omitempty"`
+	Errors    *errorsConf    `yaml:"errors,omitempty"`
+}
+
+// errorsConf is Traefik's errors middleware (v3.4+ for statusRewrites).
+type errorsConf struct {
+	Status              []string       `yaml:"status"`
+	StatusRewrites      map[string]int `yaml:"statusRewrites,omitempty"`
+	Service             string         `yaml:"service"`
+	Query               string         `yaml:"query"`
+	ErrorRequestHeaders []string       `yaml:"errorRequestHeaders,omitempty"`
 }
 
 type headersConf struct {
@@ -188,13 +226,15 @@ func (w *Writer) Render(r Route) ([]byte, error) {
 	if f.HTTP.Middlewares == nil {
 		f.HTTP.Middlewares = map[string]middleware{}
 	}
-	var public []string // middlewares of every public router
+	dname := DownMiddlewareName(r.Slug)
+	f.HTTP.Middlewares[dname] = downMiddleware(r.Slug)
+	public := []string{dname} // middlewares of every public router
 	if r.Auth != nil {
 		aname := AuthMiddlewareName(r.Slug)
 		f.HTTP.Middlewares[aname] = middleware{BasicAuth: &basicAuthConf{
 			Users: []string{r.Auth.User + ":" + r.Auth.Hash}, Realm: AuthRealm, RemoveHeader: true,
 		}}
-		public = []string{aname}
+		public = append(public, aname)
 	}
 
 	f.HTTP.Routers[name] = router{Rule: fmt.Sprintf("Host(`%s`)", r.Host), EntryPoints: []string{w.entry()}, Service: name, Middlewares: public, TLS: w.publicTLS()}
@@ -311,12 +351,12 @@ func (w *Writer) WriteCatchAll(appsDomains, roots []string, bitployURL string) e
 	var f file
 	f.HTTP.Routers = map[string]router{}
 	f.HTTP.Services = map[string]service{}
-	rt := router{Rule: CatchAllRule(appsDomains, roots), EntryPoints: []string{w.entry()}, Service: "bitploy-catchall", Priority: 1}
+	rt := router{Rule: CatchAllRule(appsDomains, roots), EntryPoints: []string{w.entry()}, Service: CatchAllService, Priority: 1}
 	if w.TLS {
 		rt.TLS = &tlsConf{}
 	}
-	f.HTTP.Routers["bitploy-catchall"] = rt
-	f.HTTP.Services["bitploy-catchall"] = newService(bitployURL)
+	f.HTTP.Routers[CatchAllService] = rt
+	f.HTTP.Services[CatchAllService] = newService(bitployURL)
 	b, err := yaml.Marshal(&f)
 	if err != nil {
 		return err

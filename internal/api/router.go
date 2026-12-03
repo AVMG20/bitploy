@@ -8,10 +8,12 @@ import (
 	"io"
 	"io/fs"
 	"net/http"
+	"strings"
 
 	"github.com/AVMG20/bitploy/internal/app"
 	"github.com/AVMG20/bitploy/internal/apperr"
 	"github.com/AVMG20/bitploy/internal/auth"
+	"github.com/AVMG20/bitploy/internal/proxy"
 )
 
 const mcpBodyLimit = 4 << 20
@@ -105,6 +107,12 @@ func NewWithStop(svc *app.Service, mcpHandler http.Handler, web fs.FS) (http.Han
 	mux.Handle("/", static)
 
 	root := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// Traefik asks for this page at the address of an app that does not
+		// answer, whatever its host (see proxy.DownPagePrefix).
+		if strings.HasPrefix(r.URL.Path, proxy.DownPagePrefix) {
+			a.downPage(w, r)
+			return
+		}
 		if slug, domain, ok := a.appHostSlug(r.Host); ok {
 			a.appPage(w, r, slug, domain)
 			return

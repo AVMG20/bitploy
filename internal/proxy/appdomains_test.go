@@ -144,7 +144,7 @@ func TestRootRoute(t *testing.T) {
 	if !ok || rr.Rule != "Host(`example.com`)" || rr.Service != "app-shop" || rr.TLS == nil || rr.TLS.CertResolver != CertResolver {
 		t.Fatalf("root router = %+v", rr)
 	}
-	if len(rr.Middlewares) != 1 || rr.Middlewares[0] != AuthMiddlewareName("shop") {
+	if len(rr.Middlewares) != 2 || rr.Middlewares[0] != DownMiddlewareName("shop") || rr.Middlewares[1] != AuthMiddlewareName("shop") {
 		t.Fatalf("root router middlewares = %v", rr.Middlewares)
 	}
 	// The subdomain keeps its router.
