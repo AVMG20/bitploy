@@ -805,8 +805,8 @@ func TestDownPage(t *testing.T) {
 		if strings.Contains(body, "<script>") != tt.poll || (w.Header().Get("Retry-After") != "") != tt.poll {
 			t.Errorf("%s: poll script/Retry-After should be %v", tt.slug, tt.poll)
 		}
-		if strings.Contains(body, `href="`) {
-			t.Errorf("%s: the down page links to the dashboard", tt.slug)
+		if !strings.Contains(body, `href="`+e.svc.Cfg.PublicURL+`"`) {
+			t.Errorf("%s: no link to bitploy", tt.slug)
 		}
 		if w.Header().Get("Strict-Transport-Security") != "" {
 			t.Errorf("%s: HSTS on an app's address", tt.slug)

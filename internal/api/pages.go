@@ -50,7 +50,8 @@ h1{font-size:clamp(1.6rem,5vw,2.1rem);line-height:1.15;letter-spacing:-.025em;ma
 p{margin:.35rem 0;color:var(--muted)}
 .foot{margin-top:2rem;font-size:.8rem}
 .foot b{color:var(--fg);letter-spacing:-.02em}
-a{color:var(--box)}
+.foot a{color:inherit;text-decoration:none;text-underline-offset:4px;text-decoration-thickness:1px}
+.foot a:hover{text-decoration-line:underline}
 .ground{stroke:var(--line);stroke-width:2;stroke-linecap:round}
 .cable{stroke:var(--muted);stroke-width:2;fill:none;stroke-linecap:round}
 .box{fill:var(--box)}.rib{stroke:var(--box-dark);stroke-width:2;opacity:.55}
@@ -143,11 +144,11 @@ func noAppPage(home string) pageData {
 // statePage is the page for an app that exists but does not answer.
 func (a *API) statePage(ctx context.Context, row db.App, home string) pageData {
 	if n, err := a.svc.Q.CountPendingDeploymentsByApp(ctx, row.ID); err == nil && n > 0 {
-		return pageData{Scene: "crane", Label: "Updating", Title: "New version moving in", Poll: true,
+		return pageData{Scene: "crane", Label: "Updating", Title: "New version moving in", Poll: true, Home: home,
 			Lines: []string{"This app is getting an update and will be back in a moment.", "This page reloads by itself when it is ready."}}
 	}
 	if row.DesiredState == "running" && (row.Status == "running" || row.Status == "crashed") {
-		return pageData{Scene: "tripped", Label: "This app is not responding", Title: "It tripped over a cable", Poll: true,
+		return pageData{Scene: "tripped", Label: "This app is not responding", Title: "It tripped over a cable", Poll: true, Home: home,
 			Lines: []string{"The app should be running but did not answer. It is probably restarting.", "This page reloads by itself when it is back."}}
 	}
 	return pageData{Scene: "nap", Label: "This app is stopped", Title: "Shh, it is taking a nap", Home: home,
@@ -205,15 +206,14 @@ func (a *API) appPage(w http.ResponseWriter, r *http.Request, slug, domain strin
 
 // downPage is shown by Traefik's errors middleware (proxy.DownPagePrefix +
 // slug) when an app's container does not answer, at the app's own address,
-// which can be a custom domain. It links nowhere: a visitor of the app has
-// no business on the dashboard.
+// which can be a custom domain.
 func (a *API) downPage(w http.ResponseWriter, r *http.Request) {
 	slug := strings.TrimPrefix(r.URL.Path, proxy.DownPagePrefix)
 	d := pageData{Scene: "tripped", Label: "This app is not responding", Title: "It tripped over a cable", Poll: true,
+		Home: a.cfg.PublicURL,
 		Lines: []string{"The app did not answer. It is probably restarting.", "This page reloads by itself when it is back."}}
 	if row, err := a.svc.Q.GetAppBySlug(r.Context(), slug); err == nil {
-		d = a.statePage(r.Context(), row, "")
-		d.Home = ""
+		d = a.statePage(r.Context(), row, a.cfg.PublicURL)
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		a.svc.Log.Error("down page lookup failed", "err", err)
 	}
