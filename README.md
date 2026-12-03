@@ -92,9 +92,21 @@ An app that already runs from one Dockerfile keeps doing so even when a compose 
 
 One Hetzner Cloud server runs everything: Docker, Traefik and bitploy. About 4 vCPU, 8 GB RAM and 160 GB disk is a good start for a group of colleagues. bitploy refuses new apps when the sum of all memory limits would pass the server's RAM minus 1.5 GB.
 
-### 1. DNS and TLS at Cloudflare
+### 1. DNS and TLS
 
-Apps live on subdomains of your domain (the examples use `bitploy.nl`). Create these records:
+Apps live on subdomains of your domain (the examples use `bitploy.nl`). Cloudflare is optional. Pick one of two setups.
+
+**Without Cloudflare's proxy (Let's Encrypt).** Create these records at any DNS provider (on Cloudflare: **DNS only**, grey cloud):
+
+| Record | Type | Value |
+| --- | --- | --- |
+| `bitploy.nl` | A (and AAAA) | server IP |
+| `*.bitploy.nl` | A (and AAAA) | server IP |
+| `edge.bitploy.nl` | A (and AAAA) | server IP |
+
+Skip the Origin CA question in `install.sh`. Traefik then gets a Let's Encrypt certificate (HTTP challenge on port 80) for the dashboard and for every app address when its route is first written, so a new app has a valid certificate a few seconds after its first deploy. Let's Encrypt issues at most 50 new certificates per registered domain per week, which is plenty for a team but not for hundreds of new apps a week. Every certificate shows up in public Certificate Transparency logs (crt.sh), so app addresses can be listed by anyone; password protection still guards the apps. Add the DNS records before running `install.sh`, or run `docker restart bitploy-traefik` once they resolve: Traefik asks for the dashboard's certificate when it starts and does not retry by itself until a route file changes.
+
+**Behind Cloudflare's proxy.**
 
 | Record | Type | Value | Proxy |
 | --- | --- | --- | --- |
@@ -103,16 +115,19 @@ Apps live on subdomains of your domain (the examples use `bitploy.nl`). Create t
 | `edge.bitploy.nl` | A (and AAAA) | server IP | **DNS only** (grey cloud) |
 
 - Set SSL/TLS mode to **Full (strict)**.
-- Create an **Origin CA certificate** (SSL/TLS, Origin Server, Create Certificate) for `bitploy.nl` and `*.bitploy.nl`, format PEM. `install.sh` offers to paste it (or uses a self-signed one until you do); Traefik serves it as the default certificate.
-- Custom domains of your users do not go through Cloudflare. They point at `edge.bitploy.nl` (DNS only) and get their own Let's Encrypt certificate from Traefik.
+- Create an **Origin CA certificate** (SSL/TLS, Origin Server, Create Certificate) for `bitploy.nl` and `*.bitploy.nl`, format PEM. `install.sh` offers to paste it; Traefik serves it as the default certificate and asks Let's Encrypt for nothing it covers. Only Cloudflare trusts that certificate, so keep the records proxied.
+
+Either way, custom domains of your users do not go through Cloudflare. They point at `edge.bitploy.nl` (DNS only) and get their own Let's Encrypt certificate from Traefik.
+
+Every app router names the Let's Encrypt resolver. Traefik uses a loaded certificate (the Origin CA one, or a stored one of an app domain) for each host it covers and asks Let's Encrypt only for the rest. A self-signed certificate made by an older `install.sh` is not loaded any more: run `install.sh` again to switch an install without an Origin CA certificate to Let's Encrypt. To stay behind Cloudflare without Let's Encrypt instead, delete `/etc/bitploy/origin/origin.pem` and `origin.key` first; `install.sh` then asks for an Origin CA certificate. A host that cannot pass Let's Encrypt's HTTP check (a proxied domain where Cloudflare redirects HTTP to HTTPS, or DNS not set yet) is tried again whenever a route file changes; Cloudflare's Full mode keeps working meanwhile.
 
 #### More app domains
 
-An admin can add more domains for app addresses under Admin, Domains (for example `example.com`, so apps can live at `name.example.com`). Each one is a Cloudflare domain set up like the one above:
+An admin can add more domains for app addresses under Admin, Domains (for example `example.com`, so apps can live at `name.example.com`). Like the main domain, each one works with or without Cloudflare's proxy:
 
-1. DNS: `*.example.com`, A (and AAAA if `BITPLOY_SERVER_IPV6` is set) to the server IP, **Proxied**. The Domains page shows the IPs from `BITPLOY_SERVER_IPV4`/`_IPV6`.
-2. SSL/TLS mode **Full** for that domain. Cloudflare then encrypts the connection to the server without checking its certificate, so no certificate is needed: Traefik serves the default one.
-3. Optional, for **Full (strict)**: SSL/TLS, Origin Server, Create Certificate for `example.com` and `*.example.com`, and paste the certificate and private key into the form (now or later), then switch the mode to Full (strict). bitploy keeps the key encrypted in its database (with `BITPLOY_SECRET_KEY`, like env vars), writes both to `<data dir>/traefik/dynamic/certs/` (mode 0600) and lists them in `_certs.yml`, so Traefik picks the right certificate by name.
+1. DNS: `*.example.com`, A (and AAAA if `BITPLOY_SERVER_IPV6` is set) to the server IP. The Domains page shows the IPs from `BITPLOY_SERVER_IPV4`/`_IPV6`. Without Cloudflare's proxy (DNS only), every app address gets a Let's Encrypt certificate and you are done with this list after step 4.
+2. Proxied in Cloudflare: SSL/TLS mode **Full** for that domain. Cloudflare then encrypts the connection to the server without checking its certificate, so no certificate is needed (Traefik still tries Let's Encrypt, which works through the proxy as long as port 80 reaches the server; when it cannot, Full accepts the default certificate).
+3. Optional, for **Full (strict)**: SSL/TLS, Origin Server, Create Certificate for `example.com` and `*.example.com`, and paste the certificate and private key into the form (now or later), then switch the mode to Full (strict). bitploy keeps the key encrypted in its database (with `BITPLOY_SECRET_KEY`, like env vars), writes both to `<data dir>/traefik/dynamic/certs/` (mode 0600) and lists them in `_certs.yml`, so Traefik picks the right certificate by name and no longer asks Let's Encrypt for those names. Only Cloudflare trusts an Origin CA certificate: keep the domain proxied once it has one.
 4. Add the domain under Admin, Domains, then give people access with the domain menu next to their name under People. Admins may always use every domain; everyone may use the default one.
 
 Slugs stay unique across all domains. When a person may use more than one domain, New project, Ready-made and the app's Settings show a domain menu next to the name; AI assistants pass `domain` to `create_app`, `update_app` or `deploy_catalog_app` (`whoami` lists them). Moving an app to another domain changes its address at once. A domain that apps still use cannot be removed; taking a domain away from a person leaves their apps where they are. No compose or install changes are needed: the certificate files sit in the folder Traefik already reads.
@@ -134,7 +149,7 @@ sudo bash install.sh
 # private repository: sudo GITHUB_TOKEN=<token that can read the repo> bash install.sh
 ```
 
-It installs git and Docker if they are missing, downloads the source to `/opt/bitploy/src`, builds the bitploy image on the server, asks for your domain, Let's Encrypt email and the first admin account, starts everything and checks the network isolation. From a checkout, `sudo ./install.sh` does the same with that checkout. To skip the questions, pass the answers as environment variables (`BITPLOY_APPS_DOMAIN`, `BITPLOY_ACME_EMAIL`, `BITPLOY_ADMIN_EMAIL`, `BITPLOY_ADMIN_PASSWORD`; see the top of `deploy/install.sh`). Without a Cloudflare Origin CA certificate it makes a self-signed one, which works with Cloudflare's SSL mode **Full**; add the Origin CA certificate later for **Full (strict)**.
+It installs git and Docker if they are missing, downloads the source to `/opt/bitploy/src`, builds the bitploy image on the server, asks for your domain, Let's Encrypt email and the first admin account, starts everything and checks the network isolation. From a checkout, `sudo ./install.sh` does the same with that checkout. To skip the questions, pass the answers as environment variables (`BITPLOY_APPS_DOMAIN`, `BITPLOY_ACME_EMAIL`, `BITPLOY_ADMIN_EMAIL`, `BITPLOY_ADMIN_PASSWORD`; see the top of `deploy/install.sh`). Without a Cloudflare Origin CA certificate Traefik uses Let's Encrypt for every address; add one later (and run `install.sh` again) to put the domain behind Cloudflare's proxy.
 
 The script is safe to run twice; running it again is also how you upgrade. Under the hood `deploy/install.sh` does five things:
 
@@ -357,8 +372,8 @@ Cloudflare changes its IP ranges now and then: run `deploy/update-cloudflare-ips
 ```
   browser / AI agent
         |  HTTPS
-   Cloudflare (proxied)            custom domains come straight in
-        |  HTTPS (Origin CA)               |  HTTPS (Let's Encrypt)
+   Cloudflare (proxied, optional)  custom domains come straight in
+        |  HTTPS (Origin CA or LE)         |  HTTPS (Let's Encrypt)
         +------------------+---------------+
                            v
                        Traefik  <-- reads route files (/var/lib/bitploy/traefik/dynamic)

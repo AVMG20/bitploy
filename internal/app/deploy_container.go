@@ -304,7 +304,7 @@ func (s *Service) desiredRoute(ctx context.Context, app db.App) proxy.Route {
 			}
 		}
 		if root := appRoot(app); root != "" {
-			r.Root, r.RootOwnCert = root, s.apexHasCert(root)
+			r.Root = root
 		}
 		if app.DesiredState == "running" && app.CurrentDeploymentID.Valid {
 			if d, err := s.Q.GetDeployment(ctx, app.CurrentDeploymentID.String); err == nil {

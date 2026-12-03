@@ -11,19 +11,21 @@
 # 1. Docker Engine and the buildx plugin from Docker's apt repository
 # 2. /etc/docker/daemon.json (address pools, log limits, live-restore)
 # 3. firewall.sh as a systemd unit, unattended upgrades, SSH keys only
-# 4. /etc/bitploy/bitploy.env (mode 0600, generated secret key) and the Origin CA certificate
+# 4. /etc/bitploy/bitploy.env (mode 0600, generated secret key) and, optionally, the
+#    Cloudflare Origin CA certificate
 # 5. build the bitploy image from this checkout, docker compose up -d, wait for
 #    /healthz, create the first admin, run the network isolation probe
 #
 # Questions are asked on the terminal. To run without questions, set
-#   BITPLOY_APPS_DOMAIN, BITPLOY_ACME_EMAIL and either BITPLOY_ORIGIN_CERT_FILE
-#   and BITPLOY_ORIGIN_KEY_FILE or put origin.pem and origin.key in /etc/bitploy/origin.
+#   BITPLOY_APPS_DOMAIN and BITPLOY_ACME_EMAIL. For an apps domain behind Cloudflare's
+#   proxy, also set BITPLOY_ORIGIN_CERT_FILE and BITPLOY_ORIGIN_KEY_FILE or put origin.pem
+#   and origin.key in /etc/bitploy/origin.
 # Optional: BITPLOY_PUBLIC_URL, BITPLOY_EDGE_HOST, BITPLOY_SERVER_IPV4, BITPLOY_SERVER_IPV6,
 #   BITPLOY_IMAGE (a published image to pull instead of building from this checkout),
 #   BITPLOY_ADMIN_EMAIL and BITPLOY_ADMIN_PASSWORD (first admin, created once),
 #   BITPLOY_SKIP_SSH_HARDENING=1, BITPLOY_SKIP_OS_CHECK=1, BITPLOY_SKIP_PROBE=1.
-# Without a Cloudflare Origin CA certificate a self-signed one is generated; set
-# Cloudflare's SSL/TLS mode to "Full" (not strict) until you replace it.
+# Without a Cloudflare Origin CA certificate Traefik gets a Let's Encrypt certificate for
+# the dashboard and every app address, so the apps domain does not need Cloudflare.
 set -euo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -195,7 +197,7 @@ fi
 ask BITPLOY_APPS_DOMAIN "Domain for apps and the dashboard (apps become <name>.THIS)" "$(env_get BITPLOY_APPS_DOMAIN)"
 default_url="$(env_get BITPLOY_PUBLIC_URL)"
 ask BITPLOY_PUBLIC_URL "Dashboard URL" "${default_url:-https://$BITPLOY_APPS_DOMAIN}"
-ask BITPLOY_ACME_EMAIL "Email for Let's Encrypt (custom domains)" "$(env_get BITPLOY_ACME_EMAIL)"
+ask BITPLOY_ACME_EMAIL "Email for Let's Encrypt" "$(env_get BITPLOY_ACME_EMAIL)"
 detect_ip4() { curl -4 -fsS --max-time 5 https://ifconfig.me 2>/dev/null || true; }
 detect_ip6() { curl -6 -fsS --max-time 5 https://ifconfig.me 2>/dev/null || true; }
 default_ip4="$(env_get BITPLOY_SERVER_IPV4)"
@@ -224,12 +226,15 @@ if ! grep -q '^BITPLOY_PUBLIC_PORTS=' "$ENV_FILE"; then
   env_default BITPLOY_PUBLIC_PORTS ""
 fi
 
-# Cloudflare Origin CA certificate: the default certificate in Traefik.
+# Cloudflare Origin CA certificate (optional): the default certificate in Traefik, for an
+# apps domain behind Cloudflare's proxy. Traefik then serves it for every host it covers and
+# asks Let's Encrypt only for the others. Without one, every app address and the dashboard
+# get their own Let's Encrypt certificate, so the domain can point straight at this server.
 if [ ! -s "$ORIGIN_DIR/origin.pem" ] || [ ! -s "$ORIGIN_DIR/origin.key" ]; then
   if [ -n "${BITPLOY_ORIGIN_CERT_FILE:-}" ] && [ -n "${BITPLOY_ORIGIN_KEY_FILE:-}" ]; then
     install -m 0644 "$BITPLOY_ORIGIN_CERT_FILE" "$ORIGIN_DIR/origin.pem"
     install -m 0600 "$BITPLOY_ORIGIN_KEY_FILE" "$ORIGIN_DIR/origin.key"
-  elif has_tty && read -r -p "Paste a Cloudflare Origin CA certificate now? [y/N]: " paste </dev/tty && [ "${paste,,}" = y ]; then
+  elif has_tty && read -r -p "Will $BITPLOY_APPS_DOMAIN sit behind Cloudflare's proxy, and do you want to paste a Cloudflare Origin CA certificate now? (No: Let's Encrypt) [y/N]: " paste </dev/tty && [ "${paste,,}" = y ]; then
     cat <<MSG
 
 Cloudflare Origin CA certificate. In the Cloudflare dashboard open SSL/TLS > Origin Server >
@@ -245,20 +250,25 @@ MSG
     chmod 0600 "$ORIGIN_DIR/origin.key"
   fi
 fi
-if ! grep -q 'BEGIN CERTIFICATE' "$ORIGIN_DIR/origin.pem" 2>/dev/null || ! grep -q 'PRIVATE KEY' "$ORIGIN_DIR/origin.key" 2>/dev/null; then
-  domain="$(env_get BITPLOY_APPS_DOMAIN)"
-  warn "no Cloudflare Origin CA certificate in $ORIGIN_DIR; generating a self-signed one for $domain and *.$domain.
-  Set Cloudflare SSL/TLS to \"Full\" (not strict) for now. For Full (strict), create an Origin CA certificate,
-  save it as $ORIGIN_DIR/origin.pem and origin.key, and run this script again."
-  ( umask 077
-    openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=$domain" \
-      -addext "subjectAltName=DNS:$domain,DNS:*.$domain" \
-      -keyout "$ORIGIN_DIR/origin.key" -out "$ORIGIN_DIR/origin.pem" 2>/dev/null )
-  chmod 0644 "$ORIGIN_DIR/origin.pem"
-  touch "$ORIGIN_DIR/.self-signed"
-elif [ -f "$ORIGIN_DIR/.self-signed" ] && openssl x509 -in "$ORIGIN_DIR/origin.pem" -noout -issuer 2>/dev/null | grep -qi cloudflare; then
-  rm -f "$ORIGIN_DIR/.self-signed" # replaced by a real Origin CA certificate
+# Older versions of this script made a self-signed certificate for the apps domain. Traefik
+# must not load that one: it would serve it to visitors and never ask Let's Encrypt.
+origin_cert=0
+if grep -q 'BEGIN CERTIFICATE' "$ORIGIN_DIR/origin.pem" 2>/dev/null && grep -q 'PRIVATE KEY' "$ORIGIN_DIR/origin.key" 2>/dev/null; then
+  subject="$(openssl x509 -in "$ORIGIN_DIR/origin.pem" -noout -subject 2>/dev/null | sed 's/^subject=//' || true)"
+  issuer="$(openssl x509 -in "$ORIGIN_DIR/origin.pem" -noout -issuer 2>/dev/null | sed 's/^issuer=//' || true)"
+  if [ -z "$subject" ]; then
+    warn "$ORIGIN_DIR/origin.pem is not a certificate openssl can read; it is not used. Traefik gets Let's Encrypt
+  certificates instead. To use a Cloudflare Origin CA certificate, delete $ORIGIN_DIR/origin.pem and origin.key and run this script again."
+  elif [ "$subject" != "$issuer" ]; then
+    origin_cert=1
+  else
+    warn "the certificate in $ORIGIN_DIR is self-signed (made by an older install.sh); it is not used. Traefik now gets a
+  Let's Encrypt certificate for the dashboard and every app address, also while the domain is proxied by Cloudflare.
+  To keep the domain behind Cloudflare without Let's Encrypt, delete $ORIGIN_DIR/origin.pem and origin.key and run
+  this script again: it then asks for a Cloudflare Origin CA certificate."
+  fi
 fi
+rm -f "$ORIGIN_DIR/.self-signed"
 
 # ---------------------------------------------------------------- 5. start
 say "5/5 Starting bitploy"
@@ -280,7 +290,11 @@ install -m 0755 "$HERE/backup.sh" "$INSTALL_DIR/backup.sh"
 install -m 0755 "$HERE/update-cloudflare-ips.sh" "$INSTALL_DIR/update-cloudflare-ips.sh"
 
 # Static dynamic-config files. The leading underscore keeps them apart from app routes.
-install -m 0644 "$HERE/traefik/tls.yml" "$data_dir/traefik/dynamic/_tls.yml"
+if [ "$origin_cert" -eq 1 ]; then
+  install -m 0644 "$HERE/traefik/tls.yml" "$data_dir/traefik/dynamic/_tls.yml"
+else
+  rm -f "$data_dir/traefik/dynamic/_tls.yml" # Traefik's own default certificate, which covers no real name
+fi
 public_host="$(env_get BITPLOY_PUBLIC_URL)"
 public_host="${public_host#*://}"
 public_host="${public_host%%/*}"
@@ -371,8 +385,22 @@ else
   fi
 fi
 
-ssl_note="SSL/TLS to Full (strict)"
-[ ! -f "$ORIGIN_DIR/.self-signed" ] || ssl_note="SSL/TLS to Full (self-signed certificate; switch to Full (strict) after adding an Origin CA certificate)"
+if [ "$origin_cert" -eq 1 ]; then
+  dns_note="  2. In Cloudflare add the DNS records and set SSL/TLS to Full (strict):
+       $(env_get BITPLOY_APPS_DOMAIN)        A     $(env_get BITPLOY_SERVER_IPV4)   Proxied
+       *.$(env_get BITPLOY_APPS_DOMAIN)      A     $(env_get BITPLOY_SERVER_IPV4)   Proxied
+       $(env_get BITPLOY_EDGE_HOST)      A     $(env_get BITPLOY_SERVER_IPV4)   DNS only
+     (add AAAA records for IPv6 the same way)"
+else
+  dns_note="  2. Add these DNS records (on Cloudflare: DNS only, grey cloud). Traefik gets a Let's Encrypt
+     certificate for the dashboard and for each app address when its route is written:
+       $(env_get BITPLOY_APPS_DOMAIN)        A     $(env_get BITPLOY_SERVER_IPV4)
+       *.$(env_get BITPLOY_APPS_DOMAIN)      A     $(env_get BITPLOY_SERVER_IPV4)
+       $(env_get BITPLOY_EDGE_HOST)      A     $(env_get BITPLOY_SERVER_IPV4)
+     (add AAAA records for IPv6 the same way)
+     Traefik asked for the dashboard's certificate just now. If these records did not exist yet,
+     run this once they resolve, so it asks again: docker restart bitploy-traefik"
+fi
 
 cat <<MSG
 
@@ -380,11 +408,7 @@ bitploy is running at $(env_get BITPLOY_PUBLIC_URL)
 
 Next:
 $admin_note
-  2. In Cloudflare add the DNS records and set $ssl_note:
-       $(env_get BITPLOY_APPS_DOMAIN)        A     $(env_get BITPLOY_SERVER_IPV4)   Proxied
-       *.$(env_get BITPLOY_APPS_DOMAIN)      A     $(env_get BITPLOY_SERVER_IPV4)   Proxied
-       $(env_get BITPLOY_EDGE_HOST)      A     $(env_get BITPLOY_SERVER_IPV4)   DNS only
-     (add AAAA records for IPv6 the same way)
+$dns_note
   3. In the Hetzner Cloud Firewall allow 22 from your IP only, and 80 and 443 from anywhere.
      Public ports are off. To let users open database ports for debugging, set
      BITPLOY_PUBLIC_PORTS (like 30000-30099) in $ENV_FILE, allow that TCP range there too,

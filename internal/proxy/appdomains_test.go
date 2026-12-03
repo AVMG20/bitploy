@@ -137,13 +137,12 @@ func TestRootRoute(t *testing.T) {
 	base := Route{Slug: "shop", Host: "shop.example.com", Upstream: "http://bp-shop-1:8080", Root: "example.com",
 		Auth: &BasicAuth{User: "u", Hash: "h"}}
 
-	// A stored certificate covers the apex: the router uses it like the subdomain.
-	own := base
-	own.RootOwnCert = true
-	f := render(w, own)
+	// The root router asks Let's Encrypt like every public router; Traefik
+	// skips that when a stored certificate covers the apex.
+	f := render(w, base)
 	rr, ok := f.HTTP.Routers[RootRouterName("shop")]
-	if !ok || rr.Rule != "Host(`example.com`)" || rr.Service != "app-shop" || rr.TLS == nil || rr.TLS.CertResolver != "" {
-		t.Fatalf("root router with own cert = %+v", rr)
+	if !ok || rr.Rule != "Host(`example.com`)" || rr.Service != "app-shop" || rr.TLS == nil || rr.TLS.CertResolver != CertResolver {
+		t.Fatalf("root router = %+v", rr)
 	}
 	if len(rr.Middlewares) != 1 || rr.Middlewares[0] != AuthMiddlewareName("shop") {
 		t.Fatalf("root router middlewares = %v", rr.Middlewares)
@@ -151,12 +150,6 @@ func TestRootRoute(t *testing.T) {
 	// The subdomain keeps its router.
 	if sub := f.HTTP.Routers["app-shop"]; sub.Rule != "Host(`shop.example.com`)" {
 		t.Fatalf("subdomain router = %+v", sub)
-	}
-
-	// No certificate for the apex: Let's Encrypt.
-	f = render(w, base)
-	if rr := f.HTTP.Routers[RootRouterName("shop")]; rr.TLS == nil || rr.TLS.CertResolver != "letsencrypt" {
-		t.Fatalf("root router without cert = %+v", rr)
 	}
 
 	// Local dev: no TLS at all.

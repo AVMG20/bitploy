@@ -124,8 +124,9 @@ rename or remove anything, and mention it in your final summary.
   `url`, `Live:`, `BITPLOY_URL`, notifications, MCP); `App.root` is `true` and
   `App.domain` stays the domain. `<slug>.<domain>` keeps routing. The route
   file `app-<slug>.yml` gets a second router `app-<slug>_root` with
-  `Host(<domain>)`: `tls: {}` when the domain's stored certificate covers the
-  apex (its SANs), else `tls.certResolver: letsencrypt`. `Me.app_domains[]`
+  `Host(<domain>)` and `tls.certResolver: letsencrypt`, like every public
+  router; Traefik uses the domain's stored certificate instead when it covers
+  the apex (its SANs). `Me.app_domains[]`
   gets `root_allowed`, `root_app` (slug) and `root_dns` (one DNS line) for
   admins on extra domains whose root may be claimed; `GET /admin/app-domains`
   items get `root_app {slug, name}` or `null`.

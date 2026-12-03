@@ -17,9 +17,9 @@ import (
 type Route struct {
 	Slug   string
 	Host   string   // quiet-otter-3f9a.bitploy.nl
-	Custom []string // active custom hostnames, served with certResolver letsencrypt
+	Custom []string // active custom hostnames
 	// Names are extra hostnames on an app domain (en.example.com), served
-	// with the app domains' certificates like Host.
+	// like Host.
 	Names    []string
 	Upstream string // http://bp-quiet-otter-3f9a-7:8080; empty = app not serving (catch-all takes over)
 	// Candidate is the upstream of a new container during its health check.
@@ -29,11 +29,6 @@ type Route struct {
 	// Root is the app domain itself (example.com) when the app holds its root
 	// (address @). It gets its own router next to Host, which keeps working.
 	Root string
-	// RootOwnCert says the stored certificate of the app domain covers Root:
-	// the router then uses it like the subdomains do (Traefik picks it by
-	// SNI). Without one Traefik gets a Let's Encrypt certificate, like for a
-	// custom domain.
-	RootOwnCert bool
 	// Auth, when set, puts a basic-auth login in front of every public router
 	// of the app (its own hostname, its root and each custom hostname). The candidate and
 	// live routers on the internal entrypoint never get it: bitploy's health
@@ -147,6 +142,23 @@ type tlsConf struct {
 	CertResolver string `yaml:"certResolver,omitempty"`
 }
 
+// CertResolver is the Let's Encrypt resolver in Traefik's static config.
+// Every public app router names it. Traefik asks Let's Encrypt only for a
+// host that no loaded certificate covers yet: the default certificate
+// (_tls.yml, a Cloudflare Origin CA certificate when the install has one)
+// and the stored certificates of app domains (_certs.yml) win. So an app
+// domain behind Cloudflare's proxy with such a certificate never touches
+// Let's Encrypt, and one without gets a certificate per hostname.
+const CertResolver = "letsencrypt"
+
+// publicTLS is the TLS block of a public app router.
+func (w *Writer) publicTLS() *tlsConf {
+	if !w.TLS {
+		return nil
+	}
+	return &tlsConf{CertResolver: CertResolver}
+}
+
 type service struct {
 	LoadBalancer struct {
 		Servers []struct {
@@ -185,41 +197,22 @@ func (w *Writer) Render(r Route) ([]byte, error) {
 		public = []string{aname}
 	}
 
-	rt := router{Rule: fmt.Sprintf("Host(`%s`)", r.Host), EntryPoints: []string{w.entry()}, Service: name, Middlewares: public}
-	if w.TLS {
-		rt.TLS = &tlsConf{}
-	}
-	f.HTTP.Routers[name] = rt
+	f.HTTP.Routers[name] = router{Rule: fmt.Sprintf("Host(`%s`)", r.Host), EntryPoints: []string{w.entry()}, Service: name, Middlewares: public, TLS: w.publicTLS()}
 	lname := name + "_live"
 	f.HTTP.Middlewares[lname] = headerMiddleware(UpstreamHeader, r.Upstream)
 	f.HTTP.Routers[lname] = router{Rule: fmt.Sprintf("Host(`%s`)", LiveHost(r.Slug)), EntryPoints: []string{w.internal()}, Service: name, Middlewares: []string{lname}}
 	if r.Root != "" {
-		rr := router{Rule: fmt.Sprintf("Host(`%s`)", r.Root), EntryPoints: []string{w.entry()}, Service: name, Middlewares: public}
-		if w.TLS {
-			rr.TLS = &tlsConf{}
-			if !r.RootOwnCert {
-				rr.TLS.CertResolver = "letsencrypt"
-			}
-		}
-		f.HTTP.Routers[RootRouterName(r.Slug)] = rr
+		f.HTTP.Routers[RootRouterName(r.Slug)] = router{Rule: fmt.Sprintf("Host(`%s`)", r.Root), EntryPoints: []string{w.entry()}, Service: name, Middlewares: public, TLS: w.publicTLS()}
 	}
 	names := append([]string(nil), r.Names...)
 	sort.Strings(names)
 	for _, h := range names {
-		nr := router{Rule: fmt.Sprintf("Host(`%s`)", h), EntryPoints: []string{w.entry()}, Service: name, Middlewares: public}
-		if w.TLS {
-			nr.TLS = &tlsConf{}
-		}
-		f.HTTP.Routers[hostRouterName(r.Slug, h)] = nr
+		f.HTTP.Routers[hostRouterName(r.Slug, h)] = router{Rule: fmt.Sprintf("Host(`%s`)", h), EntryPoints: []string{w.entry()}, Service: name, Middlewares: public, TLS: w.publicTLS()}
 	}
 	custom := append([]string(nil), r.Custom...)
 	sort.Strings(custom)
 	for _, h := range custom {
-		cr := router{Rule: fmt.Sprintf("Host(`%s`)", h), EntryPoints: []string{w.entry()}, Service: name, Middlewares: public}
-		if w.TLS {
-			cr.TLS = &tlsConf{CertResolver: "letsencrypt"}
-		}
-		f.HTTP.Routers[hostRouterName(r.Slug, h)] = cr
+		f.HTTP.Routers[hostRouterName(r.Slug, h)] = router{Rule: fmt.Sprintf("Host(`%s`)", h), EntryPoints: []string{w.entry()}, Service: name, Middlewares: public, TLS: w.publicTLS()}
 	}
 	return yaml.Marshal(&f)
 }
@@ -368,8 +361,8 @@ const certsDirName = "certs"
 
 // WriteCerts stores the certificate and key of every app domain that has one
 // as files (mode 0600) in Dir/certs and lists them in _certs.yml under
-// tls.certificates, so Traefik picks the right one by SNI. Hosts without a
-// matching certificate get the default certificate (_tls.yml). Files of
+// tls.certificates, so Traefik picks the right one by SNI and asks Let's
+// Encrypt for none of the names they cover (see CertResolver). Files of
 // domains that are no longer listed are removed. _certs.yml is written after
 // the files it names: Traefik reloads when it changes.
 func (w *Writer) WriteCerts(certs []Cert) error {

@@ -74,6 +74,45 @@ func TestRenderCandidateAndLive(t *testing.T) {
 	}
 }
 
+// Every public router names the Let's Encrypt resolver: Traefik uses a
+// loaded certificate that covers the host instead, and gets one otherwise, so
+// app domains work without Cloudflare's proxy. Internal routers have no TLS.
+func TestPublicRoutersUseLetsEncrypt(t *testing.T) {
+	w := &Writer{Dir: t.TempDir(), EntryPoint: "websecure", TLS: true}
+	r := Route{Slug: "shop", Host: "shop.example.com", Names: []string{"en.example.com"}, Custom: []string{"www.shop.nl"},
+		Root: "example.com", Upstream: "http://bp-shop-1:8080", Candidate: "http://bp-shop-2:8080"}
+	b, err := w.Render(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var f file
+	if err := yaml.Unmarshal(b, &f); err != nil {
+		t.Fatal(err)
+	}
+	public := 0
+	for n, rt := range f.HTTP.Routers {
+		if rt.EntryPoints[0] == "internal" {
+			if rt.TLS != nil {
+				t.Errorf("internal router %s has TLS", n)
+			}
+			continue
+		}
+		public++
+		if rt.TLS == nil || rt.TLS.CertResolver != CertResolver {
+			t.Errorf("router %s (%s) TLS = %+v", n, rt.Rule, rt.TLS)
+		}
+	}
+	if public != 4 {
+		t.Fatalf("public routers = %d, want 4:\n%s", public, b)
+	}
+
+	// Local dev: plain HTTP.
+	b, _ = (&Writer{Dir: t.TempDir(), EntryPoint: "web"}).Render(r)
+	if strings.Contains(string(b), "tls") {
+		t.Fatalf("dev route has TLS:\n%s", b)
+	}
+}
+
 func TestWriteRemoveAndList(t *testing.T) {
 	w := &Writer{Dir: t.TempDir(), EntryPoint: "web"}
 	if err := w.Write(Route{Slug: "a-app", Host: "a-app.localhost", Upstream: "http://bp-a-app-1:80"}); err != nil {

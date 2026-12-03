@@ -224,9 +224,6 @@ func TestNameOnAppDomainAsExtraDomain(t *testing.T) {
 			t.Fatalf("route has no %s:\n%s", host, route)
 		}
 	}
-	if strings.Contains(route, "letsencrypt") {
-		t.Fatalf("a name on an app domain uses the domain's certificate, not Let's Encrypt:\n%s", route)
-	}
 	// check_domain keeps it active without looking at DNS.
 	if d, err := e.svc.CheckDomain(ctx, e.owner, "shop", "en.example.com"); err != nil || d.Status != "active" {
 		t.Fatalf("check: %+v, %v", d, err)

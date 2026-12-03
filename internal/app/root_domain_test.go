@@ -221,29 +221,29 @@ func TestRootDomainCertificate(t *testing.T) {
 		}
 		return s[i:]
 	}
+	// The router always names Let's Encrypt; Traefik uses the stored
+	// certificate instead for the hosts it covers.
 	if r := rootRouter(); !strings.Contains(r, "letsencrypt") {
 		t.Fatalf("root router without a certificate:\n%s", r)
 	}
 
-	// A certificate for *.example.com only: still Let's Encrypt for the domain itself.
+	// A certificate for *.example.com only: the domain itself needs DNS only.
 	cert, key := testCert(t, e.now, "*.example.com")
 	if _, err := e.svc.AdminSetAppDomainCert(ctx, e.admin, d.ID, AppDomainCertInput{Certificate: cert, PrivateKey: key}); err != nil {
 		t.Fatal(err)
-	}
-	if r := rootRouter(); !strings.Contains(r, "letsencrypt") {
-		t.Fatalf("root router with a wildcard-only certificate:\n%s", r)
 	}
 	if me, _ := e.svc.Me(ctx, e.admin); !strings.Contains(me.AppDomains[1].RootDNS, "DNS only") {
 		t.Fatalf("dns line: %q", me.AppDomains[1].RootDNS)
 	}
 
-	// The Origin certificate for example.com and *.example.com: the route uses it.
+	// The Origin certificate for example.com and *.example.com covers it too:
+	// it stays behind Cloudflare's proxy, like the subdomains.
 	cert, key = testCert(t, e.now, "example.com", "*.example.com")
 	if _, err := e.svc.AdminSetAppDomainCert(ctx, e.admin, d.ID, AppDomainCertInput{Certificate: cert, PrivateKey: key}); err != nil {
 		t.Fatal(err)
 	}
-	if b, _ := e.svc.Routes.Read("shop"); strings.Contains(string(b), "letsencrypt") || !strings.Contains(string(b), "Host(`example.com`)") {
-		t.Fatalf("route with the apex certificate:\n%s", b)
+	if r := rootRouter(); !strings.Contains(r, "Host(`example.com`)") || !strings.Contains(r, "letsencrypt") {
+		t.Fatalf("root router with the apex certificate:\n%s", r)
 	}
 	if me, _ := e.svc.Me(ctx, e.admin); !strings.Contains(me.AppDomains[1].RootDNS, "proxied") {
 		t.Fatalf("dns line: %q", me.AppDomains[1].RootDNS)

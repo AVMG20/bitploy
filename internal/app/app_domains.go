@@ -46,7 +46,7 @@ type AppDomain struct {
 	Default bool   `json:"default" doc:"The domain from the server settings: every user may use it and it cannot be removed"`
 	// Certificate is install (the default domain: the certificate set up when
 	// bitploy was installed), own (a certificate was added for this domain) or
-	// none (Traefik serves the default certificate, which does not match).
+	// none (Traefik gets a Let's Encrypt certificate per app address).
 	Certificate   string     `json:"certificate" enum:"install,own,none"`
 	CertExpiresAt *time.Time `json:"cert_expires_at"`
 	AppCount      int64      `json:"app_count" doc:"Apps whose address is on this domain"`
@@ -437,21 +437,9 @@ func (s *Service) ApplyAppDomains(ctx context.Context) error {
 		}
 		certs = append(certs, proxy.Cert{Domain: strings.ToLower(r.Domain), Cert: r.CertPem, Key: string(key)})
 	}
-	if err := s.Routes.WriteCerts(certs); err != nil {
-		return err
-	}
-	// A new certificate may cover the domain itself or no longer do so: the
-	// route of the app on it picks the stored certificate or Let's Encrypt.
-	roots, err := s.Q.ListRootApps(ctx)
-	if err != nil {
-		return err
-	}
-	for _, r := range roots {
-		if err := s.SyncRoute(ctx, r.ID); err != nil {
-			s.Log.Warn("rewriting the route of a root app failed", "app", r.Slug, "err", err)
-		}
-	}
-	return nil
+	// Traefik uses a stored certificate for every host it covers, and gets
+	// one from Let's Encrypt for the others (proxy.CertResolver).
+	return s.Routes.WriteCerts(certs)
 }
 
 func appDomainKeyAAD(id string) string { return "app-domain-key\x00" + id }

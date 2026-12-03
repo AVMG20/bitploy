@@ -535,7 +535,7 @@ Admins can look into bitploy's own SQLite database (the control plane, `bitploy.
 
 ## Domains & routing
 
-Every app gets `https://<slug>.bitploy.nl` the moment it is created, through Cloudflare's proxy. Custom domains skip the proxy and get their own Let's Encrypt certificate on the server, because a custom domain cannot CNAME to a proxied `bitploy.nl` record: Cloudflare answers error 1001 for domains outside Cloudflare and error 1014 for domains in another Cloudflare account. Cloudflare for SaaS would fix that, but it is out of scope for v1.
+Every app gets `https://<slug>.bitploy.nl` the moment it is created, through Cloudflare's proxy or straight to the server with a Let's Encrypt certificate (see DNS and TLS below). Custom domains skip the proxy and get their own Let's Encrypt certificate on the server, because a custom domain cannot CNAME to a proxied `bitploy.nl` record: Cloudflare answers error 1001 for domains outside Cloudflare and error 1014 for domains in another Cloudflare account. Cloudflare for SaaS would fix that, but it is out of scope for v1.
 
 **Subdomains**
 
@@ -543,9 +543,9 @@ Every app gets `https://<slug>.bitploy.nl` the moment it is created, through Clo
 - One level only. `api.myapp.bitploy.nl` is not allowed: Universal SSL covers the apex and first-level subdomains only.
 - Reserved: `www app api mcp admin dashboard docs status mail edge custom cdn static assets auth login bitploy traefik builder`, and anything starting with `bp-` (`builder` because its network would be `bp-builder`, the build network).
 - Unknown subdomains and stopped apps hit a low-priority catch-all router that shows a friendly bitploy page ("No app here" or "This app is stopped") instead of a Traefik 404.
-- An admin can add extra app domains (Admin → Domains) and choose who may put apps on them; an app then lives at `<slug>.<domain>`. An admin can also give one app the domain itself (`https://example.com`) by typing `@` as its address in Settings. The slug stays, `<slug>.<domain>` keeps working, and the domain itself becomes the address shown everywhere. Only extra domains offer this, one app per domain, and not when the domain is bitploy's own host or a custom domain of an app. Admin → Domains shows which app has it. Its route uses the domain's stored certificate when that covers the domain itself, and Let's Encrypt otherwise. Another address frees it at once, without the 30-day reservation.
+- An admin can add extra app domains (Admin → Domains) and choose who may put apps on them; an app then lives at `<slug>.<domain>`. An admin can also give one app the domain itself (`https://example.com`) by typing `@` as its address in Settings. The slug stays, `<slug>.<domain>` keeps working, and the domain itself becomes the address shown everywhere. Only extra domains offer this, one app per domain, and not when the domain is bitploy's own host or a custom domain of an app. Admin → Domains shows which app has it. Like every app router it names Let's Encrypt, and Traefik uses the domain's stored certificate instead when that covers the domain itself. Another address frees it at once, without the 30-day reservation.
 
-**Cloudflare setup** (done once by the operator; put it in the README):
+**DNS and TLS** (done once by the operator; put it in the README). Cloudflare's proxy is optional. Every public app router (and the dashboard's) has `certResolver: letsencrypt`; Traefik asks Let's Encrypt only for hosts that no loaded certificate (the default one, or an app domain's stored one) covers. Without Cloudflare, the records below are DNS only and every app address gets its own Let's Encrypt certificate. With Cloudflare:
 
 | Record | Type | Value | Proxy |
 | --- | --- | --- | --- |
@@ -553,7 +553,7 @@ Every app gets `https://<slug>.bitploy.nl` the moment it is created, through Clo
 | `*.bitploy.nl` | A (+ AAAA) | Server IP | Proxied |
 | `edge.bitploy.nl` | A (+ AAAA) | Server IP | DNS only |
 
-SSL/TLS mode **Full (strict)**, with a Cloudflare Origin CA certificate for `bitploy.nl` and `*.bitploy.nl` loaded in Traefik as the default certificate. Behind the proxy, trust `CF-Connecting-IP` only when the TCP peer is in Cloudflare's published IP ranges (Traefik `forwardedHeaders.trustedIPs`); otherwise any client could fake its IP and dodge rate limits.
+SSL/TLS mode **Full (strict)**, with a Cloudflare Origin CA certificate for `bitploy.nl` and `*.bitploy.nl` loaded in Traefik as the default certificate (so Traefik asks Let's Encrypt for none of those names). Behind the proxy, trust `CF-Connecting-IP` only when the TCP peer is in Cloudflare's published IP ranges (Traefik `forwardedHeaders.trustedIPs`); otherwise any client could fake its IP and dodge rate limits.
 
 **Custom domains**
 
@@ -564,7 +564,7 @@ SSL/TLS mode **Full (strict)**, with a Cloudflare Origin CA certificate for `bit
 
 The TXT token keeps a user from claiming someone else's domain that already points at bitploy, which matters once the platform opens up. Limit: 5 custom domains per app; one hostname belongs to one app.
 
-**Names on an app domain.** A custom domain can also be a name on one of bitploy's app domains (`en.example.com` next to `shop.example.com`, or `shop-nl.bitploy.nl`), for any web app, within the same 5 per app. It uses that domain's DNS and certificate, so it needs no records and no check: `add_domain` makes it `active` at once and its router uses `tls: {}` like the app's own address. The name follows the slug rules (one level, not reserved), the app's owner must be allowed to use the domain, and it must not be another app's address there or a slug reserved for someone else. Once taken, no app can get that address on that domain (`slug_taken`). The domain itself stays the address `@` (root) feature.
+**Names on an app domain.** A custom domain can also be a name on one of bitploy's app domains (`en.example.com` next to `shop.example.com`, or `shop-nl.bitploy.nl`), for any web app, within the same 5 per app. It uses that domain's DNS and certificate, so it needs no records and no check: `add_domain` makes it `active` at once and its router is set up like the app's own address. The name follows the slug rules (one level, not reserved), the app's owner must be allowed to use the domain, and it must not be another app's address there or a slug reserved for someone else. Once taken, no app can get that address on that domain (`slug_taken`). The domain itself stays the address `@` (root) feature.
 
 **Route file** written by bitploy for each app:
 
@@ -575,7 +575,8 @@ http:
       rule: Host(`quiet-otter-3f9a.bitploy.nl`)
       entryPoints: [websecure]
       service: app-quiet-otter-3f9a
-      tls: {}
+      tls:
+        certResolver: letsencrypt   # skipped when a loaded certificate covers the host
     app-quiet-otter-3f9a-www-example-com:
       rule: Host(`www.example.com`)
       entryPoints: [websecure]
@@ -757,7 +758,7 @@ One Hetzner Cloud server runs everything: Docker, Traefik and bitploy, started f
 1. Check for the current Ubuntu LTS; install Docker Engine and the buildx plugin from Docker's apt repository.
 2. Write `/etc/docker/daemon.json`: address pools from Security, `json-file` log limits, `"live-restore": true` so apps survive a daemon restart.
 3. Apply `deploy/firewall.sh`, enable unattended upgrades (also for the Docker apt repository: `origin=Docker`, so docker-ce, containerd.io and runc get security fixes), allow SSH keys only.
-4. Create `/etc/bitploy/bitploy.env` (mode 0600) with a generated `BITPLOY_SECRET_KEY`, and ask for the domain, ACME email and the Cloudflare Origin CA certificate.
+4. Create `/etc/bitploy/bitploy.env` (mode 0600) with a generated `BITPLOY_SECRET_KEY`, and ask for the domain, ACME email and, for a domain behind Cloudflare's proxy, the Cloudflare Origin CA certificate.
 5. `docker compose up -d`, wait for `/healthz`, then print the `bitploy admin create-user` command.
 
 In the Hetzner Cloud Firewall, allow 22 from the admin's IP only, and 80 and 443 from anywhere. They cannot be limited to Cloudflare's ranges, because custom domains arrive directly. With public ports on, also allow the `BITPLOY_PUBLIC_PORTS` TCP range, and run `systemctl restart bitploy-firewall` after changing it.
