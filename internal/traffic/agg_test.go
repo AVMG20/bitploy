@@ -14,8 +14,45 @@ const (
 	safari  = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Safari/604.1"
 )
 
+// req is a request a browser sends from a page of the site (Sec-Fetch-Site
+// same-origin), so its sender counts as a visitor.
 func req(path, ip, ua string) Entry {
-	return Entry{Method: "GET", Path: path, Status: 200, IP: ip, UserAgent: ua, Time: t0, Host: "a.bitploy.nl"}
+	return Entry{Method: "GET", Path: path, Status: 200, IP: ip, UserAgent: ua, Time: t0, Host: "a.bitploy.nl", SecFetchSite: "same-origin"}
+}
+
+func TestVisitorOnlyFromInsideTheSite(t *testing.T) {
+	a := newAgg()
+	// Scanners with a browser's user agent: one URL out of nowhere each.
+	for i, p := range []string{"/.env", "/wp-login.php", "/", "/.git/config"} {
+		e := req(p, fmt.Sprintf("198.51.100.%d", i), firefox)
+		e.SecFetchSite = ""
+		a.Add("app_1", e)
+	}
+	// A link from elsewhere opens a page: not yet a visitor...
+	land := req("/", "203.0.113.1", firefox)
+	land.SecFetchSite, land.Referer = "cross-site", "https://news.example/item"
+	a.Add("app_1", land)
+	day := a.Flush()["app_1"].Days["2026-10-30"]
+	if day.Visitors != 0 || day.Requests != 5 {
+		t.Fatalf("before the page loads its files: %+v", day.Counts)
+	}
+	// ...until that page loads its script.
+	a.Add("app_1", req("/app.js", "203.0.113.1", firefox))
+	// An older browser (no Sec-Fetch-Site) clicking to another page.
+	click := req("/contact", "203.0.113.2", safari)
+	click.SecFetchSite, click.Referer = "", "https://www.a.bitploy.nl/"
+	a.Add("app_1", click)
+	// A Referer from another site is no proof.
+	other := req("/contact", "203.0.113.3", safari)
+	other.SecFetchSite, other.Referer = "", "https://b.bitploy.nl/"
+	a.Add("app_1", other)
+	// A sister subdomain of the same site is.
+	api := req("/api/me", "203.0.113.4", safari)
+	api.SecFetchSite = "same-site"
+	a.Add("app_1", api)
+	if v := a.Flush()["app_1"].Days["2026-10-30"].Visitors; v != 3 {
+		t.Errorf("visitors = %d, want 3", v)
+	}
 }
 
 func newAgg() *Aggregator { return NewAggregator(func() time.Time { return t0 }) }
@@ -316,5 +353,41 @@ func TestAggregateSpeed(t *testing.T) {
 	a.Restore(Snapshot{"app_1": snap})
 	if got := a.Flush()["app_1"].Days["2026-10-30"].Speed; got != want {
 		t.Errorf("restored speed = %v, want %v", got, want)
+	}
+}
+
+func TestSketchPerHourFollowsVisitors(t *testing.T) {
+	a := newAgg()
+	a.Add("app_1", req("/", "203.0.113.1", firefox))
+	a.Add("app_1", req("/b", "203.0.113.1", firefox))
+	a.Add("app_1", req("/", "203.0.113.2", safari))
+	a.Add("app_2", req("/", "203.0.113.1", firefox)) // the same person on another app
+	scan := req("/.env", "198.51.100.1", firefox)
+	scan.SecFetchSite = ""
+	a.Add("app_1", scan)
+	snap := a.Flush()
+	hour := t0.Truncate(time.Hour).Unix()
+	both := *snap["app_1"].Sketches[hour]
+	if both.Count() != 2 {
+		t.Fatalf("app_1 sketch counts %d", both.Count())
+	}
+	both.Merge(snap["app_2"].Sketches[hour])
+	if both.Count() != 2 {
+		t.Errorf("two apps, two people: %d", both.Count())
+	}
+	// Only changed sketches go out again.
+	a.Add("app_1", req("/c", "203.0.113.1", firefox))
+	if again := a.Flush()["app_1"]; again == nil || len(again.Sketches) != 0 {
+		t.Errorf("unchanged sketch flushed again: %+v", again)
+	}
+	a.Add("app_1", req("/", "203.0.113.3", firefox))
+	snap = a.Flush()
+	if sk := snap["app_1"].Sketches[hour]; sk == nil || sk.Count() != 3 {
+		t.Errorf("sketch after a new visitor: %v", sk)
+	}
+	// A failed save puts it back.
+	a.Restore(snap)
+	if sk := a.Flush()["app_1"].Sketches[hour]; sk == nil || sk.Count() != 3 {
+		t.Errorf("sketch after restore: %v", sk)
 	}
 }

@@ -2519,6 +2519,28 @@ async function handle(req: IncomingMessage, res: ServerResponse, noProjects: boo
     }
     case 'GET /apps/:id/metrics':
       return send(res, 200, metricsOf(needApp(id), q.get('window') ?? '1h', q.get('service') ?? ''))
+    case 'GET /traffic/visitors': {
+      // Some people use more than one app: the projects and the total count
+      // them once, so about a fifth less than adding up the apps.
+      const once = (n: number) => Math.round(n * 0.8)
+      const sumPoints = (list: Traffic[]) =>
+        (list[0]?.points ?? []).map((pt, i) => ({ ts: pt.ts, visitors: once(list.reduce((s, t) => s + (t.points[i]?.visitors ?? 0), 0)) }))
+      const all: Traffic[] = []
+      const perProject = projects.filter(visible).flatMap((p) => {
+        const list = apps.filter((a) => a.project?.id === p.id && a.type === 'web' && !a.template && a.status === 'running').map((a) => trafficOf(a, '24h'))
+        if (!list.length) return []
+        all.push(...list)
+        return [{ id: p.id, visitors: once(list.reduce((s, t) => s + t.totals.visitors, 0)), points: sumPoints(list) }]
+      })
+      const prev = all.reduce((s, t) => s + (t.previous?.visitors ?? 0), 0)
+      return send(res, 200, {
+        window: '24h',
+        visitors: once(all.reduce((s, t) => s + t.totals.visitors, 0)),
+        previous: once(prev),
+        points: sumPoints(all),
+        projects: perProject,
+      })
+    }
     case 'GET /apps/:id/traffic':
       return send(res, 200, trafficOf(needApp(id), q.get('window') ?? '24h', q.get('list') ?? ''))
     case 'GET /apps/:id/deployments':

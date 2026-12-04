@@ -1,7 +1,7 @@
 import { computed, ref, watch } from 'vue'
 import type { MaybeRefOrGetter } from 'vue'
 import { toValue } from 'vue'
-import { useQueries } from '@tanstack/vue-query'
+import { useQueries, useQuery } from '@tanstack/vue-query'
 import { api } from '@/lib/api'
 import { aggregateResources, aggregateTraffic, homeMetricMeta, isHomeMetric } from '@/lib/home'
 import type { HomeMetric, HomeMetricSummary } from '@/lib/home'
@@ -114,6 +114,17 @@ export function useHomeMetrics(projects: MaybeRefOrGetter<readonly Project[]>, q
     ),
   })
 
+  // Visitors of all websites together, each person once: the Home total and
+  // each project card. Each app's own page keeps its own number.
+  const needsVisitors = computed(() => chartMetric.value === 'visitors' || cardMetric.value === 'visitors')
+  const visitorsQuery = useQuery({
+    queryKey: keys.visitors,
+    queryFn: () => api.visitors(),
+    staleTime: 30_000,
+    retry: false,
+    enabled: needsVisitors,
+  })
+
   const trafficBySlug = computed(() => {
     const out: Record<string, Traffic | undefined> = {}
     publicSlugs.value.forEach((slug, i) => {
@@ -137,7 +148,7 @@ export function useHomeMetrics(projects: MaybeRefOrGetter<readonly Project[]>, q
       const limit = q && !q.overallocate ? (m === 'memory' ? q.memory_mb : q.cpu_millis / 1000) : null
       return aggregateResources(list, metricsBySlug.value, m, limit)
     }
-    return aggregateTraffic(list, trafficBySlug.value, m)
+    return aggregateTraffic(list, trafficBySlug.value, m, m === 'visitors' ? visitorsQuery.data.value : undefined)
   }
 
   const chartSummary = computed<HomeMetricSummary>(() => buildSummary(chartMetric.value))

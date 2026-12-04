@@ -66,7 +66,7 @@ func (e *mgrEnv) count(q string, args ...any) int64 {
 
 // logLine builds a Traefik access log line.
 func logLine(router, entry, path, ip string, status int) string {
-	return fmt.Sprintf(`{"ClientHost":%q,"DownstreamStatus":%d,"Duration":1000,"EntryPointName":%q,"RequestHost":"h","RequestMethod":"GET","RequestPath":%q,"RouterName":%q,"StartUTC":"2026-10-30T14:04:00Z","request_Cf-Ipcountry":"NL","request_User-Agent":"Mozilla/5.0 Firefox/130 UNIQUE-UA"}`,
+	return fmt.Sprintf(`{"ClientHost":%q,"DownstreamStatus":%d,"Duration":1000,"EntryPointName":%q,"RequestHost":"h","RequestMethod":"GET","RequestPath":%q,"RouterName":%q,"StartUTC":"2026-10-30T14:04:00Z","request_Cf-Ipcountry":"NL","request_Sec-Fetch-Site":"same-origin","request_User-Agent":"Mozilla/5.0 Firefox/130 UNIQUE-UA"}`,
 		ip, status, entry, path, router) + "\n"
 }
 
@@ -325,7 +325,10 @@ func TestWatchWakesTheLoopOnceAndKeepsItFast(t *testing.T) {
 
 func TestRunSavesWithinSecondsWhileWatched(t *testing.T) {
 	e := newMgrEnv(t)
-	e.m.Now = func() time.Time { return time.Now().UTC() }
+	// A clock that runs from the time of the log line: with the real date the
+	// line would be past Retention and pruned right away.
+	start, base := time.Now(), time.Date(2026, 10, 30, 14, 5, 0, 0, time.UTC)
+	e.m.Now = func() time.Time { return base.Add(time.Since(start)) }
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	done := make(chan struct{})

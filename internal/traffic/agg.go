@@ -47,6 +47,9 @@ type DayDelta struct {
 type AppDelta struct {
 	Hours map[int64]Counts // key: unix seconds at the start of the hour
 	Days  map[string]*DayDelta
+	// Sketches are the visitors of each hour that changed since the last
+	// Flush, as a whole (not a delta): merging one in twice is harmless.
+	Sketches map[int64]*Sketch
 }
 
 // Snapshot is what Flush hands to the database writer.
@@ -67,8 +70,10 @@ type appAgg struct {
 }
 
 type hourAgg struct {
-	delta Counts
-	seen  map[uint64]struct{}
+	delta  Counts
+	seen   map[uint64]struct{}
+	sketch *Sketch // nil until the hour has a visitor
+	dirty  bool    // sketch changed since the last Flush
 }
 
 type dayAgg struct {
@@ -123,6 +128,14 @@ func (a *Aggregator) Restore(snap Snapshot) {
 		for hour, c := range delta.Hours {
 			h := ap.hour(hour)
 			h.delta = h.delta.Add(c)
+		}
+		for hour, sk := range delta.Sketches {
+			h := ap.hour(hour)
+			if h.sketch == nil {
+				h.sketch = new(Sketch)
+			}
+			h.sketch.Merge(sk)
+			h.dirty = true
 		}
 		for day, dd := range delta.Days {
 			d := ap.day(day)
@@ -194,8 +207,19 @@ func (a *Aggregator) Add(appID string, e Entry) {
 	if bot {
 		h.delta.Bots++
 		d.delta.Bots++
-	} else {
+	} else if FromSite(e) {
+		// A visitor is a browser seen working inside the site: a page asking
+		// for its files or data, or a click to another page. That leaves out
+		// the scanners trying /.env and /wp-login.php with a browser's user
+		// agent, link checkers and uptime monitors, which ask for one URL out
+		// of nowhere. It needs no extra memory: the request proves it alone.
 		v := a.visitorHash(day, e.IP, e.UserAgent)
+		if h.sketch == nil {
+			h.sketch = new(Sketch)
+		}
+		if h.sketch.Add(v) {
+			h.dirty = true
+		}
 		if _, ok := h.seen[v]; !ok && len(h.seen) < MaxVisitorsPerSet {
 			h.seen[v] = struct{}{}
 			h.delta.Visitors++
@@ -285,11 +309,16 @@ func (a *Aggregator) Flush() Snapshot {
 	defer a.mu.Unlock()
 	snap := Snapshot{}
 	for id, ap := range a.apps {
-		out := &AppDelta{Hours: map[int64]Counts{}, Days: map[string]*DayDelta{}}
+		out := &AppDelta{Hours: map[int64]Counts{}, Days: map[string]*DayDelta{}, Sketches: map[int64]*Sketch{}}
 		for hour, h := range ap.hours {
 			if h.delta != (Counts{}) {
 				out.Hours[hour] = h.delta
 				h.delta = Counts{}
+			}
+			if h.dirty {
+				sk := *h.sketch
+				out.Sketches[hour] = &sk
+				h.dirty = false
 			}
 			if hour < oldHour {
 				delete(ap.hours, hour)
@@ -305,7 +334,7 @@ func (a *Aggregator) Flush() Snapshot {
 				delete(ap.days, day)
 			}
 		}
-		if len(out.Hours) > 0 || len(out.Days) > 0 {
+		if len(out.Hours) > 0 || len(out.Days) > 0 || len(out.Sketches) > 0 {
 			snap[id] = out
 		}
 		if len(ap.hours) == 0 && len(ap.days) == 0 {

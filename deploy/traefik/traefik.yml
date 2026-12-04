@@ -38,6 +38,7 @@ accessLog:
       names:
         User-Agent: keep
         Referer: keep
+        Sec-Fetch-Site: keep # a request from a page of the site itself: proof of a browser for the visitor count
         Cf-Ipcountry: keep
         Content-Type: keep   # downstream_Content-Type: server-sent events are left out of answer times
 

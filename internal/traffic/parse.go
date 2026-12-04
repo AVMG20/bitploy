@@ -26,8 +26,11 @@ type Entry struct {
 	IP        string
 	UserAgent string
 	Referer   string
-	Country   string // ISO code from Cf-Ipcountry, or empty
-	Time      time.Time
+	// SecFetchSite is the browser's Sec-Fetch-Site header: "same-origin" when
+	// a page of the site itself asked for this. Scripts and scanners do not send it.
+	SecFetchSite string
+	Country      string // ISO code from Cf-Ipcountry, or empty
+	Time         time.Time
 	// Duration is how long the app took to answer. It is 0 when unknown (an
 	// older traefik.yml) or when Traefik answered by itself, since then it says
 	// nothing about the app.
@@ -51,6 +54,7 @@ type rawLine struct {
 	StartUTC       string `json:"StartUTC"`
 	UserAgent      string `json:"request_User-Agent"`
 	Referer        string `json:"request_Referer"`
+	SecFetchSite   string `json:"request_Sec-Fetch-Site"`
 	Country        string `json:"request_Cf-Ipcountry"`
 	ContentType    string `json:"downstream_Content-Type"`
 }
@@ -66,16 +70,17 @@ func ParseLine(b []byte) (Entry, bool) {
 		return Entry{}, false
 	}
 	e := Entry{
-		EntryPoint: r.EntryPointName,
-		Host:       strings.ToLower(r.RequestHost),
-		Method:     r.RequestMethod,
-		Path:       CleanPath(r.RequestPath),
-		Status:     r.Status,
-		IP:         clientIP(r.ClientHost),
-		UserAgent:  r.UserAgent,
-		Referer:    r.Referer,
-		Country:    cleanCountry(r.Country),
-		Stream:     strings.HasPrefix(strings.ToLower(strings.TrimSpace(r.ContentType)), "text/event-stream"),
+		EntryPoint:   r.EntryPointName,
+		Host:         strings.ToLower(r.RequestHost),
+		Method:       r.RequestMethod,
+		Path:         CleanPath(r.RequestPath),
+		Status:       r.Status,
+		IP:           clientIP(r.ClientHost),
+		UserAgent:    r.UserAgent,
+		Referer:      r.Referer,
+		SecFetchSite: strings.ToLower(strings.TrimSpace(r.SecFetchSite)),
+		Country:      cleanCountry(r.Country),
+		Stream:       strings.HasPrefix(strings.ToLower(strings.TrimSpace(r.ContentType)), "text/event-stream"),
 	}
 	// OriginStatus is 0 when Traefik answered by itself. The only 401 it sends
 	// on an app router is the basic-auth prompt. A 401 from the app has its own
@@ -174,6 +179,30 @@ func ReferrerHost(ref, own string) string {
 	return h
 }
 
+// FromSite reports whether a page of the site itself sent the request: a
+// browser loading the files and data of a page it shows, or following a link
+// inside the site. Sec-Fetch-Site says so even when the site's
+// Referrer-Policy hides the Referer; "same-site" is a sister subdomain (an
+// app on app.example.com calling api.example.com). Without the header (an
+// older browser, or an older traefik.yml that does not log it) a Referer on
+// the same host says the same. A scanner or a script asks for one URL out of
+// nowhere and sends neither.
+func FromSite(e Entry) bool {
+	switch e.SecFetchSite {
+	case "same-origin", "same-site":
+		return true
+	}
+	if e.Referer == "" || len(e.Referer) > 2048 {
+		return false
+	}
+	u, err := url.Parse(e.Referer)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") {
+		return false
+	}
+	h := normHost(u.Hostname())
+	return h != "" && h == normHost(e.Host)
+}
+
 // normHost lower-cases a host, drops a port and a leading "www.".
 func normHost(h string) string {
 	h = strings.ToLower(h)
@@ -204,6 +233,9 @@ func IsAsset(path string) bool {
 var botWords = []string{
 	"bot", "crawl", "spider", "slurp", "scrape", "monitor", "uptime", "preview", "headless",
 	"curl/", "wget/", "python-requests", "go-http-client", "okhttp", "java/", "libwww", "httpclient",
+	"python-urllib", "python/", "aiohttp", "httpx", "axios/", "node-fetch", "undici", "fasthttp",
+	"scrapy", "zgrab", "masscan", "nmap", "nuclei", "censys", "l9explore", "lighthouse",
+	"facebookexternalhit", "chatgpt", "claude-web", "perplexity", "postman", "insomnia", "palo alto",
 }
 
 // IsBot reports whether a user agent looks like a crawler or a script. An

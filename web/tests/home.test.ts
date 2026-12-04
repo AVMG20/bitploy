@@ -153,6 +153,44 @@ test('aggregateTraffic sums multi-app projects and ranks by selected metric', ()
   assert.equal(byErrors.badge?.text, '0.1% rate')
 })
 
+test('aggregateTraffic counts visitors once per project and in total when deduped counts are given', () => {
+  const p1 = makeProject('p1', 'Polynux', [
+    makeApp({ id: 'a1', slug: 'core', url: 'https://core.avmg.nl' }),
+    makeApp({ id: 'a2', slug: 'casino', url: 'https://casino.avmg.nl' }),
+  ])
+  const p2 = makeProject('p2', 'Shop', [makeApp({ id: 'a4', slug: 'shop', url: 'https://shop.avmg.nl' })])
+  const traffic = {
+    core: makeTraffic('core', 10, 400, 0, 200),
+    casino: makeTraffic('casino', 5, 800, 2, 400),
+    shop: makeTraffic('shop', 40, 300, 0, 300),
+  }
+  const points = (a: number, b: number) => [
+    { ts: '2026-11-24T10:00:00Z', visitors: a },
+    { ts: '2026-11-24T11:00:00Z', visitors: b },
+  ]
+  const deduped = {
+    window: '24h' as const,
+    visitors: 30,
+    previous: 20,
+    points: points(12, 22),
+    projects: [
+      { id: 'p1', visitors: 8, points: points(3, 6) },
+      { id: 'p2', visitors: 25, points: points(10, 18) },
+    ],
+  }
+  const summed = aggregateTraffic([p1, p2], traffic, 'visitors')
+  const once = aggregateTraffic([p1, p2], traffic, 'visitors', deduped)
+  assert.notEqual(summed.total, 30)
+  assert.equal(once.total, 30)
+  assert.equal(once.byProject.p1?.value, 8)
+  assert.deepEqual(once.byProject.p1?.points, [3, 6])
+  assert.deepEqual(once.buckets.map((b) => b.value), [12, 22])
+  assert.equal(once.badge?.text, '↑ 50%')
+  assert.equal(once.top[0]?.projectId, 'p2')
+  // Other metrics ignore it.
+  assert.equal(aggregateTraffic([p1, p2], traffic, 'requests', deduped).total, 1500)
+})
+
 test('aggregateResources buckets 5-minute samples by hour and sums live usage', () => {
   const p1 = makeProject('p1', 'API', [
     makeApp({ id: 'a1', slug: 'api', memory_mb: 512, live: { ts: '2026-11-24T11:55:00Z', cpu: 25, memory_mb: 180, rx_bytes: 0, tx_bytes: 0 } }),

@@ -22,6 +22,8 @@ export const keys = {
   /** service: one service of a project with several; '' is the whole project. */
   metrics: (slug: string, window: MetricWindow, service = '') => ['metrics', slug, window, service] as const,
   traffic: (slug: string, window: TrafficWindow | 'today') => ['traffic', slug, window] as const,
+  /** All websites together, each visitor once (Home). */
+  visitors: ['visitors'] as const,
   deployments: (slug: string) => ['deployments', slug] as const,
   env: (slug: string) => ['env', slug] as const,
   domains: (slug: string) => ['domains', slug] as const,

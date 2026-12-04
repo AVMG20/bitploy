@@ -575,6 +575,12 @@ type TrafficReferrer struct {
 	Visits int64
 }
 
+type TrafficVisitorSketch struct {
+	AppID  string
+	Hour   int64
+	Sketch []byte
+}
+
 type Upload struct {
 	ID         string
 	AppID      string

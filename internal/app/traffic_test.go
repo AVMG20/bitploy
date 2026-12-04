@@ -2,9 +2,13 @@ package app
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/binary"
 	"fmt"
 	"testing"
 	"time"
+
+	"github.com/AVMG20/bitploy/internal/traffic"
 )
 
 func TestGetTraffic(t *testing.T) {
@@ -283,5 +287,54 @@ func TestGetTrafficList(t *testing.T) {
 	}
 	if _, err := e.svc.GetTrafficList(ctx, e.other, "traffic-app", "7d", "pages"); depCode(err) != "app_not_found" {
 		t.Errorf("other user's app: %v", err)
+	}
+}
+
+func TestGetVisitorsCountsEachPersonOnce(t *testing.T) {
+	e := newOpsEnv(t)
+	ctx := context.Background()
+	now := e.now
+	hour := func(back int) int64 { return now.Truncate(time.Hour).Add(-time.Duration(back) * time.Hour).Unix() }
+	e.exec(t, `INSERT INTO projects (id, user_id, name, created_at, updated_at) VALUES ('prj_a', 'usr_owner', 'a', 1, 1), ('prj_b', 'usr_owner', 'b', 2, 2), ('prj_x', 'usr_other', 'x', 3, 3)`)
+	for _, a := range []struct{ id, slug, user, typ, project string }{
+		{"app_a1", "a1", "usr_owner", "web", "prj_a"}, {"app_a2", "a2", "usr_owner", "web", "prj_a"},
+		{"app_a3", "a3", "usr_owner", "worker", "prj_a"}, {"app_b1", "b1", "usr_owner", "web", "prj_b"},
+		{"app_x1", "x1", "usr_other", "web", "prj_x"},
+	} {
+		e.addApp(t, a.id, a.slug, a.user, a.typ)
+		e.exec(t, `UPDATE apps SET project_id = ?, alias = ? WHERE id = ?`, a.project, a.slug, a.id)
+	}
+	// People 0-9 used a1, 5-14 used a2, 0-2 and 20-21 used b1; x1 is someone else's.
+	sketch := func(people ...int) []byte {
+		var s traffic.Sketch
+		for _, p := range people {
+			b := sha256.Sum256([]byte(fmt.Sprint("person", p)))
+			s.Add(binary.BigEndian.Uint64(b[:]))
+		}
+		out, _ := s.MarshalBinary()
+		return out
+	}
+	span := func(from, to int) []int {
+		var out []int
+		for i := from; i < to; i++ {
+			out = append(out, i)
+		}
+		return out
+	}
+	e.exec(t, `INSERT INTO traffic_visitor_sketches (app_id, hour, sketch) VALUES ('app_a1', ?, ?), ('app_a2', ?, ?), ('app_b1', ?, ?), ('app_x1', ?, ?), ('app_a1', ?, ?)`,
+		hour(0), sketch(span(0, 10)...), hour(3), sketch(span(5, 15)...), hour(0), sketch(0, 1, 2, 20, 21), hour(0), sketch(span(100, 150)...),
+		hour(47), sketch(span(0, 4)...)) // the first hour of the 24 before
+	v, err := e.svc.GetVisitors(ctx, e.owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if v.Visitors != 17 || len(v.Points) != 24 || v.Points[23].Visitors != 12 || v.Points[20].Visitors != 10 {
+		t.Errorf("all: %d visitors, points %+v", v.Visitors, v.Points)
+	}
+	if len(v.Projects) != 2 || v.Projects[0].ID != "prj_b" || v.Projects[0].Visitors != 5 || v.Projects[1].Visitors != 15 {
+		t.Errorf("projects: %+v", v.Projects)
+	}
+	if v.Previous == nil || *v.Previous != 4 {
+		t.Errorf("previous = %v", v.Previous)
 	}
 }

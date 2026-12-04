@@ -6,7 +6,7 @@ import { compactCount, cpuFromPercent, formatCPU, formatCount, formatMB, hostOf,
 import { aliasOf, isPublicApp, mainApp, projectUsage } from './projects.ts'
 import { change } from './traffic.ts'
 import type { Change } from './traffic.ts'
-import type { App, Metrics, Project, Traffic } from './types'
+import type { App, Metrics, Project, Traffic, VisitorsSummary } from './types'
 
 export type HomeMetric = 'visitors' | 'requests' | 'page_views' | 'errors' | 'memory' | 'cpu'
 export type HomeFilter = 'all' | 'multi' | 'active'
@@ -225,8 +225,16 @@ export function aggregateTraffic(
   projects: readonly Project[],
   trafficBySlug: Readonly<Record<string, Traffic | undefined>>,
   metric: TrafficMetricKey,
+  /**
+   * For visitors: the counts in which someone who used several apps counts
+   * once. Each project and the total come from it instead of adding up the
+   * apps; each app's own page still shows its own number.
+   */
+  deduped?: VisitorsSummary,
 ): HomeMetricSummary {
   const meta = homeMetricMeta(metric)
+  const once = metric === 'visitors' ? deduped : undefined
+  const onceByProject = new Map((once?.projects ?? []).map((p) => [p.id, p]))
   const byProject: Record<string, ProjectMetricSummary> = {}
   const hourTotals = new Map<string, number>()
   let fleetTotal = 0
@@ -274,6 +282,13 @@ export function aggregateTraffic(
       }
     }
 
+    const op = onceByProject.get(p.id)
+    if (op) {
+      pTotal = op.visitors
+      pHours.clear()
+      for (const pt of op.points) pHours.set(pt.ts, pt.visitors)
+    }
+
     const sortedEntries = [...pHours.entries()].sort((a, b) => a[0].localeCompare(b[0]))
     if (loaded === 0) {
       byProject[p.id] = {
@@ -310,6 +325,14 @@ export function aggregateTraffic(
       const host = main && isPublicApp(main) ? hostOf(main.url) : p.name
       ranked.push({ projectId: p.id, name: p.name, subtitle: host, value: pTotal, display })
     }
+  }
+
+  if (once) {
+    fleetTotal = once.visitors
+    hourTotals.clear()
+    for (const pt of once.points) hourTotals.set(pt.ts, pt.visitors)
+    hasPrev = once.previous !== null
+    fleetPrev = once.previous ?? 0
   }
 
   const buckets: HourlyBucket[] = [...hourTotals.entries()]

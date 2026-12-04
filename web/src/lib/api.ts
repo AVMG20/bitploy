@@ -1,5 +1,6 @@
 import type {
   AddServiceInput,
+  VisitorsSummary,
   ProjectPowerResult,
   BuildRecord,
   BuildStats,
@@ -153,6 +154,7 @@ export const paths = {
   appLogs: (slug: string) => `${V1}/apps/${enc(slug)}/logs`,
   appMetrics: (slug: string) => `${V1}/apps/${enc(slug)}/metrics`,
   appTraffic: (slug: string) => `${V1}/apps/${enc(slug)}/traffic`,
+  visitors: `${V1}/traffic/visitors`,
   appDomains: (slug: string) => `${V1}/apps/${enc(slug)}/domains`,
   appDomain: (slug: string, host: string) => `${V1}/apps/${enc(slug)}/domains/${enc(host)}`,
   appDomainCheck: (slug: string, host: string) => `${V1}/apps/${enc(slug)}/domains/${enc(host)}/check`,
@@ -630,6 +632,8 @@ export const api = {
     request<Metrics>('GET', paths.appMetrics(slug), { query: { window, service } }),
   traffic: (slug: string, window: TrafficWindow | 'today') =>
     request<Traffic>('GET', paths.appTraffic(slug), { query: { window } }),
+  /** Visitors of all websites together, each person once (Home). */
+  visitors: () => request<VisitorsSummary>('GET', paths.visitors),
   /** One list in full (up to 500 rows); the rest of the answer is empty. */
   trafficList: (slug: string, window: TrafficWindow, list: TrafficListName) =>
     request<Traffic>('GET', paths.appTraffic(slug), { query: { window, list } }),

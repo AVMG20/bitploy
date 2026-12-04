@@ -481,6 +481,14 @@ func (a *API) appRoutes() {
 		}
 		return okOrNil(a.svc.GetTraffic(ctx, act, in.App, in.Window))
 	})
+	reg(a, anyAuth, huma.Operation{
+		OperationID: "getVisitors", Method: http.MethodGet, Path: "/traffic/visitors", Tags: []string{"Traffic"},
+		Summary: "Visitors of all your websites together",
+		Description: "Distinct visitors over the last 24 hours of the running websites in your projects, in all and per project. " +
+			"Someone who used several of them counts once, so this is less than adding up each app's visitors.",
+	}, func(ctx context.Context, act app.Actor, _ *struct{}) (*Out[app.VisitorsSummary], error) {
+		return okOrNil(a.svc.GetVisitors(ctx, act))
+	})
 }
 
 func tailOrDefault(n, def int) int {

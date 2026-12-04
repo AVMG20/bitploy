@@ -843,6 +843,25 @@ export interface Traffic {
   not_found: TrafficItem[]
 }
 
+/**
+ * Visitors of all the caller's websites together over the last 24 hours
+ * (GET /traffic/visitors): someone who used several apps counts once, in the
+ * total and in each project.
+ */
+export interface VisitorsSummary {
+  window: '24h'
+  visitors: number
+  /** The 24 hours before; null until that is known. */
+  previous: number | null
+  points: VisitorsPoint[]
+  projects: { id: string; visitors: number; points: VisitorsPoint[] }[]
+}
+
+export interface VisitorsPoint {
+  ts: string
+  visitors: number
+}
+
 export interface AuditEntry {
   id: number
   ts: string

@@ -126,3 +126,19 @@ DELETE FROM traffic_referrers WHERE day < ?;
 
 -- name: TrafficPruneNotFound :exec
 DELETE FROM traffic_not_found WHERE day < ?;
+
+-- name: TrafficGetSketch :one
+SELECT sketch FROM traffic_visitor_sketches WHERE app_id = ? AND hour = ?;
+
+-- name: TrafficSetSketch :exec
+INSERT INTO traffic_visitor_sketches (app_id, hour, sketch) VALUES (?, ?, ?)
+ON CONFLICT (app_id, hour) DO UPDATE SET sketch = excluded.sketch;
+
+-- name: TrafficSketchesSince :many
+SELECT app_id, hour, sketch FROM traffic_visitor_sketches WHERE hour >= ?;
+
+-- name: TrafficFirstSketchHour :one
+SELECT CAST(COALESCE(MIN(hour), 0) AS INTEGER) FROM traffic_visitor_sketches;
+
+-- name: TrafficPruneSketches :exec
+DELETE FROM traffic_visitor_sketches WHERE hour < ?;

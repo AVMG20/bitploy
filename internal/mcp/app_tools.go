@@ -120,7 +120,7 @@ func (s *srv) registerAppTools() {
 	addTool(s, "get_traffic", "Get traffic",
 		"Requests, server errors, page views, visitors and answer times of a web app over a window (24h per hour, 7d or 30d per day), from bitploy's proxy. "+
 			"Use it for \"is my site working\", \"why is it slow\" and \"how many visitors\": a running app can still answer every request with an error. "+
-			"totals: requests, errors (status 500 or more) and error_rate (percent of requests), client_errors (400-499), page_views (pages people opened), visitors (unique per day), "+
+			"totals: requests, errors (status 500 or more) and error_rate (percent of requests), client_errors (400-499), page_views (pages people opened), visitors (browsers seen using the site, unique per day; scanners and scripts left out), "+
 			"median_ms and p95_ms (answer times of people's requests, estimates; null without answers), slow (a second or longer). previous holds the same totals of the period before. "+
 			"Also points (the series), the top pages, referrers, countries and not_found (paths answered 404). Workers have no traffic.",
 		readOnly(), false,

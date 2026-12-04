@@ -316,6 +316,17 @@ func (q *Queries) TrafficFirstHour(ctx context.Context) (int64, error) {
 	return column_1, err
 }
 
+const trafficFirstSketchHour = `-- name: TrafficFirstSketchHour :one
+SELECT CAST(COALESCE(MIN(hour), 0) AS INTEGER) FROM traffic_visitor_sketches
+`
+
+func (q *Queries) TrafficFirstSketchHour(ctx context.Context) (int64, error) {
+	row := q.db.QueryRowContext(ctx, trafficFirstSketchHour)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const trafficGetCursor = `-- name: TrafficGetCursor :one
 SELECT pos, head_len, head_hash FROM traffic_cursor WHERE id = 1
 `
@@ -331,6 +342,22 @@ func (q *Queries) TrafficGetCursor(ctx context.Context) (TrafficGetCursorRow, er
 	var i TrafficGetCursorRow
 	err := row.Scan(&i.Pos, &i.HeadLen, &i.HeadHash)
 	return i, err
+}
+
+const trafficGetSketch = `-- name: TrafficGetSketch :one
+SELECT sketch FROM traffic_visitor_sketches WHERE app_id = ? AND hour = ?
+`
+
+type TrafficGetSketchParams struct {
+	AppID string
+	Hour  int64
+}
+
+func (q *Queries) TrafficGetSketch(ctx context.Context, arg TrafficGetSketchParams) ([]byte, error) {
+	row := q.db.QueryRowContext(ctx, trafficGetSketch, arg.AppID, arg.Hour)
+	var sketch []byte
+	err := row.Scan(&sketch)
+	return sketch, err
 }
 
 const trafficHourlySince = `-- name: TrafficHourlySince :many
@@ -522,6 +549,15 @@ func (q *Queries) TrafficPruneReferrers(ctx context.Context, day string) error {
 	return err
 }
 
+const trafficPruneSketches = `-- name: TrafficPruneSketches :exec
+DELETE FROM traffic_visitor_sketches WHERE hour < ?
+`
+
+func (q *Queries) TrafficPruneSketches(ctx context.Context, hour int64) error {
+	_, err := q.db.ExecContext(ctx, trafficPruneSketches, hour)
+	return err
+}
+
 const trafficSetCursor = `-- name: TrafficSetCursor :exec
 INSERT INTO traffic_cursor (id, pos, head_len, head_hash) VALUES (1, ?, ?, ?)
 ON CONFLICT (id) DO UPDATE SET pos = excluded.pos, head_len = excluded.head_len, head_hash = excluded.head_hash
@@ -536,6 +572,49 @@ type TrafficSetCursorParams struct {
 func (q *Queries) TrafficSetCursor(ctx context.Context, arg TrafficSetCursorParams) error {
 	_, err := q.db.ExecContext(ctx, trafficSetCursor, arg.Pos, arg.HeadLen, arg.HeadHash)
 	return err
+}
+
+const trafficSetSketch = `-- name: TrafficSetSketch :exec
+INSERT INTO traffic_visitor_sketches (app_id, hour, sketch) VALUES (?, ?, ?)
+ON CONFLICT (app_id, hour) DO UPDATE SET sketch = excluded.sketch
+`
+
+type TrafficSetSketchParams struct {
+	AppID  string
+	Hour   int64
+	Sketch []byte
+}
+
+func (q *Queries) TrafficSetSketch(ctx context.Context, arg TrafficSetSketchParams) error {
+	_, err := q.db.ExecContext(ctx, trafficSetSketch, arg.AppID, arg.Hour, arg.Sketch)
+	return err
+}
+
+const trafficSketchesSince = `-- name: TrafficSketchesSince :many
+SELECT app_id, hour, sketch FROM traffic_visitor_sketches WHERE hour >= ?
+`
+
+func (q *Queries) TrafficSketchesSince(ctx context.Context, hour int64) ([]TrafficVisitorSketch, error) {
+	rows, err := q.db.QueryContext(ctx, trafficSketchesSince, hour)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TrafficVisitorSketch{}
+	for rows.Next() {
+		var i TrafficVisitorSketch
+		if err := rows.Scan(&i.AppID, &i.Hour, &i.Sketch); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const trafficTopCountries = `-- name: TrafficTopCountries :many

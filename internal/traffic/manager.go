@@ -29,6 +29,9 @@ const (
 	// plus a day, so 30 days can be compared with the 30 before.
 	Retention      = 30 * 24 * time.Hour
 	DailyRetention = 61 * 24 * time.Hour
+	// SketchRetention is how long the visitor sketches of each hour stay:
+	// the last 24 hours and the 24 before, with an hour to spare.
+	SketchRetention = 50 * time.Hour
 
 	// JobFlush is the id Manager.OnJob reports flushes with.
 	JobFlush = "traffic"
@@ -280,6 +283,22 @@ func (m *Manager) dropDeleted(ctx context.Context, snap Snapshot) {
 }
 
 func write(ctx context.Context, q *db.Queries, appID string, d *AppDelta) error {
+	for hour, sk := range d.Sketches {
+		// Merge with what is saved: after a restart the hour starts from an
+		// empty sketch in memory.
+		merged := *sk
+		old, err := q.TrafficGetSketch(ctx, db.TrafficGetSketchParams{AppID: appID, Hour: hour})
+		switch {
+		case err == nil:
+			_ = merged.UnmarshalBinary(old) // a damaged row is replaced
+		case !errors.Is(err, sql.ErrNoRows):
+			return err
+		}
+		b, _ := merged.MarshalBinary()
+		if err := q.TrafficSetSketch(ctx, db.TrafficSetSketchParams{AppID: appID, Hour: hour, Sketch: b}); err != nil {
+			return err
+		}
+	}
 	for hour, c := range d.Hours {
 		sp := c.Speed
 		if err := q.TrafficAddHourly(ctx, db.TrafficAddHourlyParams{
@@ -329,6 +348,7 @@ func (m *Manager) Prune(ctx context.Context) {
 	q := m.Store.Q
 	for _, err := range []error{
 		q.TrafficPruneHourly(ctx, cut.Unix()),
+		q.TrafficPruneSketches(ctx, now.Add(-SketchRetention).Unix()),
 		q.TrafficPruneDaily(ctx, now.Add(-DailyRetention).UTC().Format("2006-01-02")),
 		q.TrafficPrunePaths(ctx, day),
 		q.TrafficPruneNotFound(ctx, day),
