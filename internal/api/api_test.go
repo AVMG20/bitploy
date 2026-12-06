@@ -847,6 +847,7 @@ func TestAsleepPage(t *testing.T) {
 		r.Host = host
 		r.Header.Set("User-Agent", ua)
 		r.Header.Set("Sec-Fetch-Mode", "navigate") // a browser opening a page
+		r.Header.Set("Sec-Fetch-Site", "none")
 		w := httptest.NewRecorder()
 		e.h.ServeHTTP(w, r)
 		return w
@@ -866,15 +867,20 @@ func TestAsleepPage(t *testing.T) {
 			t.Errorf("%s: %d %q", ua, w.Code, body)
 		}
 	}
-	// Nor does the down page (any host, no login).
-	r := httptest.NewRequest("GET", proxy.DownPagePrefix+"blog", nil)
+	// Nor a scanner with a browser's user agent but no Sec-Fetch headers, nor
+	// the down page (any host, no login).
+	r := httptest.NewRequest("GET", proxy.AsleepPagePrefix+"blog", nil)
+	r.Host = "blog.bitploy.test"
+	r.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0) Chrome/130.0")
+	e.h.ServeHTTP(httptest.NewRecorder(), r)
+	r = httptest.NewRequest("GET", proxy.DownPagePrefix+"blog", nil)
 	r.Header.Set("User-Agent", "Mozilla/5.0 Safari")
 	r.Header.Set("Sec-Fetch-Mode", "navigate")
 	e.h.ServeHTTP(httptest.NewRecorder(), r)
 	var since int64
 	_ = db.QueryRow(`SELECT awake_since FROM projects WHERE id = 'prj_1'`).Scan(&since)
 	if since != 0 {
-		t.Error("a crawler or the down page woke the project")
+		t.Error("a crawler, a scanner or the down page woke the project")
 	}
 	// An API call or a webhook wakes it, like a browser.
 	r = httptest.NewRequest("POST", proxy.AsleepPagePrefix+"blog", nil)

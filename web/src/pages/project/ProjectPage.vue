@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
-import { ArrowUpRight, Play, Plus, Settings2, Square, Users } from 'lucide-vue-next'
+import { ArrowUpRight, Moon, Play, Plus, Settings2, Square, Users } from 'lucide-vue-next'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import CopyForAiButton from '@/components/CopyForAiButton.vue'
 import EmptyState from '@/components/EmptyState.vue'
@@ -123,6 +123,7 @@ const projectForAi = computed(() => {
           <span>{{ apps.length === 1 ? '1 app' : `${apps.length} apps` }}<template v-if="usage.memoryMB">, {{ formatMB(usage.memoryMB) }} reserved</template></span>
           <span v-if="project.shared" class="inline-flex items-center gap-1"><Users class="size-3.5" aria-hidden="true" /> Shared by {{ ownerName(project) }}</span>
           <span v-else-if="project.member_count" class="inline-flex items-center gap-1"><Users class="size-3.5" aria-hidden="true" /> You and {{ project.member_count === 1 ? '1 other' : `${project.member_count} others` }}</span>
+          <span v-if="project.sleep_after_hours && !project.asleep" class="inline-flex items-center gap-1" data-testid="project-sleep-note"><Moon class="size-3.5" aria-hidden="true" /> Sleeps after {{ project.sleep_after_hours }} {{ project.sleep_after_hours === 1 ? 'hour' : 'hours' }} unused</span>
         </template>
         <template v-if="canPower">
           <Button v-if="startableCount" variant="outline" :disabled="power.isPending.value" data-testid="project-start-all" @click="power.mutate(true)">

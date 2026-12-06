@@ -151,13 +151,18 @@ func TestIsBot(t *testing.T) {
 			t.Errorf("IsBot(%q) = %v", ua, !want)
 		}
 	}
-	// Scripts (API calls, webhooks) are bots in the stats but use the app.
-	for ua, want := range map[string]bool{
-		"Googlebot/2.1": true, "UptimeRobot/2.0": true, "Mozilla/5.0 zgrab/0.x": true,
-		"curl/8.5.0": false, "Go-http-client/2.0": false, "GitHub-Hookshot/abc": false, "": false,
+	// Scripts (API calls, webhooks) are bots in the stats but use the app;
+	// a browser's user agent needs a browser's Sec-Fetch-Site.
+	chrome := "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36"
+	for _, c := range []struct {
+		ua, site string
+		want     bool
+	}{
+		{chrome, "none", true}, {chrome, "", false}, {"curl/8.5.0", "", true}, {"GitHub-Hookshot/abc", "", true},
+		{"Googlebot/2.1", "", false}, {"UptimeRobot/2.0", "", false}, {"Mozilla/5.0 zgrab/0.x", "none", false}, {"", "", false},
 	} {
-		if IsCrawler(ua) != want {
-			t.Errorf("IsCrawler(%q) = %v", ua, !want)
+		if IsUse(c.ua, c.site) != c.want {
+			t.Errorf("IsUse(%q, %q) = %v", c.ua, c.site, !c.want)
 		}
 	}
 }

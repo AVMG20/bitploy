@@ -150,9 +150,9 @@ func (a *API) statePage(r *http.Request, row db.App, home string, wake bool) pag
 			Lines: []string{"This app is getting an update and will be back in a moment.", "This page reloads by itself when it is ready."}}
 	}
 	if row.Asleep != 0 {
-		// Every request wakes it (a browser, an API call, a webhook), except
-		// crawlers, monitors and scanners.
-		if !wake || traffic.IsCrawler(r.UserAgent()) {
+		// A browser, an API call or a webhook wakes it; crawlers, monitors
+		// and scanners do not.
+		if !wake || !traffic.IsUse(r.UserAgent(), r.Header.Get("Sec-Fetch-Site")) {
 			return pageData{Scene: "nap", Label: "This app is asleep", Title: "Shh, it is taking a nap", Home: home,
 				Lines: []string{"Nobody used this app for a while, so it went to sleep.", "Opening it wakes it up."}}
 		}

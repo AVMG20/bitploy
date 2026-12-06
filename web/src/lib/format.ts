@@ -1,6 +1,7 @@
 import type { App, AppStatus, Deployment, DeploymentState, DomainStatus } from './types'
 
-export type Tone = 'success' | 'warning' | 'danger' | 'progress' | 'muted'
+/** sleep: muted, with a moon instead of the dot. */
+export type Tone = 'success' | 'warning' | 'danger' | 'progress' | 'muted' | 'sleep'
 
 export function appStatusInfo(status: string): { label: string; tone: Tone } {
   // While a restart or start replaces the containers (the server says so too).
@@ -18,7 +19,7 @@ export function appStatusInfo(status: string): { label: string; tone: Tone } {
     case 'stopped':
       return { label: 'Stopped', tone: 'muted' }
     case 'sleeping':
-      return { label: 'Sleeping', tone: 'muted' }
+      return { label: 'Sleeping', tone: 'sleep' }
     case 'new':
       return { label: 'Not deployed yet', tone: 'muted' }
     default:

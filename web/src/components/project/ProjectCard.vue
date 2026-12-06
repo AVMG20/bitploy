@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import { ArrowUpRight, GitCommitHorizontal, Rocket, Sparkles, Users } from 'lucide-vue-next'
+import { ArrowUpRight, GitCommitHorizontal, Moon, Rocket, Sparkles, Users } from 'lucide-vue-next'
 import ServiceIcon from '@/components/ServiceIcon.vue'
 import Sparkline from '@/components/Sparkline.vue'
 import StatusDot from '@/components/StatusDot.vue'
@@ -49,6 +49,7 @@ const PILL: Record<Tone, string> = {
   danger: 'border-destructive/30 bg-destructive/10 text-destructive',
   progress: 'border-border bg-muted text-foreground',
   muted: 'border-border bg-muted text-muted-foreground',
+  sleep: 'border-border bg-muted text-muted-foreground',
 }
 const pillClass = computed(() => PILL[appStatusInfo(health.value.status === 'empty' ? 'new' : health.value.status).tone])
 const isFailed = computed(() => health.value.status === 'failed' || health.value.status === 'crashed')
@@ -122,6 +123,7 @@ const tips = useTapTooltips()
         v-if="showStatusBadge"
         :class="cn('inline-flex h-5.5 shrink-0 items-center gap-1.5 rounded-md border px-2 text-[11px] font-medium whitespace-nowrap', pillClass)"
       >
+        <Moon v-if="!phase && health.status === 'sleeping'" class="size-3" aria-hidden="true" />
         {{ phase === 'running' ? 'Deploying' : phase === 'queued' ? 'Queued' : healthText }}
       </span>
 

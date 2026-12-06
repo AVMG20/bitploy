@@ -171,7 +171,7 @@ func (m *Manager) handle(ctx context.Context, line []byte) {
 	if e.Country == "" {
 		e.Country = m.Geo.Country(e.IP)
 	}
-	if !IsCrawler(e.UserAgent) { // a use: a browser, an API call, a webhook
+	if IsUse(e.UserAgent, e.SecFetchSite) {
 		m.sawUse(id, e.Time)
 	}
 	m.agg.Add(id, e)

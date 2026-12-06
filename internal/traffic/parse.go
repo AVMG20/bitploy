@@ -258,6 +258,18 @@ func hasWord(ua string, words []string) bool {
 // monitor or scanner: not someone using the app, by hand or with a script.
 func IsCrawler(ua string) bool { return hasWord(ua, crawlerWords) }
 
+// IsUse reports whether a request is someone using the app: a browser, or an
+// API call or webhook (a user agent that does not claim to be a browser). Not
+// crawlers, monitors and scanners, nor a request without a user agent. A
+// browser sends Sec-Fetch-Site; scanners posing as one with a browser's user
+// agent do not (nor do Safari before 16.4 and other old browsers).
+func IsUse(ua, secFetchSite string) bool {
+	if ua == "" || IsCrawler(ua) {
+		return false
+	}
+	return !strings.HasPrefix(ua, "Mozilla/") || secFetchSite != ""
+}
+
 // IsBot reports whether a user agent looks like a crawler or a script. An
 // empty user agent counts as one: browsers always send one.
 func IsBot(ua string) bool {

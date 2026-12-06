@@ -139,7 +139,7 @@ const deleteText = computed(() => {
       </form>
 
       <form novalidate @submit.prevent="hoursValid && !sleepUnchanged && saveSleep.mutate()">
-        <FormCard title="Sleep when unused" description="Stops every app and database of this project after a while without requests, so they use no memory. The next request starts them again: a browser shows a short Waking up page, usually for a few seconds.">
+        <FormCard title="Sleep when unused" description="Stops every app and database of this project after some hours without use, so they use no memory. The next request starts them again within a few seconds.">
           <div class="grid gap-4">
             <div class="flex items-center gap-3">
               <Switch id="project-sleep" v-model="sleepOn" :disabled="!isOwner" data-testid="project-sleep-switch" />
@@ -169,7 +169,7 @@ const deleteText = computed(() => {
             <p v-if="sleepOn && hasPublicPort" class="text-sm text-muted-foreground">An app here has a public port, so the project stays awake until that port is closed.</p>
             <p v-if="!isOwner" class="text-sm text-muted-foreground">Only {{ ownerName(project) }}, who owns the project, can change this.</p>
           </div>
-          <template #hint>Any request wakes it, from a browser, an API call or a webhook; crawlers and uptime monitors do not. The first request waits a few seconds while it starts, and scheduled jobs do not run while it sleeps.</template>
+          <template #hint>Browsers, API calls and webhooks wake it; crawlers and scanners do not. Scheduled jobs do not run while it sleeps.</template>
           <template v-if="isOwner" #actions>
             <Button type="submit" :disabled="!hoursValid || sleepUnchanged || saveSleep.isPending.value">{{ saveSleep.isPending.value ? 'Saving...' : 'Save' }}</Button>
           </template>
