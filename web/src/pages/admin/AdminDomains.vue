@@ -164,14 +164,12 @@ function certInfo(d: AppDomain): { label: string; tone: string } {
     <Card>
       <CardHeader>
         <CardTitle>Add a domain</CardTitle>
-        <CardDescription>Apps on it get an address like <span class="font-mono">name.{{ example }}</span>. Cloudflare is optional.</CardDescription>
+        <CardDescription>Apps on it get addresses like <span class="font-mono">name.{{ example }}</span>.</CardDescription>
       </CardHeader>
       <CardContent class="grid gap-5">
         <ol class="grid list-decimal gap-3 pl-5 text-sm marker:text-muted-foreground">
           <li>
-            In the DNS settings of {{ example }}, add a record of type <b>A</b>, name <span class="font-mono">*</span> (the star means every name under the domain), pointing at
-            this server. Every app address then gets its own Let's Encrypt certificate. On Cloudflare, leave the cloud grey (<b>DNS only</b>), or turn it orange
-            (<b>Proxied</b>) and do step 2:
+            In the DNS of {{ example }}, add a record of type <b>A</b>, name <span class="font-mono">*</span>, pointing at this server:
             <span v-if="ipv4" class="mt-1.5 flex items-center gap-1">
               <code class="rounded-md border bg-muted/50 px-1.5 py-0.5 font-mono text-[13px]">{{ ipv4 }}</code>
               <CopyButton :value="ipv4" what="IP address copied" />
@@ -180,18 +178,16 @@ function certInfo(d: AppDomain): { label: string; tone: string } {
               bitploy does not know this server's IP address. Use the one your hosting provider shows, or set BITPLOY_SERVER_IPV4 in the server settings.
             </span>
             <span v-if="ipv6" class="mt-2 block">
-              The server also has an IPv6 address, so add a record of type <b>AAAA</b>, name <span class="font-mono">*</span>, the same way:
+              Add a record of type <b>AAAA</b>, name <span class="font-mono">*</span>, too:
               <span class="mt-1.5 flex items-center gap-1">
                 <code class="rounded-md border bg-muted/50 px-1.5 py-0.5 font-mono text-[13px] break-all">{{ ipv6 }}</code>
                 <CopyButton :value="ipv6" what="IP address copied" />
               </span>
             </span>
+            <span class="mt-2 block text-muted-foreground">On Cloudflare, keep it <b>DNS only</b>, or use <b>Proxied</b> with step 2.</span>
           </li>
-          <li>
-            Only when Proxied: in Cloudflare go to <b>SSL/TLS → Overview</b> and set the encryption mode to <b>Full</b>. Cloudflare then encrypts the connection to this
-            server without checking its certificate.
-          </li>
-          <li>Add the domain below. Then choose who may use it under <b>People</b>. Admins can always use every domain.</li>
+          <li>Only when Proxied: in Cloudflare, set <b>SSL/TLS → Overview</b> to <b>Full</b>.</li>
+          <li>Add the domain below, then choose who may use it under <b>People</b>.</li>
         </ol>
 
         <form class="grid gap-4" novalidate @submit.prevent="add.mutate()">
@@ -202,15 +198,13 @@ function certInfo(d: AppDomain): { label: string; tone: string } {
           <Collapsible v-model:open="showCert">
             <CollapsibleTrigger as-child>
               <button type="button" class="inline-flex items-center gap-1 rounded-md text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none">
-                <ChevronRight :class="['size-4 transition-transform', showCert && 'rotate-90']" /> Optional, only when Proxied: a certificate for Full (strict)
+                <ChevronRight :class="['size-4 transition-transform', showCert && 'rotate-90']" /> Certificate for Cloudflare Full (strict), optional
               </button>
             </CollapsibleTrigger>
             <CollapsibleContent class="mt-3 grid gap-4">
               <p class="text-xs text-muted-foreground">
-                In <b>Full (strict)</b> mode Cloudflare also checks that this server has a valid certificate for the domain. To use it, go to
-                <b>SSL/TLS → Origin Server</b>, click <b>Create certificate</b> for <span class="font-mono">{{ example }}</span> and
-                <span class="font-mono">*.{{ example }}</span>, paste both parts here, and switch the mode to Full (strict) once the domain is added. You can also do this
-                later. Only Cloudflare trusts this certificate, so keep the records Proxied once it is added. The private key is stored encrypted and never shown again.
+                In Cloudflare, go to <b>SSL/TLS → Origin Server → Create certificate</b> for <span class="font-mono">{{ example }}</span> and
+                <span class="font-mono">*.{{ example }}</span>, paste both parts here, then switch to Full (strict). Only Cloudflare trusts it, so keep the records Proxied.
               </p>
               <div class="grid gap-4 lg:grid-cols-2">
                 <div class="grid gap-1.5">
@@ -234,8 +228,8 @@ function certInfo(d: AppDomain): { label: string; tone: string } {
         <DialogHeader>
           <DialogTitle>Certificate for {{ certFor?.domain }}</DialogTitle>
           <DialogDescription>
-            Only needed for Cloudflare's Full (strict) mode. In Cloudflare, go to SSL/TLS → Origin Server → Create certificate for {{ certFor?.domain }} and
-            *.{{ certFor?.domain }}, paste both parts here, then set the mode to Full (strict). Browsers do not trust this certificate, so keep the domain Proxied.
+            For Cloudflare's Full (strict) mode. Create it under SSL/TLS → Origin Server for {{ certFor?.domain }} and *.{{ certFor?.domain }}. Only Cloudflare trusts it, so
+            keep the domain Proxied.
           </DialogDescription>
         </DialogHeader>
         <form id="app-domain-cert-form" class="grid gap-4" novalidate @submit.prevent="certFor && saveCert.mutate(certFor)">

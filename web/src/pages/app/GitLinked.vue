@@ -9,7 +9,7 @@ import { ExternalLink, Github, GitBranch } from 'lucide-vue-next'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import RelativeTime from '@/components/RelativeTime.vue'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -114,7 +114,6 @@ const disconnect = useMutation({
   onError: (e) => toastError(e),
 })
 
-const onGitHub = computed(() => !!props.source.repo)
 const repoName = computed(() => props.source.repo ?? props.source.repo_url.replace(/^https?:\/\//, '').replace(/\.git$/, ''))
 // When pushes cannot arrive, the status sentence links to where it is fixed.
 const fixTo = computed(() => {
@@ -136,14 +135,11 @@ const statusText = computed(() => props.source.push_message.replace(/\.$/, ''))
 <template>
   <Card>
     <CardHeader>
-      <CardTitle>Source</CardTitle>
-      <CardDescription>
-        {{ onGitHub ? 'This app is built from a GitHub repository, not from uploaded files.' : 'This app is built from a git repository, not from uploaded files.' }}
-      </CardDescription>
+      <CardTitle>Repository</CardTitle>
     </CardHeader>
     <CardContent class="grid gap-4">
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border bg-muted/30 px-4 py-3 dark:bg-white/[0.02]">
-        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-card text-foreground/80 shadow-card" aria-hidden="true"><Github class="size-4" /></div>
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground" aria-hidden="true"><Github class="size-4" /></div>
         <div class="min-w-0 flex-1 text-sm">
           <a v-if="source.repo_html_url" :href="source.repo_html_url" target="_blank" rel="noopener noreferrer" class="inline-flex max-w-full items-center gap-1 font-medium hover:underline hover:underline-offset-4">
             <span class="truncate">{{ repoName }}</span> <ExternalLink class="size-3.5 shrink-0 text-muted-foreground" />

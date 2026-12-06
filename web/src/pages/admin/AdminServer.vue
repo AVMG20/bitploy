@@ -68,16 +68,8 @@ const proxyDown = computed(() => system.value.some((c) => c.name === 'proxy' && 
       <AlertDescription>
         <p>
           Only {{ formatGB(diskFreeGB) }} ({{ Math.floor(diskFreePercent) }}%) is free.
-          <template v-if="diskFull">
-            Below {{ s.disk_min_free_percent }}% free, bitploy refuses new builds, uploads and backups, and skips automatic backups. Apps that run keep running.
-          </template>
-          <template v-else>
-            Below {{ s.disk_min_free_percent }}% free, bitploy stops accepting new builds, uploads and backups, and skips automatic backups.
-          </template>
-        </p>
-        <p>
-          Make room: <RouterLink :to="{ name: 'admin-disk' }" class="font-medium underline underline-offset-4">clean up Docker on the disk page</RouterLink>, delete apps or old
-          backups nobody needs, lower storage limits, or give the server a bigger disk.
+          {{ diskFull ? 'New builds, uploads and backups are paused' : `Below ${s.disk_min_free_percent}% free, new builds, uploads and backups pause` }}; apps keep running.
+          <RouterLink :to="{ name: 'admin-disk' }" class="font-medium underline underline-offset-4">Free up space</RouterLink>
         </p>
       </AlertDescription>
     </Alert>
@@ -85,6 +77,7 @@ const proxyDown = computed(() => system.value.some((c) => c.name === 'proxy' && 
       <StatCard title="CPU" :loading="!s" :value="s ? formatPercent(s.cpu_percent) : ''" suffix="of the whole server" :sub="s ? `Load ${s.load1.toFixed(2)}` : ''" :progress="s?.cpu_percent" />
       <StatCard
         title="Memory"
+        memory
         :loading="!s"
         :value="s ? `${formatMB(s.mem_used_mb)} of ${formatMB(s.mem_total_mb)}` : ''"
         :sub="s ? `${formatMB(s.mem_reserved_mb)} reserved for apps` : ''"
@@ -112,7 +105,7 @@ const proxyDown = computed(() => system.value.some((c) => c.name === 'proxy' && 
         title="Apps"
         :loading="!s"
         :value="s ? `${s.apps_running} of ${s.apps_total} running` : ''"
-        :sub="s ? `${s.apps_total} of ${s.apps_max} apps allowed on this server` : ''"
+        :sub="s ? `Up to ${s.apps_max} on this server` : ''"
         :progress="s ? pct(s.apps_total, s.apps_max) : undefined"
       />
     </div>
@@ -148,7 +141,7 @@ const proxyDown = computed(() => system.value.some((c) => c.name === 'proxy' && 
               <span class="font-medium">Memory</span>
               <span class="text-xs text-muted-foreground">GB in use, of {{ formatMB(memTotalMB) }}</span>
             </p>
-            <MetricChart :points="points" field="memory_mb" label="Memory" unit="GB" :scale="1 / 1024" :window="windowSel" :limit="memTotalMB / 1024" :builds="builds" />
+            <MetricChart :points="points" field="memory_mb" label="Memory" unit="GB" :scale="1 / 1024" :window="windowSel" :limit="memTotalMB / 1024" color="var(--chart-2)" :builds="builds" />
           </div>
           <p v-if="windowSel !== '7d'" class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground md:col-span-2" data-testid="builds-legend">
             <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-[3px] border bg-(--build-band)" aria-hidden="true" />Shaded: builds</span>

@@ -259,21 +259,10 @@ const greeting = computed(() => {
               :templates="templates.data.value ?? []"
               :metric="cardSummary.byProject[p.id]"
             />
-            <RouterLink
-              v-if="filter === 'all'"
-              :to="{ name: 'new-app' }"
-              class="group grid min-h-44 place-items-center rounded-xl border border-dashed p-4 text-sm text-muted-foreground transition-colors hover:border-foreground/25 hover:bg-card hover:text-foreground"
-            >
-              <span class="grid justify-items-center gap-1.5 text-center">
-                <span class="flex size-9 items-center justify-center rounded-full border bg-card shadow-card transition-transform group-hover:scale-105"><Plus class="size-4" /></span>
-                <span class="font-medium">New project</span>
-                <span class="text-xs">From GitHub, a folder, an image or your AI</span>
-              </span>
-            </RouterLink>
           </div>
 
           <p v-if="projects.data.value?.fallback" class="text-xs text-muted-foreground">
-            <Container class="mr-1 inline size-3.5 align-[-2px]" />This server shows each app as its own project. It cannot put several apps in one project.
+            <Container class="mr-1 inline size-3.5 align-[-2px]" />This server keeps one app per project.
           </p>
         </template>
       </section>

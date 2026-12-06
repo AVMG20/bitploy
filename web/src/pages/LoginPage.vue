@@ -76,9 +76,11 @@ const submit = handleSubmit(async (values) => {
       </FormField>
       <Button type="submit" size="lg" :disabled="busy" class="mt-1 w-full">{{ busy ? 'Logging in...' : 'Log in' }}</Button>
       <div class="mt-1 grid gap-1.5 border-t pt-4 text-center text-xs text-muted-foreground">
-        <p v-if="rules.data.value?.open_signup">No account yet? <RouterLink to="/invite/open" class="font-medium text-foreground underline-offset-4 hover:underline">Make one</RouterLink>.</p>
-        <p v-else>No account yet? Ask an admin for an invite link.</p>
-        <p>Forgot your password? Ask an admin of this server for a reset link.</p>
+        <template v-if="rules.data.value?.open_signup">
+          <p>No account yet? <RouterLink to="/invite/open" class="font-medium text-foreground underline-offset-4 hover:underline">Make one</RouterLink>.</p>
+          <p>Forgot your password? Ask an admin for a reset link.</p>
+        </template>
+        <p v-else>No account, or forgot your password? Ask an admin of this server.</p>
       </div>
     </form>
   </AuthShell>

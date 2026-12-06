@@ -5,9 +5,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useForm } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
 import { z } from 'zod'
-import { ChevronDown, ChevronUp, ClipboardPaste, KeyRound, Lock, Pencil, Plus, SearchX, Trash2 } from 'lucide-vue-next'
+import { ChevronDown, ChevronUp, ClipboardPaste, Lock, Pencil, Plus, SearchX, Trash2 } from 'lucide-vue-next'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
-import EmptyState from '@/components/EmptyState.vue'
 import FormScope from '@/components/FormScope.vue'
 import ListSearch from '@/components/ListSearch.vue'
 import QueryError from '@/components/QueryError.vue'
@@ -90,8 +89,8 @@ const serverWhat = computed(() => (app.data.value ? appRole(app.data.value).labe
 const setOnce = computed(() => isServerDb(app.data.value))
 const serverBlurb = computed(() =>
   setOnce.value
-    ? 'What this database really runs with: the user, password and database name it was created with. Your other apps do not need these, they use the shortcuts above. Changing one here does not change the database, and breaks the apps connected to it.'
-    : 'What this server really runs with, like its password. Your other apps do not need these, they use the shortcuts above. A change applies after a restart.',
+    ? 'The user, password and database name it was created with. Your other apps use the shortcuts above. Changing one here does not change the database, and breaks the apps connected to it.'
+    : 'What it runs with, like its password. Your other apps use the shortcuts above. A change applies after a restart.',
 )
 
 // ---------------------------------------------------------------- references to the other apps of the project
@@ -311,17 +310,17 @@ const importAll = useMutation({
           <CardTitle>{{ service ? 'Variables' : serverApp ? `This ${serverWhat}'s own variables` : 'Environment variables' }}</CardTitle>
           <CardDescription v-if="serverApp">{{ serverBlurb }}</CardDescription>
           <CardDescription v-else-if="scope">
-            Only <span class="font-medium text-foreground">{{ scope }}</span> gets these. One with the same name as a shared variable wins over it. A change applies after a restart.
+            Only <span class="font-medium text-foreground">{{ scope }}</span> gets these, and they win over shared ones with the same name. A change applies after a restart.
           </CardDescription>
           <CardDescription v-else-if="multi">
-            Every service of this app gets these. Hidden values are never shown again. A change applies after a restart, or on the next deploy when the build reads it.
+            Every service gets these. A change applies after a restart, or on the next deploy if the build uses it.
           </CardDescription>
           <CardDescription v-else-if="site">
-            Settings your site needs while it is built, like VITE_API_URL. Anyone can read a VITE_ or NEXT_PUBLIC_ value in the site, so never put a password in one. A change
-            applies on the next deploy.
+            Values your site needs while it builds, like VITE_API_URL. Visitors can read VITE_ and NEXT_PUBLIC_ values, so never put a password in one. A change applies on
+            the next deploy.
           </CardDescription>
           <CardDescription v-else>
-            Hidden values are never shown again. A change applies after a restart, or on the next deploy when the build reads it.
+            A change applies after a restart, or on the next deploy if the build uses it.
           </CardDescription>
         </div>
         <div class="flex gap-2">
@@ -347,7 +346,7 @@ const importAll = useMutation({
         </div>
 
         <FormScope :form="addForm">
-          <form id="env-add" class="grid gap-3 rounded-lg border bg-muted/30 p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] sm:items-start dark:bg-white/[0.02]" novalidate @submit.prevent="submitAdd">
+          <form id="env-add" class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] sm:items-start" novalidate @submit.prevent="submitAdd">
             <FormField v-slot="{ componentField }" name="name">
               <FormItem>
                 <FormLabel>Name</FormLabel>
@@ -400,12 +399,9 @@ const importAll = useMutation({
 
         <QueryError v-if="env.isError.value" :error="env.error.value" @retry="env.refetch()" />
         <Skeleton v-else-if="env.isPending.value" class="h-24 w-full rounded-lg" />
-        <EmptyState
-          v-else-if="!list.length && !inherited.length"
-          :icon="KeyRound"
-          :title="scope ? `${scope} has no variables of its own.` : multi ? 'No shared variables yet.' : 'No variables yet.'"
-          :description="scope ? 'Add one above that only this service needs, or paste a .env file.' : `Add one above, like ${site ? 'VITE_API_URL' : 'DATABASE_URL'}, or paste the contents of a .env file.`"
-        />
+        <p v-else-if="!list.length && !inherited.length" class="text-[13px] text-muted-foreground">
+          {{ scope ? `${scope} has no variables of its own yet.` : multi ? 'No shared variables yet.' : 'No variables yet.' }}
+        </p>
         <template v-else>
           <ListSearch v-if="list.length + inherited.length > 6" v-model="search" class="sm:max-w-xs" placeholder="Find a variable" label="Find a variable" />
           <p v-if="!shown.length && list.length" class="flex items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-[13px] text-muted-foreground"><SearchX class="size-4" /> No variable is called “{{ search.trim() }}”.</p>

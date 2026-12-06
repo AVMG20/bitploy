@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useForm } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
 import { z } from 'zod'
-import { KeyRound, Plus, Sparkles, Trash2 } from 'lucide-vue-next'
+import { KeyRound, Plus, Trash2 } from 'lucide-vue-next'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import CopyButton from '@/components/CopyButton.vue'
 import EmptyState from '@/components/EmptyState.vue'
@@ -13,7 +13,6 @@ import McpSnippets from '@/components/McpSnippets.vue'
 import QueryError from '@/components/QueryError.vue'
 import RelativeTime from '@/components/RelativeTime.vue'
 import SettingsSection from '@/components/SettingsSection.vue'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import {
@@ -99,7 +98,7 @@ function expiryState(t: Token): 'never' | 'expired' | 'date' {
 </script>
 
 <template>
-  <SettingsSection title="API tokens" description="A token is a password for your AI assistant: it lets the assistant put apps online for you. Use one token per assistant.">
+  <SettingsSection title="API tokens" description="A token lets your AI assistant put apps online for you. Use one per assistant.">
     <template v-if="tokens.data.value?.length" #aside>
       <Button size="sm" @click="createOpen = true"><Plus /> New token</Button>
     </template>
@@ -110,7 +109,7 @@ function expiryState(t: Token): 'never' | 'expired' | 'date' {
       v-else-if="!tokens.data.value?.length"
       :icon="KeyRound"
       title="No tokens yet."
-      description="Create one, then add it to your AI assistant. The Connect AI page shows you how."
+      description="Create one and add it to your AI assistant."
     >
       <Button @click="createOpen = true"><Plus /> New token</Button>
       <Button as-child variant="outline"><RouterLink to="/connect">Open Connect AI</RouterLink></Button>
@@ -205,18 +204,13 @@ function expiryState(t: Token): 'never' | 'expired' | 'date' {
       <DialogContent class="max-h-[90svh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Your new token</DialogTitle>
-          <DialogDescription>Copy it now. It is not shown again.</DialogDescription>
+          <DialogDescription>Copy it now. It is not shown again. The setups below already contain it.</DialogDescription>
         </DialogHeader>
         <template v-if="created">
           <div class="flex items-center gap-1 rounded-lg border bg-muted/40 py-1 pr-1 pl-3">
             <code class="min-w-0 flex-1 font-mono text-[13px] break-all">{{ created.value }}</code>
             <CopyButton :value="created.value" what="Token copied" label="Copy" variant="secondary" />
           </div>
-          <Alert class="border-brand/30 bg-brand/6">
-            <Sparkles class="text-primary-text!" />
-            <AlertTitle>Add it to your AI assistant</AlertTitle>
-            <AlertDescription>The snippets below already contain your token. Pick your tool and copy.</AlertDescription>
-          </Alert>
           <McpSnippets :mcp-url="mcpUrl" :token="created.value" />
         </template>
         <DialogFooter>

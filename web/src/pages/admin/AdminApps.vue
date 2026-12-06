@@ -20,7 +20,7 @@ import { useTableSort } from '@/composables/useTableSort'
 import { api } from '@/lib/api'
 import { appMatches, sortApps } from '@/lib/appList'
 import { appPath } from '@/lib/appLinks'
-import { CPU_HINT, compareText, cpuFromPercent, formatCPU, formatMB, formatPercent, hostOf, pct } from '@/lib/format'
+import { compareText, cpuFromPercent, formatCPU, formatMB, formatPercent, hostOf, pct } from '@/lib/format'
 import { toastError, toastLoading } from '@/lib/notify'
 import type { App } from '@/lib/types'
 
@@ -107,7 +107,6 @@ const stop = useMutation({
           title="CPU used by apps"
           :value="formatCPU(cpuFromPercent(totals.cpu)).replace(' CPU', '')"
           suffix="CPU in use"
-          :sub="CPU_HINT"
         />
         <StatCard
           title="Memory used by apps"

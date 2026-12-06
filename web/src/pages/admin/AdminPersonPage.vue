@@ -15,7 +15,6 @@ import StatCard from '@/components/StatCard.vue'
 import UsageCard from '@/components/UsageCard.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -56,7 +55,6 @@ const appsBySlug = computed(() => new Set((apps.data.value ?? []).map((a) => a.s
 
 // ---------------------------------------------------------------- their builds
 const windowSel = useQueryParam<BuildWindow>('builds', '7d', ['24h', '7d', '30d'])
-const windowLabel = computed(() => BUILD_WINDOWS.find((w) => w.value === windowSel.value)?.label ?? windowSel.value)
 const stats = useQuery({
   queryKey: computed(() => keys.adminBuildStats(windowSel.value)),
   queryFn: () => api.adminBuildStats(windowSel.value),
@@ -185,122 +183,106 @@ const activityLink = computed(() => ({ name: 'admin', query: { tab: 'audit', q: 
       </section>
 
       <!-- Their apps -->
-      <Card>
-        <CardHeader>
-          <CardTitle>Apps</CardTitle>
-          <CardDescription>The apps they own. Apps in projects others shared with them are listed with those owners.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <QueryError v-if="apps.isError.value" :error="apps.error.value" @retry="apps.refetch()" />
-          <Skeleton v-else-if="apps.isPending.value" class="h-24 w-full" />
-          <p v-else-if="!theirApps.length" class="py-6 text-center text-sm text-muted-foreground">No apps of their own.</p>
-          <div v-else class="overflow-x-auto rounded-lg border">
-            <Table>
-              <TableHeader>
-                <TableRow class="bg-muted/40 hover:bg-muted/40">
-                  <TableHead>App</TableHead>
-                  <TableHead class="hidden sm:table-cell">Project</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead class="text-right">Memory</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                <TableRow v-for="a in theirApps" :key="a.id">
-                  <TableCell>
-                    <RouterLink :to="appPath(a.slug)" class="font-medium hover:underline">{{ a.name }}</RouterLink>
-                    <span class="block text-xs text-muted-foreground">{{ a.slug }}</span>
-                  </TableCell>
-                  <TableCell class="hidden text-muted-foreground sm:table-cell">{{ a.project?.name ?? '-' }}</TableCell>
-                  <TableCell><AppStatusBadge :status="a.status" /></TableCell>
-                  <TableCell class="text-right whitespace-nowrap tabular-nums">
-                    <template v-if="a.live">{{ formatMB(a.live.memory_mb) }} / </template>{{ formatMB(a.memory_mb) }}
-                  </TableCell>
-                </TableRow>
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
+      <section class="grid grid-cols-1 gap-3">
+        <h3 class="text-[15px] font-semibold tracking-tight">Apps</h3>
+        <QueryError v-if="apps.isError.value" :error="apps.error.value" @retry="apps.refetch()" />
+        <Skeleton v-else-if="apps.isPending.value" class="h-24 w-full" />
+        <p v-else-if="!theirApps.length" class="text-sm text-muted-foreground">No apps of their own.</p>
+        <div v-else class="overflow-x-auto rounded-xl border bg-card shadow-card">
+          <Table>
+            <TableHeader>
+              <TableRow class="bg-muted/40 hover:bg-muted/40">
+                <TableHead>App</TableHead>
+                <TableHead class="hidden sm:table-cell">Project</TableHead>
+                <TableHead>Status</TableHead>
+                <TableHead class="text-right">Memory</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              <TableRow v-for="a in theirApps" :key="a.id">
+                <TableCell>
+                  <RouterLink :to="appPath(a.slug)" class="font-medium hover:underline">{{ a.name }}</RouterLink>
+                  <span v-if="a.slug !== a.name" class="block text-xs text-muted-foreground">{{ a.slug }}</span>
+                </TableCell>
+                <TableCell class="hidden text-muted-foreground sm:table-cell">{{ a.project?.name ?? '-' }}</TableCell>
+                <TableCell><AppStatusBadge :status="a.status" /></TableCell>
+                <TableCell class="text-right whitespace-nowrap tabular-nums">
+                  <template v-if="a.live">{{ formatMB(a.live.memory_mb) }} / </template>{{ formatMB(a.memory_mb) }}
+                </TableCell>
+              </TableRow>
+            </TableBody>
+          </Table>
+        </div>
+      </section>
 
       <!-- Their builds -->
-      <Card>
-        <CardHeader class="flex flex-row flex-wrap items-start justify-between gap-3">
-          <div class="grid gap-1.5">
-            <CardTitle>Builds</CardTitle>
-            <CardDescription>The builds they started, and the pushes to their apps. Peaks are the whole server's while their builds ran.</CardDescription>
-          </div>
+      <section class="grid grid-cols-1 gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h3 class="text-[15px] font-semibold tracking-tight">Builds</h3>
           <Tabs v-model="windowSel">
             <TabsList>
               <TabsTrigger v-for="w in BUILD_WINDOWS" :key="w.value" :value="w.value">{{ w.label }}</TabsTrigger>
             </TabsList>
           </Tabs>
-        </CardHeader>
-        <CardContent class="grid gap-4">
-          <QueryError v-if="stats.isError.value && !stats.data.value" :error="stats.error.value" @retry="stats.refetch()" />
-          <div v-else class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatCard
-              title="Builds"
-              :loading="stats.isPending.value"
-              :value="String(mine?.builds ?? 0)"
-              :sub="mine?.failed ? `${mine.failed} failed` : 'none failed'"
-            />
-            <StatCard
-              title="Build time"
-              :loading="stats.isPending.value"
-              :value="mine ? formatDuration(mine.total_build_seconds) : '-'"
-              :sub="mine ? `${formatDuration(mine.avg_build_seconds)} on average` : ''"
-            />
-            <StatCard
-              title="Longest"
-              :loading="stats.isPending.value"
-              :value="mine ? formatDuration(mine.longest_build_seconds) : '-'"
-              :sub="mine?.longest_app ?? ''"
-            />
-            <StatCard
-              title="Peak server use"
-              hint="The server's highest CPU and memory while their builds ran"
-              :loading="stats.isPending.value"
-              :value="mine ? `${peakPercent(mine.peak_cpu)} CPU` : '-'"
-              :sub="mine && mine.peak_memory_mb !== null ? `${formatMB(mine.peak_memory_mb)} memory` : ''"
-            />
-          </div>
-          <QueryError v-if="builds.isError.value" :error="builds.error.value" @retry="builds.refetch()" />
-          <Skeleton v-else-if="builds.isPending.value" class="h-24 w-full" />
-          <p v-else-if="!builds.data.value?.length" class="py-6 text-center text-sm text-muted-foreground">No builds in the last {{ windowLabel }}.</p>
-          <BuildList v-else :builds="builds.data.value" />
-        </CardContent>
-      </Card>
+        </div>
+        <QueryError v-if="stats.isError.value && !stats.data.value" :error="stats.error.value" @retry="stats.refetch()" />
+        <div v-else class="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <StatCard
+            title="Builds"
+            :loading="stats.isPending.value"
+            :value="String(mine?.builds ?? 0)"
+            :sub="mine?.failed ? `${mine.failed} failed` : 'none failed'"
+          />
+          <StatCard
+            title="Build time"
+            :loading="stats.isPending.value"
+            :value="mine ? formatDuration(mine.total_build_seconds) : '-'"
+            :sub="mine ? `${formatDuration(mine.avg_build_seconds)} on average` : ''"
+          />
+          <StatCard
+            title="Longest"
+            :loading="stats.isPending.value"
+            :value="mine ? formatDuration(mine.longest_build_seconds) : '-'"
+            :sub="mine?.longest_app ?? ''"
+          />
+          <StatCard
+            title="Peak server use"
+            hint="The server's highest CPU and memory while their builds ran"
+            :loading="stats.isPending.value"
+            :value="mine ? `${peakPercent(mine.peak_cpu)} CPU` : '-'"
+            :sub="mine && mine.peak_memory_mb !== null ? `${formatMB(mine.peak_memory_mb)} memory` : ''"
+          />
+        </div>
+        <QueryError v-if="builds.isError.value" :error="builds.error.value" @retry="builds.refetch()" />
+        <Skeleton v-else-if="builds.isPending.value" class="h-24 w-full" />
+        <BuildList v-else-if="builds.data.value?.length" :builds="builds.data.value" />
+      </section>
 
       <!-- What they did lately -->
-      <Card>
-        <CardHeader class="flex flex-row flex-wrap items-start justify-between gap-3">
-          <div class="grid gap-1.5">
-            <CardTitle>Recent activity</CardTitle>
-            <CardDescription>What they did lately, newest first.</CardDescription>
-          </div>
-          <Button as-child variant="outline" size="sm">
+      <section class="grid grid-cols-1 gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <h3 class="text-[15px] font-semibold tracking-tight">Recent activity</h3>
+          <Button as-child variant="ghost" size="sm" class="text-muted-foreground">
             <RouterLink :to="activityLink">Open the activity log</RouterLink>
           </Button>
-        </CardHeader>
-        <CardContent>
-          <QueryError v-if="activity.isError.value" :error="activity.error.value" @retry="activity.refetch()" />
-          <Skeleton v-else-if="activity.isPending.value" class="h-24 w-full" />
-          <p v-else-if="!activity.data.value?.length" class="py-6 text-center text-sm text-muted-foreground">Nothing in the last 90 days.</p>
-          <ul v-else class="divide-y">
-            <li v-for="e in activity.data.value" :key="e.id" class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-2.5 text-sm first:pt-0 last:pb-0">
-              <span class="min-w-0">
-                <span :title="e.action">{{ auditLabel(e.action) }}</span>
-                <template v-if="entryApp(e)">
-                  <span class="text-muted-foreground">: </span>
-                  <RouterLink v-if="entryApp(e)?.slug" :to="appPath(entryApp(e)!.slug!)" class="font-medium hover:underline">{{ entryApp(e)!.text }}</RouterLink>
-                  <span v-else class="font-medium">{{ entryApp(e)!.text }}</span>
-                </template>
-              </span>
-              <span class="text-xs whitespace-nowrap text-muted-foreground">{{ channelLabel(e.channel) }} &middot; <RelativeTime :date="e.ts" /></span>
-            </li>
-          </ul>
-        </CardContent>
-      </Card>
+        </div>
+        <QueryError v-if="activity.isError.value" :error="activity.error.value" @retry="activity.refetch()" />
+        <Skeleton v-else-if="activity.isPending.value" class="h-24 w-full" />
+        <p v-else-if="!activity.data.value?.length" class="text-sm text-muted-foreground">Nothing in the last 90 days.</p>
+        <ul v-else class="divide-y rounded-xl border bg-card shadow-card">
+          <li v-for="e in activity.data.value" :key="e.id" class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-5 py-3 text-sm">
+            <span class="min-w-0">
+              <span :title="e.action">{{ auditLabel(e.action) }}</span>
+              <template v-if="entryApp(e)">
+                <span class="text-muted-foreground">: </span>
+                <RouterLink v-if="entryApp(e)?.slug" :to="appPath(entryApp(e)!.slug!)" class="font-medium hover:underline">{{ entryApp(e)!.text }}</RouterLink>
+                <span v-else class="font-medium">{{ entryApp(e)!.text }}</span>
+              </template>
+            </span>
+            <span class="text-xs whitespace-nowrap text-muted-foreground">{{ channelLabel(e.channel) }} &middot; <RelativeTime :date="e.ts" /></span>
+          </li>
+        </ul>
+      </section>
     </template>
 
     <AdminUserDialogs ref="dialogs" />

@@ -47,7 +47,7 @@ const open = computed({ get: () => !!picked.value, set: (v) => !v && (picked.val
 
     <p v-if="intoProject" class="flex items-center gap-3 rounded-xl border border-brand/30 bg-brand/6 px-4 py-3 text-[13px]" data-testid="adding-to">
       <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand/12 text-primary-text"><Plus class="size-3.5" /></span>
-      <span>Adding to <span class="font-semibold">{{ intoProject.name }}</span>. Pick something and it goes into this project.</span>
+      <span>Adding to <span class="font-semibold">{{ intoProject.name }}</span></span>
     </p>
 
     <div class="grid gap-3">
@@ -69,25 +69,20 @@ const open = computed({ get: () => !!picked.value, set: (v) => !v && (picked.val
     <p v-if="nothing" class="rounded-xl border border-dashed bg-card/50 px-6 py-10 text-center text-sm text-muted-foreground">Nothing matches &ldquo;{{ query.trim() }}&rdquo;.</p>
 
     <section v-if="showApps && !nothing" class="grid gap-4" aria-labelledby="rm-apps">
-      <div>
-        <h2 id="rm-apps" class="text-lg font-semibold tracking-tight">Apps</h2>
-        <p class="mt-0.5 text-[13px] text-muted-foreground">Open-source apps with their own web address.</p>
-      </div>
+      <h2 id="rm-apps" class="text-lg font-semibold tracking-tight">Apps</h2>
       <CatalogPicker :project="into || undefined" :query="query" :category="category" hide-intro />
     </section>
 
     <section v-if="showServices && !nothing" class="grid gap-4" aria-labelledby="rm-services">
       <div>
         <h2 id="rm-services" class="text-lg font-semibold tracking-tight">Databases &amp; services</h2>
-        <p class="mt-0.5 text-[13px] text-muted-foreground">
-          Each one is private to its project and gets its own password. Your apps get its address as a variable.
-        </p>
+        <p class="mt-0.5 text-[13px] text-muted-foreground">Private to their project. Your apps get the address as a variable.</p>
       </div>
       <div v-if="templates.isPending.value" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <Skeleton v-for="i in 6" :key="i" class="h-28 rounded-xl" />
       </div>
       <p v-else-if="!services.length" class="rounded-xl border border-dashed bg-card/50 px-4 py-3 text-[13px] text-muted-foreground">
-        This server cannot add databases on their own. A compose file can bring its own: start a new project and paste it.
+        This server cannot add databases on their own. A compose file can bring its own.
       </p>
       <p v-else-if="!shownServices.length" class="text-sm text-muted-foreground">No database or service matches.</p>
       <div v-else class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

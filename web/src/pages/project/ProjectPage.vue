@@ -160,7 +160,7 @@ const projectForAi = computed(() => {
       <ConfirmDialog
         v-model:open="confirmStop"
         :title="`Stop all apps of ${project.name}?`"
-        :description="`${plural(runningCount)} stop, the databases and services last. Visitors see a page that says the app is stopped until you start it again. Their data stays.`"
+        :description="`${plural(runningCount)} stop. Visitors see a stopped page until you start them again. Their data stays.`"
         confirm-label="Stop all"
         @confirm="power.mutate(false)"
       />

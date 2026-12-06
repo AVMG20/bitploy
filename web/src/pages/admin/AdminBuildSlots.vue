@@ -20,7 +20,6 @@ import { api } from '@/lib/api'
 import { formatMB } from '@/lib/format'
 import { toastError, toastOk } from '@/lib/notify'
 import type { ServerSettings } from '@/lib/types'
-import { cn } from '@/lib/utils'
 
 const MIN = 1
 const MAX = 16
@@ -108,10 +107,7 @@ function submit() {
   <Card data-testid="admin-builds">
     <CardHeader>
       <CardTitle>Builds</CardTitle>
-      <CardDescription>
-        How many apps can build at once on this server, for every account together, and the CPU and memory the builder has for them. More deployments wait in line. Builds
-        that run at the same time share the builder's CPU and memory, so more at once can make each one slower.
-      </CardDescription>
+      <CardDescription>How many builds run at once, for all accounts together, and the CPU and memory they share. Others wait in line.</CardDescription>
     </CardHeader>
     <CardContent>
       <QueryError v-if="settings.isError.value" :error="settings.error.value" @retry="settings.refetch()" />
@@ -138,13 +134,6 @@ function submit() {
               />
               <Button variant="ghost" size="icon" class="rounded-l-none" :disabled="value >= MAX" aria-label="One more" @click="step(1)"><Plus /></Button>
             </div>
-            <div class="flex items-center gap-1" aria-hidden="true">
-              <span
-                v-for="i in MAX"
-                :key="i"
-                :class="cn('h-4 w-1.5 rounded-full transition-colors', slotsValid && i <= value ? 'bg-brand' : 'bg-muted-foreground/15')"
-              />
-            </div>
             <Badge v-if="slotsValid && value === st.default_max_parallel_builds" variant="secondary">Default</Badge>
           </div>
           <p v-if="!slotsValid" class="text-xs text-destructive">Use a whole number from {{ MIN }} to {{ MAX }}.</p>
@@ -152,10 +141,7 @@ function submit() {
 
         <div class="grid gap-4 sm:grid-cols-2">
           <div class="grid content-start gap-2">
-            <div class="flex items-center gap-2">
-              <Label for="builder-cpus">CPU cores for builds</Label>
-              <Badge v-if="cpuValid && cpuMillis === st.default_builder_cpu_millis" variant="secondary">Default</Badge>
-            </div>
+            <Label for="builder-cpus">CPU cores for builds</Label>
             <Input
               id="builder-cpus"
               v-model="cpus"
@@ -174,10 +160,7 @@ function submit() {
             </p>
           </div>
           <div class="grid content-start gap-2">
-            <div class="flex items-center gap-2">
-              <Label for="builder-memory">Memory for builds (GB)</Label>
-              <Badge v-if="memoryValid && memoryMB === st.default_builder_memory_mb" variant="secondary">Default</Badge>
-            </div>
+            <Label for="builder-memory">Memory for builds (GB)</Label>
             <Input
               id="builder-memory"
               v-model="memoryGB"
@@ -192,14 +175,13 @@ function submit() {
             />
             <p v-if="!memoryValid" class="text-xs text-destructive">Use {{ MIN_MEMORY_GB }} to {{ maxMemoryGB }} GB.</p>
             <p v-else class="text-xs text-muted-foreground">
-              <template v-if="st.server.memory_mb">This server has {{ formatMB(st.server.memory_mb) }}. </template>Default {{ formatMB(st.default_builder_memory_mb) }}. A build
-              that needs more fails with out of memory.
+              <template v-if="st.server.memory_mb">This server has {{ formatMB(st.server.memory_mb) }}. </template>Default {{ formatMB(st.default_builder_memory_mb) }}. Builds that need more fail.
             </p>
           </div>
         </div>
 
         <p class="text-[13px] text-muted-foreground">
-          <template v-if="share">{{ share }} </template>New CPU and memory apply to the next build that starts while no other build runs; the build cache is kept.
+          <template v-if="share">{{ share }} </template>New CPU and memory apply from the next build that starts while none run.
         </p>
       </div>
     </CardContent>

@@ -5,9 +5,9 @@ import ThemeToggle from './ThemeToggle.vue'
 defineProps<{ title: string; description?: string }>()
 
 const steps = [
-  { title: 'Add your app', text: 'Ask your AI assistant, pick a GitHub repo, or upload the files. A single HTML file works too.' },
-  { title: 'Get a link', text: 'bitploy builds it on this server and gives you an address to share.' },
-  { title: 'Change it any time', text: 'Push to GitHub, upload a new version or ask your AI again. Every version is kept, so you can go back.' },
+  { title: 'Add your app', text: 'Ask your AI assistant, pick a GitHub repo or upload the files.' },
+  { title: 'Get a link', text: 'bitploy builds it and gives you an address to share.' },
+  { title: 'Change it any time', text: 'Every version is kept, so you can go back.' },
 ]
 </script>
 
@@ -18,9 +18,7 @@ const steps = [
     <main class="my-auto w-full max-w-[400px]">
       <div class="flex flex-col items-center text-center">
         <span class="flex items-center gap-2.5">
-          <span class="flex size-10 items-center justify-center rounded-lg bg-foreground text-background shadow-raised">
-            <BrandMark class="size-6 text-background" />
-          </span>
+          <BrandMark class="size-10" />
           <span class="text-lg font-semibold tracking-tight">bitploy</span>
         </span>
         <h1 class="mt-8 text-[22px] leading-tight font-semibold tracking-[-0.02em] text-balance">{{ title }}</h1>
@@ -46,7 +44,6 @@ const steps = [
           </div>
         </li>
       </ol>
-      <p class="mt-6 text-center text-xs text-muted-foreground">Plain HTML, Node, Python, PHP, or anything with a Dockerfile.</p>
     </footer>
   </div>
 </template>

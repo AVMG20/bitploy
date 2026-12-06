@@ -123,7 +123,7 @@ const eventCount = (c: NotificationChannel) => (c.events.length === 1 ? '1 event
 <template>
   <SettingsSection
     title="Notifications"
-    description="Messages about deployments, backups and crashes of your apps and of the projects shared with you."
+    description="Deploys, backups and crashes of your apps and of projects shared with you."
   >
     <template v-if="channels.data.value?.length" #aside>
       <Button size="sm" @click="add()"><Plus /> Add channel</Button>

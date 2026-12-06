@@ -78,7 +78,7 @@ function usePasted() {
         <Card>
           <CardHeader>
             <CardTitle>Get a token</CardTitle>
-            <CardDescription>The token lets your assistant use bitploy as you. Keep it private, like a password.</CardDescription>
+            <CardDescription>It lets your assistant use bitploy as you. Keep it private, like a password.</CardDescription>
           </CardHeader>
           <CardContent class="grid gap-4">
             <div v-if="connectToken" class="flex flex-wrap items-center gap-2.5 rounded-lg border border-success/30 bg-success/6 px-3 py-2 text-[13px]">
@@ -101,7 +101,7 @@ function usePasted() {
               <Input v-model="pasted" class="font-mono text-xs placeholder:font-sans placeholder:text-sm" placeholder="Paste a token you already have" autocomplete="off" spellcheck="false" aria-label="Existing token" />
               <Button type="submit" variant="outline" :disabled="!pasted.trim()">Use it</Button>
             </form>
-            <p class="text-xs text-muted-foreground">The token is only kept in this browser tab and is gone when you close it.</p>
+            <p class="text-xs text-muted-foreground">Kept only in this browser tab.</p>
           </CardContent>
         </Card>
       </li>
@@ -119,8 +119,8 @@ function usePasted() {
           <CardHeader>
             <CardTitle>Add bitploy to your tool</CardTitle>
             <CardDescription>
-              Pick the tool you use and copy the setup.
-              <template v-if="!connectToken"> Until you create a token it shows <code class="rounded bg-muted px-1 py-0.5 text-xs">bp_YOUR_TOKEN</code>, which you replace by hand.</template>
+              Pick your tool and copy the setup.
+              <template v-if="!connectToken"> Replace <code class="rounded bg-muted px-1 py-0.5 text-xs">bp_YOUR_TOKEN</code> with your token.</template>
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -143,12 +143,12 @@ function usePasted() {
         <Card>
           <CardHeader>
             <CardTitle>Ask your assistant</CardTitle>
-            <CardDescription>Open your code folder in your tool, then paste this.</CardDescription>
+            <CardDescription>Open your code folder in your tool and paste this.</CardDescription>
           </CardHeader>
           <CardContent class="grid gap-3">
             <CodeBlock :code="STARTER_PROMPT" what="Prompt copied" wrap />
             <p class="text-[13px] text-muted-foreground">
-              Your assistant sends the files, builds the app and gives you a link. You can watch it on the <RouterLink to="/" class="font-medium text-foreground underline-offset-4 hover:underline">Projects page</RouterLink>.
+              It gives you a link when the app is online. Watch it arrive on the <RouterLink to="/" class="font-medium text-foreground underline-offset-4 hover:underline">Projects page</RouterLink>.
             </p>
             <p v-if="current?.last_used_at" class="flex items-center gap-2.5 rounded-lg border border-success/30 bg-success/6 px-3 py-2.5 text-[13px]" role="status" data-testid="token-used">
               <CircleCheck class="size-4 shrink-0 text-success" />
@@ -156,7 +156,7 @@ function usePasted() {
             </p>
             <p v-else-if="current" class="flex items-center gap-2.5 rounded-lg bg-muted/50 px-3 py-2.5 text-[13px] text-muted-foreground" role="status" data-testid="token-waiting">
               <LoaderCircle class="size-4 shrink-0 animate-spin motion-reduce:animate-none" />
-              <span>Waiting for your assistant to use this token. This turns green once it has.</span>
+              <span>Waiting for your assistant to use this token.</span>
             </p>
           </CardContent>
         </Card>

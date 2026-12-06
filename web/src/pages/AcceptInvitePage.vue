@@ -82,7 +82,7 @@ const submit = handleSubmit(async (values) => {
     </div>
     <div v-else-if="closed" class="grid gap-4">
       <Alert>
-        <AlertTitle>This server does not let people make an account on their own</AlertTitle>
+        <AlertTitle>You need an invite to make an account here</AlertTitle>
         <AlertDescription>Ask an admin of this server for an invite link.</AlertDescription>
       </Alert>
       <Button variant="outline" as-child class="w-full"><RouterLink to="/login">Log in</RouterLink></Button>

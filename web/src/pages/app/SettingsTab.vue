@@ -6,7 +6,7 @@ import { useForm } from 'vee-validate'
 import FormScope from '@/components/FormScope.vue'
 import { toTypedSchema } from '@vee-validate/zod'
 import { z } from 'zod'
-import { ArrowUpCircle, Container, Trash2 } from 'lucide-vue-next'
+import { ArrowUpCircle, Trash2 } from 'lucide-vue-next'
 import DockerfileEditor from '@/components/DockerfileEditor.vue'
 import BuildTypeFields from '@/components/BuildTypeFields.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
@@ -19,7 +19,6 @@ import GitConnect from './GitConnect.vue'
 import GitLinked from './GitLinked.vue'
 import PasswordProtection from './PasswordProtection.vue'
 import PublicPort from './PublicPort.vue'
-import SettingsSection from '@/components/SettingsSection.vue'
 import DomainSelect from '@/components/DomainSelect.vue'
 import CatalogUpdateDialog from './CatalogUpdateDialog.vue'
 import { Button } from '@/components/ui/button'
@@ -534,10 +533,10 @@ const deleteOpen = ref(false)
 const deleteText = computed(() => {
   const a = app.data.value
   if (a?.template) {
-    return `Removes ${templateOf.value?.name ?? 'the service'} with all its data and backups. Download a backup first if you may need its data.`
+    return `Removes ${templateOf.value?.name ?? 'the service'} with all its data and backups. Download a backup first if you need the data.`
   }
   const address = a?.type === 'worker' ? '' : ' its address,'
-  return `Removes the app${multi.value ? ' with all its services' : ''},${address} its saved files, its backups and all old versions. Download a backup first if you may need its saved files.`
+  return `Removes the app${multi.value ? ' with all its services' : ''},${address} its saved files, backups and old versions. Download a backup first if you need the files.`
 })
 </script>
 
@@ -551,8 +550,8 @@ const deleteText = computed(() => {
       <Skeleton class="h-40 w-full rounded-xl" />
     </template>
   </div>
-  <div v-else class="grid gap-10">
-    <nav aria-label="Settings sections" class="-mb-4 flex w-fit max-w-full flex-wrap items-center gap-0.5 rounded-lg bg-muted p-0.5">
+  <div v-else class="grid gap-6">
+    <nav aria-label="Settings sections" class="flex w-fit max-w-full flex-wrap items-center gap-0.5 rounded-lg bg-muted p-0.5">
       <a
         v-for="sec in sections"
         :key="sec.id"
@@ -564,169 +563,151 @@ const deleteText = computed(() => {
       </a>
     </nav>
 
-    <SettingsSection id="general" class="scroll-mt-16" title="General" :description="isPrivate ? 'What the app is called in bitploy.' : 'Its name, its address and who may open it.'">
-      <div class="grid gap-4">
-        <FormScope :form="generalForm">
-          <form novalidate @submit.prevent>
-            <FormCard :title="isPrivate ? 'Name and ID' : 'Name and address'">
-              <!-- Side by side only when wide: next to the Configure menu the address needs the room. -->
-              <div class="grid gap-4 xl:grid-cols-2 xl:items-start">
-                <FormField v-slot="{ componentField }" name="name">
-                  <FormItem>
-                    <FormLabel>Name</FormLabel>
-                    <FormControl><Input autocomplete="off" v-bind="componentField" /></FormControl>
-                    <FormMessage />
-                  </FormItem>
-                </FormField>
-                <FormField v-slot="{ componentField }" name="slug">
-                  <FormItem>
-                    <FormLabel>{{ isPrivate ? 'ID' : 'Address' }}</FormLabel>
-                    <div class="flex min-w-0 items-center gap-2">
-                      <FormControl><Input autocapitalize="off" autocomplete="off" spellcheck="false" :class="['min-w-0', isPrivate && 'font-mono']" v-bind="componentField" /></FormControl>
-                      <DomainSelect v-if="me.data.value && app.data.value && !isPrivate" v-model="domain" :current="app.data.value.domain" />
-                    </div>
-                    <FormDescription v-if="isPrivate">It has no web address. The other apps reach it by its short name, below.</FormDescription>
-                    <template v-else-if="typedRoot && rootAllowed">
-                      <FormDescription v-if="rootHolder" class="text-warning-text" data-testid="root-holder">{{ shownDomain }} is the address of {{ rootHolder }}. Give that app another address first.</FormDescription>
-                      <FormDescription v-else-if="domainChoice?.root_dns" data-testid="root-dns">{{ domainChoice.root_dns }}</FormDescription>
-                      <FormDescription v-if="!rootHolder">The app answers on {{ shownDomain }} and on {{ props.slug }}.{{ shownDomain }}.</FormDescription>
-                    </template>
-                    <template v-else>
-                      <FormDescription>Changing it moves the app to a new address. The old one stays reserved for you for 30 days.</FormDescription>
-                      <FormDescription v-if="isAdmin && domainChoice?.root_allowed" data-testid="root-hint">Type @ to make {{ shownDomain }} itself the address.</FormDescription>
-                    </template>
-                    <FormMessage />
-                  </FormItem>
-                </FormField>
-              </div>
-            </FormCard>
-          </form>
-        </FormScope>
-
-        <PasswordProtection v-if="app.data.value && !isPrivate" :app="app.data.value" />
-        <PublicPort v-if="app.data.value?.public_port && app.data.value.public_port.reason !== 'web_app'" :app="app.data.value" />
-      </div>
-    </SettingsSection>
-
-    <SettingsSection v-if="inProjects && app.data.value" id="project" class="scroll-mt-16" title="Project">
-      <ProjectSettings :app="app.data.value" />
-    </SettingsSection>
-
-    <SettingsSection v-if="app.data.value?.template" id="build" class="scroll-mt-16" title="Image">
-      <Card>
-        <CardContent class="flex items-center gap-3 text-sm">
-          <span class="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground" aria-hidden="true"><Container class="size-4" /></span>
-          <p class="min-w-0">
-            Runs <span class="rounded-md border bg-muted/50 px-1.5 py-0.5 font-mono text-[13px] break-all">{{ templateOf?.image ?? app.data.value.template }}</span>
-            <template v-if="templateOf">, the ready-made {{ templateOf.name }}</template>.
-          </p>
-        </CardContent>
-      </Card>
-    </SettingsSection>
-
-    <SettingsSection v-else id="build" class="scroll-mt-16" title="Build" description="Where the code comes from and how bitploy turns it into a running app.">
-      <div class="grid gap-4">
-        <Card v-if="app.data.value?.catalog_id">
-          <CardHeader>
-            <CardTitle>Ready-made app</CardTitle>
-            <CardDescription>
-              Based on {{ catalogName }} <span class="font-medium text-foreground tabular-nums">{{ app.data.value.catalog_version }}</span>.
-              <template v-if="!app.data.value.catalog_update">This is the newest version in the catalog.</template>
-            </CardDescription>
-          </CardHeader>
-          <CardContent v-if="app.data.value.catalog_update">
-            <div class="flex flex-wrap items-center gap-3 rounded-lg border border-brand/30 bg-brand/6 px-4 py-3">
-              <Button :disabled="deploying" @click="updateOpen = true"><ArrowUpCircle /> Update to {{ app.data.value.catalog_update }}</Button>
-              <p class="text-[13px] text-muted-foreground">{{ deploying ? 'A deployment is in progress. Update when it is done.' : 'A newer version is in the catalog.' }}</p>
+    <section id="general" class="grid scroll-mt-16 gap-6">
+      <FormScope :form="generalForm">
+        <form novalidate @submit.prevent>
+          <FormCard :title="isPrivate ? 'Name and ID' : 'Name and address'">
+            <!-- Side by side only when wide: next to the Configure menu the address needs the room. -->
+            <div class="grid gap-4 xl:grid-cols-2 xl:items-start">
+              <FormField v-slot="{ componentField }" name="name">
+                <FormItem>
+                  <FormLabel>Name</FormLabel>
+                  <FormControl><Input autocomplete="off" v-bind="componentField" /></FormControl>
+                  <FormMessage />
+                </FormItem>
+              </FormField>
+              <FormField v-slot="{ componentField }" name="slug">
+                <FormItem>
+                  <FormLabel>{{ isPrivate ? 'ID' : 'Address' }}</FormLabel>
+                  <div class="flex min-w-0 items-center gap-2">
+                    <FormControl><Input autocapitalize="off" autocomplete="off" spellcheck="false" :class="['min-w-0', isPrivate && 'font-mono']" v-bind="componentField" /></FormControl>
+                    <DomainSelect v-if="me.data.value && app.data.value && !isPrivate" v-model="domain" :current="app.data.value.domain" />
+                  </div>
+                  <FormDescription v-if="isPrivate">It has no web address. The other apps reach it by its short name.</FormDescription>
+                  <template v-else-if="typedRoot && rootAllowed">
+                    <FormDescription v-if="rootHolder" class="text-warning-text" data-testid="root-holder">{{ shownDomain }} is the address of {{ rootHolder }}. Give that app another address first.</FormDescription>
+                    <FormDescription v-else-if="domainChoice?.root_dns" data-testid="root-dns">{{ domainChoice.root_dns }}</FormDescription>
+                    <FormDescription v-if="!rootHolder">The app answers on {{ shownDomain }} and on {{ props.slug }}.{{ shownDomain }}.</FormDescription>
+                  </template>
+                  <template v-else>
+                    <FormDescription>Changing it moves the app. The old address stays yours for 30 days.</FormDescription>
+                    <FormDescription v-if="isAdmin && domainChoice?.root_allowed" data-testid="root-hint">Type @ to make {{ shownDomain }} itself the address.</FormDescription>
+                  </template>
+                  <FormMessage />
+                </FormItem>
+              </FormField>
             </div>
-          </CardContent>
-        </Card>
-
-        <template v-if="app.data.value">
-          <GitLinked v-if="app.data.value.git_source" :app="app.data.value" :source="app.data.value.git_source" />
-          <GitConnect v-else :app="app.data.value" />
-        </template>
-
-        <Card v-if="multi">
-          <CardHeader>
-            <CardTitle>Compose file</CardTitle>
-            <CardDescription>
-              This app runs {{ services.length }} services from <span class="font-mono">{{ app.data.value?.compose_path || 'compose.yaml' }}</span>.
-              To add a service or change one, edit the file and deploy again.
-            </CardDescription>
-          </CardHeader>
-        </Card>
-
-        <Card v-if="showDockerfile && !multi">
-          <CardHeader>
-            <CardTitle>Dockerfile</CardTitle>
-            <CardDescription v-if="dockerfile.data.value?.editable">Saving builds and deploys the new version.</CardDescription>
-            <CardDescription v-else-if="dockerfile.data.value">{{ dockerfile.data.value.reason }}</CardDescription>
-          </CardHeader>
-          <CardContent v-if="(dockerfile.isError.value && !dockerfile.data.value) || dockerfile.data.value?.editable || dockerfile.data.value?.content">
-            <QueryError v-if="dockerfile.isError.value && !dockerfile.data.value" :error="dockerfile.error.value" @retry="dockerfile.refetch()" />
-            <form v-else-if="dockerfile.data.value?.editable || dockerfile.data.value?.content" class="grid gap-4" novalidate @submit.prevent="saveDockerfile.mutate()">
-              <DockerfileEditor v-model="dockerfileText" :readonly="!dockerfile.data.value?.editable" :disabled="saveDockerfile.isPending.value" />
-              <p v-if="dockerfileStale" class="rounded-lg border border-warning/30 bg-warning/6 px-3 py-2 text-xs text-warning-text">The saved Dockerfile changed since you started editing. Discard to see it, or save to replace it.</p>
-              <div v-if="dockerfile.data.value?.editable" class="flex flex-wrap items-center gap-3">
-                <Button type="submit" :disabled="!dockerfileDirty || !dockerfileText.trim() || saveDockerfile.isPending.value">{{ saveDockerfile.isPending.value ? 'Saving...' : 'Save and deploy' }}</Button>
-                <Button v-if="dockerfileDirty" type="button" variant="ghost" :disabled="saveDockerfile.isPending.value" @click="discardDockerfile">Discard</Button>
-                <p v-if="dockerfileDirty" class="text-xs text-muted-foreground">Unsaved changes</p>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-
-        <form v-if="!multi" novalidate @submit.prevent>
-          <FormCard title="Build type">
-            <BuildTypeFields v-model:mode="typeMode" v-model:output-dir="typeOutput" later id-prefix="settings" />
           </FormCard>
         </form>
+      </FormScope>
 
-        <RunSettings v-if="!multi && app.data.value" :app="app.data.value" />
-      </div>
-    </SettingsSection>
+      <PasswordProtection v-if="app.data.value && !isPrivate" :app="app.data.value" />
+      <PublicPort v-if="app.data.value?.public_port && app.data.value.public_port.reason !== 'web_app'" :app="app.data.value" />
+    </section>
+
+    <ProjectSettings v-if="inProjects && app.data.value" id="project" class="scroll-mt-16" :app="app.data.value" />
+
+    <Card v-if="app.data.value?.template" id="build" class="scroll-mt-16">
+      <CardHeader>
+        <CardTitle>Image</CardTitle>
+        <CardDescription>
+          Runs <span class="font-mono break-all text-foreground">{{ templateOf?.image ?? app.data.value.template }}</span><template v-if="templateOf">, the ready-made {{ templateOf.name }}</template>.
+        </CardDescription>
+      </CardHeader>
+    </Card>
+
+    <section v-else id="build" class="grid scroll-mt-16 gap-6">
+      <Card v-if="app.data.value?.catalog_id">
+        <CardHeader>
+          <CardTitle>Ready-made app</CardTitle>
+          <CardDescription>
+            Based on {{ catalogName }} <span class="font-medium text-foreground tabular-nums">{{ app.data.value.catalog_version }}</span>.
+            <template v-if="!app.data.value.catalog_update">This is the newest version in the catalog.</template>
+          </CardDescription>
+        </CardHeader>
+        <CardContent v-if="app.data.value.catalog_update" class="flex flex-wrap items-center gap-3">
+          <Button :disabled="deploying" @click="updateOpen = true"><ArrowUpCircle /> Update to {{ app.data.value.catalog_update }}</Button>
+          <p v-if="deploying" class="text-[13px] text-muted-foreground">A deployment is in progress. Update when it is done.</p>
+        </CardContent>
+      </Card>
+
+      <template v-if="app.data.value">
+        <GitLinked v-if="app.data.value.git_source" :app="app.data.value" :source="app.data.value.git_source" />
+        <GitConnect v-else :app="app.data.value" />
+      </template>
+
+      <Card v-if="multi">
+        <CardHeader>
+          <CardTitle>Compose file</CardTitle>
+          <CardDescription>
+            Runs {{ services.length }} services from <span class="font-mono">{{ app.data.value?.compose_path || 'compose.yaml' }}</span>. Edit the file and deploy again to change them.
+          </CardDescription>
+        </CardHeader>
+      </Card>
+
+      <Card v-if="showDockerfile && !multi">
+        <CardHeader>
+          <CardTitle>Dockerfile</CardTitle>
+          <CardDescription v-if="dockerfile.data.value?.editable">Saving builds and deploys the new version.</CardDescription>
+          <CardDescription v-else-if="dockerfile.data.value">{{ dockerfile.data.value.reason }}</CardDescription>
+        </CardHeader>
+        <CardContent v-if="(dockerfile.isError.value && !dockerfile.data.value) || dockerfile.data.value?.editable || dockerfile.data.value?.content">
+          <QueryError v-if="dockerfile.isError.value && !dockerfile.data.value" :error="dockerfile.error.value" @retry="dockerfile.refetch()" />
+          <form v-else-if="dockerfile.data.value?.editable || dockerfile.data.value?.content" class="grid gap-4" novalidate @submit.prevent="saveDockerfile.mutate()">
+            <DockerfileEditor v-model="dockerfileText" :readonly="!dockerfile.data.value?.editable" :disabled="saveDockerfile.isPending.value" />
+            <p v-if="dockerfileStale" class="rounded-lg border border-warning/30 bg-warning/6 px-3 py-2 text-xs text-warning-text">The saved Dockerfile changed since you started editing. Discard to see it, or save to replace it.</p>
+            <div v-if="dockerfile.data.value?.editable" class="flex flex-wrap items-center gap-3">
+              <Button type="submit" :disabled="!dockerfileDirty || !dockerfileText.trim() || saveDockerfile.isPending.value">{{ saveDockerfile.isPending.value ? 'Saving...' : 'Save and deploy' }}</Button>
+              <Button v-if="dockerfileDirty" type="button" variant="ghost" :disabled="saveDockerfile.isPending.value" @click="discardDockerfile">Discard</Button>
+              <p v-if="dockerfileDirty" class="text-xs text-muted-foreground">Unsaved changes</p>
+            </div>
+          </form>
+        </CardContent>
+      </Card>
+
+      <form v-if="!multi" novalidate @submit.prevent>
+        <FormCard title="Build type">
+          <BuildTypeFields v-model:mode="typeMode" v-model:output-dir="typeOutput" later id-prefix="settings" />
+        </FormCard>
+      </form>
+
+      <RunSettings v-if="!multi && app.data.value" :app="app.data.value" />
+    </section>
 
     <DeployCommands v-if="showDeployCommands && app.data.value" :app="app.data.value" />
 
-    <SettingsSection
-      v-if="multi"
-      id="size"
-      class="scroll-mt-16"
-      title="Size"
-      :description="`How much memory and CPU each service may use. ${CPU_HINT} They are set in your compose file (mem_limit and cpus); change them there and deploy again.`"
-    >
-      <Card class="py-0">
-        <CardContent class="px-0">
-          <ul class="divide-y">
-            <li v-for="s in services" :key="s.name" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 text-sm">
-              <ServiceIcon :role="serviceRole(s).key" size="sm" />
-              <span class="font-medium">{{ s.name }}</span>
-              <span class="text-xs text-muted-foreground">{{ serviceRole(s).label }}</span>
-              <span class="ml-auto tabular-nums">{{ formatMB(s.memory_mb) }} <span class="text-muted-foreground">memory,</span> {{ formatCPUMillis(s.cpu_millis) }}</span>
-            </li>
-            <li class="flex flex-wrap items-center gap-x-3 gap-y-1 bg-muted/40 px-5 py-3 text-sm dark:bg-white/[0.015]">
-              <span class="font-medium">Together</span>
-              <span class="ml-auto font-medium tabular-nums">{{ formatMB(totalMB) }} <span class="font-normal text-muted-foreground">memory,</span> {{ formatCPUMillis(totalCPU) }}</span>
-            </li>
-          </ul>
-        </CardContent>
-      </Card>
-    </SettingsSection>
+    <Card v-if="multi" id="size" class="scroll-mt-16 gap-0 pb-0">
+      <CardHeader class="pb-4">
+        <CardTitle>Size</CardTitle>
+        <CardDescription>Memory and CPU per service, set in your compose file (mem_limit and cpus).</CardDescription>
+      </CardHeader>
+      <CardContent class="px-0">
+        <ul class="divide-y border-t">
+          <li v-for="s in services" :key="s.name" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 text-sm">
+            <ServiceIcon :role="serviceRole(s).key" size="sm" />
+            <span class="font-medium">{{ s.name }}</span>
+            <span class="text-xs text-muted-foreground">{{ serviceRole(s).label }}</span>
+            <span class="ml-auto tabular-nums">{{ formatMB(s.memory_mb) }} <span class="text-muted-foreground">memory,</span> {{ formatCPUMillis(s.cpu_millis) }}</span>
+          </li>
+          <li class="flex flex-wrap items-center gap-x-3 gap-y-1 bg-muted/40 px-5 py-3 text-sm dark:bg-white/[0.015]">
+            <span class="font-medium">Together</span>
+            <span class="ml-auto font-medium tabular-nums">{{ formatMB(totalMB) }} <span class="font-normal text-muted-foreground">memory,</span> {{ formatCPUMillis(totalCPU) }}</span>
+          </li>
+        </ul>
+      </CardContent>
+    </Card>
 
-    <SettingsSection v-else id="size" class="scroll-mt-16" title="Size" :description="`How much memory and CPU the app may use. ${CPU_HINT}`">
-      <FormScope :form="resForm">
-        <form novalidate @submit.prevent>
-          <FormCard>
-            <p v-if="isStatic" class="mb-4 rounded-lg border bg-muted/30 px-4 py-3 text-[13px] text-muted-foreground dark:bg-white/[0.02]">Static sites have a fixed size and do not count towards your memory and CPU allowance.</p>
+    <FormScope v-else :form="resForm">
+      <form id="size" class="scroll-mt-16" novalidate @submit.prevent>
+        <FormCard title="Size" :description="isStatic ? 'Static sites have a fixed size and do not count towards your memory and CPU.' : `How much memory and CPU the app may use. ${CPU_HINT}`">
           <div class="grid gap-4 sm:grid-cols-2 sm:items-start">
             <FormField v-slot="{ componentField }" name="memory_mb">
               <FormItem>
                 <FormLabel>Memory (MB)</FormLabel>
                 <FormControl><Input type="number" min="64" step="64" inputmode="numeric" :disabled="isStatic" v-bind="componentField" /></FormControl>
                 <FormDescription v-if="room && quota && !isStatic">
-                  <template v-if="room.mem === 0">Your other running apps already have all of your {{ formatMB(quota.memory_mb) }}, so this app cannot get more. Stop one, or ask your admin for more.</template>
-                  <template v-else>Up to {{ formatMB(room.mem) }}<template v-if="room.otherMem">. Your other running apps have {{ formatMB(room.otherMem) }} of your {{ formatMB(quota.memory_mb) }}.</template><template v-else>.</template></template>
+                  <template v-if="room.mem === 0">Your other apps use all of your {{ formatMB(quota.memory_mb) }}. Stop one, or ask your admin for more.</template>
+                  <template v-else>Up to {{ formatMB(room.mem) }}<template v-if="room.otherMem">. Your other apps use {{ formatMB(room.otherMem) }} of {{ formatMB(quota.memory_mb) }}.</template><template v-else>.</template></template>
                 </FormDescription>
                 <FormMessage />
               </FormItem>
@@ -736,31 +717,28 @@ const deleteText = computed(() => {
                 <FormLabel>CPU</FormLabel>
                 <FormControl><Input type="number" min="0.1" step="0.1" inputmode="decimal" :disabled="isStatic" v-bind="componentField" /></FormControl>
                 <FormDescription v-if="room && quota && !isStatic">
-                  <template v-if="room.cpus === 0">Your other running apps already have all of your {{ formatCPUMillis(quota.cpu_millis) }}, so this app cannot get more. Stop one, or ask your admin for more.</template>
-                  <template v-else>Up to {{ formatCPU(room.cpus) }}<template v-if="room.otherCPU">. Your other running apps have {{ formatCPUMillis(room.otherCPU) }} of your {{ formatCPUMillis(quota.cpu_millis) }}.</template><template v-else>.</template></template>
+                  <template v-if="room.cpus === 0">Your other apps use all of your {{ formatCPUMillis(quota.cpu_millis) }}. Stop one, or ask your admin for more.</template>
+                  <template v-else>Up to {{ formatCPU(room.cpus) }}<template v-if="room.otherCPU">. Your other apps use {{ formatCPUMillis(room.otherCPU) }} of {{ formatCPUMillis(quota.cpu_millis) }}.</template><template v-else>.</template></template>
                 </FormDescription>
                 <FormMessage />
               </FormItem>
             </FormField>
           </div>
-          </FormCard>
-        </form>
-      </FormScope>
-    </SettingsSection>
+        </FormCard>
+      </form>
+    </FormScope>
 
-    <SettingsSection id="danger" class="scroll-mt-16" title="Danger zone" description="Actions that cannot be undone.">
-      <DangerZone>
-        <DangerRow
-          :title="`Delete ${app.data.value?.name ?? 'this app'}`"
-          :description="deleteText"
-        >
-          <Button v-if="mayDestroy(app.data.value)" variant="destructive" :disabled="!app.data.value" @click="deleteOpen = true"><Trash2 /> {{ app.data.value?.template ? 'Delete' : 'Delete app' }}</Button>
-          <span v-else class="inline-block" :title="ownerOnlyTitle(app.data.value?.template ? 'delete this service' : 'delete this app')">
-            <Button variant="destructive" disabled><Trash2 /> {{ app.data.value?.template ? 'Delete' : 'Delete app' }}</Button>
-          </span>
-        </DangerRow>
-      </DangerZone>
-    </SettingsSection>
+    <DangerZone id="danger" class="scroll-mt-16">
+      <DangerRow
+        :title="`Delete ${app.data.value?.name ?? 'this app'}`"
+        :description="deleteText"
+      >
+        <Button v-if="mayDestroy(app.data.value)" variant="destructive" :disabled="!app.data.value" @click="deleteOpen = true"><Trash2 /> {{ app.data.value?.template ? 'Delete' : 'Delete app' }}</Button>
+        <span v-else class="inline-block" :title="ownerOnlyTitle(app.data.value?.template ? 'delete this service' : 'delete this app')">
+          <Button variant="destructive" disabled><Trash2 /> {{ app.data.value?.template ? 'Delete' : 'Delete app' }}</Button>
+        </span>
+      </DangerRow>
+    </DangerZone>
 
     <CatalogUpdateDialog v-if="app.data.value?.catalog_update && updateOpen" v-model:open="updateOpen" :app="app.data.value" @updated="catalogUpdated" />
     <ConfirmDialog

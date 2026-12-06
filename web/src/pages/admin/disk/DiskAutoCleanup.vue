@@ -133,10 +133,9 @@ function stepLine(r: DiskCleanupRun): string {
         </div>
       </div>
 
-      <div class="grid gap-2">
+      <div v-if="auto.runs.length" class="grid gap-2">
         <p class="text-[13px] font-medium text-muted-foreground">Last runs</p>
-        <p v-if="auto.runs.length === 0" class="text-sm text-muted-foreground">No runs yet.</p>
-        <ul v-else class="grid divide-y rounded-lg border">
+        <ul class="grid divide-y rounded-lg border">
           <li v-for="r in auto.runs" :key="r.started_at" class="grid gap-1 px-3.5 py-3 text-[13px]">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span class="inline-flex items-center gap-1.5 font-medium">

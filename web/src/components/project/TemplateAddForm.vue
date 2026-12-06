@@ -213,8 +213,8 @@ const busy = computed(() => stage.value === 'adding')
             <Info class="mr-1 inline size-3 align-[-1px]" />Named <span class="font-medium">{{ name.trim() }}</span> because {{ project?.name }} already has an app called <span class="font-medium">{{ template.id }}</span>.
           </p>
           <p class="text-xs text-muted-foreground">
-            <Lock class="mr-1 inline size-3 align-[-1px]" />Private. The other apps of {{ isNew ? 'the project' : project?.name }} reach it at
-            <span class="font-mono whitespace-nowrap text-foreground/80">{{ name.trim() }}:{{ template.port }}</span>; the internet cannot.
+            <Lock class="mr-1 inline size-3 align-[-1px]" />Private. Other apps of {{ isNew ? 'the project' : project?.name }} reach it at
+            <span class="font-mono whitespace-nowrap text-foreground/80">{{ name.trim() }}:{{ template.port }}</span>.
           </p>
         </template>
       </div>
@@ -235,15 +235,14 @@ const busy = computed(() => stage.value === 'adding')
               <span class="font-medium">{{ a.name }}</span>
               <span class="ml-2 text-xs text-muted-foreground">{{ roleTitle(appRole(a)) }}</span>
               <span v-if="hasVar(a.slug)" class="block text-xs text-muted-foreground" data-testid="tpl-has-var">
-                {{ usesNow(a.slug) }} It keeps using that. To switch it to <span class="font-medium">{{ name.trim() || template.id }}</span>, change <span class="font-mono">{{ mainVar }}</span> in its Variables after adding.
+                {{ usesNow(a.slug) }} It keeps that one.
               </span>
             </span>
             <span v-if="aliasOf(a) !== a.name" class="hidden truncate text-xs text-muted-foreground sm:inline">{{ aliasOf(a) }}</span>
           </label>
         </div>
         <p class="text-xs text-muted-foreground">
-          Each ticked app gets a variable <span class="font-mono text-foreground/80">{{ mainVar }}</span> with the address and password of
-          <span class="font-medium text-foreground/85">{{ name.trim() || template.id }}</span>, and restarts to use it.
+          Ticked apps get <span class="font-mono text-foreground/80">{{ mainVar }}</span> and restart to use it.
         </p>
       </div>
 
@@ -263,7 +262,7 @@ const busy = computed(() => stage.value === 'adding')
         </div>
         <p v-if="shared" class="text-xs text-muted-foreground">It counts against the limits of the project's owner.</p>
         <p v-if="noOwn" class="text-xs text-destructive">{{ NO_OWN_APPS }}</p>
-        <p v-else-if="memOver || storageOver" class="text-xs text-destructive">This does not fit in what is left of your allowance. Stop or delete an app first, or ask your admin for more.</p>
+        <p v-else-if="memOver || storageOver" class="text-xs text-destructive">Not enough left of your allowance. Delete an app first, or ask your admin for more.</p>
         <p v-else-if="appsFull" class="text-xs text-destructive">You have {{ me.data.value?.quota.apps }} apps, the most your account allows. Delete one first, or ask your admin for more.</p>
       </div>
 

@@ -13,7 +13,6 @@ import { keys } from '@/composables/queries'
 import { useSession } from '@/composables/useSession'
 import { api } from '@/lib/api'
 import { formatMB } from '@/lib/format'
-import { joinedText } from '@/lib/signups'
 import type { AdminUser } from '@/lib/types'
 import AdminUserDialogs from './AdminUserDialogs.vue'
 import UserDomainsSelect from './UserDomainsSelect.vue'
@@ -60,7 +59,6 @@ function onRow(e: MouseEvent, u: AdminUser) {
                 <Badge v-if="u.status === 'suspended'" variant="destructive" class="ml-1">Suspended</Badge>
               </p>
               <p class="text-xs text-muted-foreground">{{ u.email }}</p>
-              <p v-if="joinedText(u.joined)" class="text-xs text-muted-foreground">{{ joinedText(u.joined) }}</p>
             </TableCell>
             <TableCell class="tabular-nums">{{ u.app_count }} / {{ u.quota.apps }}<span class="block text-xs text-muted-foreground">{{ u.usage.apps_running }} running</span></TableCell>
             <TableCell class="tabular-nums">
@@ -78,7 +76,6 @@ function onRow(e: MouseEvent, u: AdminUser) {
                     <Button size="icon-sm" variant="ghost" class="text-muted-foreground" :aria-label="`Actions for ${u.name}`"><MoreHorizontal /></Button>
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
-                    <DropdownMenuItem as-child><RouterLink :to="personRoute(u)">Open their page</RouterLink></DropdownMenuItem>
                     <DropdownMenuItem @select="dialogs?.edit(u)">Limits</DropdownMenuItem>
                     <DropdownMenuItem @select="dialogs?.resetPassword(u)">Reset password</DropdownMenuItem>
                     <DropdownMenuItem v-if="u.id !== self?.id" :variant="u.status === 'suspended' ? 'default' : 'destructive'" @select="dialogs?.toggleStatus(u)">

@@ -132,7 +132,7 @@ const canRestart = computed(() => !!props.app.current_deployment && !actions.res
               <QueryError v-if="metrics.isError.value && !metrics.data.value" :error="metrics.error.value" @retry="metrics.refetch()" />
               <Skeleton v-else-if="metrics.isPending.value && running" class="h-40 w-full rounded-xl" />
               <p v-else-if="points.length < 2" class="rounded-xl border border-dashed bg-card/40 px-6 py-10 text-center text-[13px] text-muted-foreground">
-                No data yet. Charts fill in about a minute after the service starts running.
+                No data yet. Charts fill in a minute after the service starts.
               </p>
               <template v-else>
                 <div class="min-w-0">
@@ -147,7 +147,7 @@ const canRestart = computed(() => !!props.app.current_deployment && !actions.res
                     <span class="font-medium">Memory</span>
                     <span class="text-xs text-muted-foreground">MB, limit {{ formatMB(memoryLimit) }}</span>
                   </p>
-                  <MetricChart :points="points" field="memory_mb" label="Memory" unit="MB" :window="windowSel" :limit="memoryLimit" />
+                  <MetricChart :points="points" field="memory_mb" label="Memory" unit="MB" :window="windowSel" :limit="memoryLimit" color="var(--chart-2)" />
                 </div>
               </template>
             </TabsContent>
@@ -162,8 +162,7 @@ const canRestart = computed(() => !!props.app.current_deployment && !actions.res
 
             <TabsContent value="storage" class="grid gap-3">
               <p v-if="!volumes.length" class="rounded-xl border border-dashed bg-card/40 px-6 py-10 text-center text-[13px] text-muted-foreground">
-                {{ service.name }} has no saved files: what it writes is lost on every restart and deploy.
-                To keep files, give it a volume in your compose file.
+                {{ service.name }} has no saved files. To keep files, give it a volume in your compose file.
               </p>
               <div v-for="v in volumes" :key="v.name" class="grid gap-3 rounded-xl border bg-card px-4 py-3.5 shadow-card">
                 <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
@@ -218,8 +217,8 @@ const canRestart = computed(() => !!props.app.current_deployment && !actions.res
                   <span v-else class="text-muted-foreground">None</span>
                 </dd>
               </dl>
-              <p class="rounded-lg border bg-muted/30 px-4 py-3 text-xs text-muted-foreground dark:bg-white/[0.02]">
-                These come from your compose file<template v-if="app.compose_path"> (<span class="font-mono">{{ app.compose_path }}</span>)</template>. To change them, edit it there and deploy again.
+              <p class="text-xs text-muted-foreground">
+                Set in your compose file<template v-if="app.compose_path"> (<span class="font-mono">{{ app.compose_path }}</span>)</template>. Edit it and deploy again to change them.
               </p>
             </TabsContent>
           </div>

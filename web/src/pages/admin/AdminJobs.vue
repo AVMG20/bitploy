@@ -60,9 +60,8 @@ function nextText(at: string): string {
   <div class="grid gap-6">
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-muted-foreground">
       <p>
-        What bitploy runs by itself.
-        <template v-if="data?.since">Runs are counted since bitploy started <RelativeTime :date="data.since" />.</template>
-        <template v-else-if="data">The background jobs do not run in this bitploy process.</template>
+        What bitploy runs by itself<template v-if="data?.since">, counted since it started <RelativeTime :date="data.since" /></template>.
+        <template v-if="data && !data.since">The background jobs do not run in this bitploy process.</template>
       </p>
       <StatusBadge v-if="failed > 0" :label="`${failed} failed last time`" tone="danger" data-testid="jobs-failed" />
     </div>

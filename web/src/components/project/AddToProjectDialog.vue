@@ -49,10 +49,10 @@ const groups = computed(() => groupTemplates(templates.data.value ?? []))
 const memLeft = computed(() => (me.data.value && !me.data.value.quota.overallocate ? Math.max(0, me.data.value.quota.memory_mb - me.data.value.usage.memory_reserved_mb) : null))
 
 const SOURCES = [
-  { key: 'github', icon: Github, title: 'GitHub repository', text: 'Any repository. bitploy finds its Dockerfile, compose file, Node.js app or website.' },
-  { key: 'upload', icon: Upload, title: 'Upload', text: 'A folder, a .zip or one .html page from your computer.' },
-  { key: 'dockerfile', icon: FileCode2, title: 'Dockerfile or compose', text: 'Paste a Dockerfile, or a compose file for several services.' },
-  { key: 'image', icon: Container, title: 'Docker image', text: 'A published image, like nginx:1.27 or ghcr.io/owner/app.' },
+  { key: 'github', icon: Github, title: 'GitHub repository', text: 'Any repository, public or connected.' },
+  { key: 'upload', icon: Upload, title: 'Upload', text: 'A folder, a .zip or one .html page.' },
+  { key: 'dockerfile', icon: FileCode2, title: 'Dockerfile or compose', text: 'Paste one, for one or more services.' },
+  { key: 'image', icon: Container, title: 'Docker image', text: 'Like nginx:1.27 or ghcr.io/owner/app.' },
 ] as const
 
 function go(source: string) {
@@ -74,7 +74,7 @@ function readyMade() {
       <template v-if="picked && addTarget">
         <DialogHeader class="gap-1.5 border-b px-5 py-4">
           <DialogTitle class="text-[17px] leading-snug font-semibold tracking-tight">Add {{ picked.name }} to {{ project?.name ?? 'the project' }}</DialogTitle>
-          <DialogDescription>It gets its own password and storage. The apps you connect get its address as a variable.</DialogDescription>
+          <DialogDescription>It gets its own password and storage.</DialogDescription>
         </DialogHeader>
         <div class="px-5 py-4">
           <TemplateAddForm :template="picked" :project-id="addTarget.projectId" :show-back="!fromStart" @back="picked = null" @done="open = false" />
@@ -135,7 +135,7 @@ function readyMade() {
           <Skeleton v-for="i in 4" :key="i" class="h-20 rounded-xl" />
         </div>
         <p v-else-if="!groups.length" class="mx-5 mt-6 rounded-xl border border-dashed px-4 py-3 text-xs text-muted-foreground">
-          This server cannot add databases on their own. A compose file can bring its own: choose "Dockerfile or compose" above.
+          This server cannot add databases on their own. A compose file can bring its own.
         </p>
 
         <div class="px-5 pt-6 pb-5">
@@ -147,7 +147,7 @@ function readyMade() {
             <span class="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground"><Boxes class="size-4" /></span>
             <span class="min-w-0 flex-1">
               <span class="block text-sm font-medium">Ready-made app</span>
-              <span class="mt-0.5 block text-xs text-muted-foreground">Open-source apps set up for you: Uptime Kuma, Vaultwarden, PocketBase and more.</span>
+              <span class="mt-0.5 block text-xs text-muted-foreground">Uptime Kuma, Vaultwarden, PocketBase and more, set up for you.</span>
             </span>
             <ChevronRight class="size-4 shrink-0 text-muted-foreground/60 group-hover:text-foreground" />
           </button>

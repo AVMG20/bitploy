@@ -197,7 +197,6 @@ const initial = computed(() => props.project.name.match(/[\p{L}\p{N}]/u)?.[0] ??
         <span v-if="apps.length > MAX_CHIPS" class="px-1 text-xs text-muted-foreground">+{{ apps.length - MAX_CHIPS }}</span>
       </template>
       <span v-else-if="apps.length === 1" class="text-xs text-muted-foreground">{{ singleAppSummary }}</span>
-      <span v-else class="text-xs text-muted-foreground">Open it to add an app or a database.</span>
     </div>
 
     <!-- Footer: where the last version came from, and when -->

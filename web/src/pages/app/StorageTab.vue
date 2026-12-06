@@ -482,8 +482,7 @@ const restoreText = computed(() => {
         <div class="grid min-w-0 gap-1.5">
           <CardTitle>Saved files</CardTitle>
           <CardDescription>
-            Files the services write to a volume, like a database or uploads, are kept between deploys.
-            Volumes and their sizes come from your compose file.
+            What the services write to a volume is kept between deploys. Volumes and their sizes come from your compose file.
           </CardDescription>
         </div>
         <Select v-if="volumes.length > 1" :model-value="vol?.name" @update:model-value="(v) => (picked = String(v) === volumes[0]?.name ? '' : String(v))">
@@ -496,7 +495,7 @@ const restoreText = computed(() => {
         </Select>
       </CardHeader>
       <CardContent>
-        <EmptyState v-if="!vol" :icon="HardDrive" title="This app has no saved files." description="No service has a volume, so what they write is lost on every restart and deploy. To keep files, add a volume in your compose file." />
+        <EmptyState v-if="!vol" :icon="HardDrive" title="This app has no saved files." description="What the services write is lost on every deploy. To keep files, add a volume in your compose file." />
         <div v-else class="grid gap-3">
           <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
             <span class="min-w-0 text-[13px] text-muted-foreground">
@@ -538,11 +537,10 @@ const restoreText = computed(() => {
                 <FormMessage />
               </FormItem>
             </FormField>
-            <div class="flex flex-wrap gap-2">
-              <Button v-if="serverDb" as-child variant="outline" size="sm">
+            <div v-if="serverDb">
+              <Button as-child variant="outline" size="sm">
                 <RouterLink :to="{ name: 'app-database-default', params: { slug } }"><Database /> Open the database</RouterLink>
               </Button>
-              <Button v-if="!noBackupsText" type="button" variant="outline" size="sm" @click="scrollToBackups"><Archive /> Backups</Button>
             </div>
           </div>
           <template #hint>{{ storageFree }}</template>
@@ -557,21 +555,10 @@ const restoreText = computed(() => {
       <form novalidate @submit.prevent="submitLimit">
         <FormCard title="Saved files">
           <template #description>Files your app saves in <span class="font-mono">/data</span>, like uploads or a database, are kept between deploys.</template>
-          <div class="grid gap-4">
-            <div v-if="data.volume" class="grid gap-3">
-              <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-                <span class="text-[13px] font-medium text-muted-foreground">In use</span>
-                <span class="flex shrink-0 items-baseline gap-1.5 tabular-nums">
-                  <template v-if="data.volume_used_mb !== null"><span class="text-2xl leading-none font-semibold tracking-[-0.02em]">{{ formatMB(data.volume_used_mb) }}</span> <span class="text-sm text-muted-foreground">of {{ formatMB(data.volume_mb) }}</span></template>
-                  <template v-else><span class="text-sm text-muted-foreground">Not measured yet, limit {{ formatMB(data.volume_mb) }}</span></template>
-                </span>
-              </div>
-              <Progress class="h-1.5" :model-value="pct(data.volume_used_mb ?? 0, data.volume_mb)" />
-            </div>
-
-            <div class="flex flex-row items-center justify-between gap-4 rounded-lg border bg-muted/30 px-4 py-3 dark:bg-white/[0.02]">
-              <div class="grid gap-1">
-                <Label for="keep-data" class="text-[13px]">Keep saved files <span class="rounded-md border bg-card px-1.5 py-0.5 font-mono text-[11px] font-normal text-muted-foreground">/data</span></Label>
+          <div class="grid gap-5">
+            <div class="flex items-center justify-between gap-4">
+              <div class="grid gap-0.5">
+                <Label for="keep-data" class="text-[13px]">Keep saved files</Label>
                 <p v-if="isStatic && !data.volume" class="text-xs text-muted-foreground">Static sites have no saved files.</p>
                 <p v-else class="text-xs text-muted-foreground">While this is on, each deploy takes the app offline for a few seconds.</p>
               </div>
@@ -585,6 +572,17 @@ const restoreText = computed(() => {
                 />
               </div>
             </div>
+            <div v-if="data.volume" class="grid gap-3">
+              <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+                <span class="text-[13px] font-medium text-muted-foreground">In use</span>
+                <span class="flex shrink-0 items-baseline gap-1.5 tabular-nums">
+                  <template v-if="data.volume_used_mb !== null"><span class="text-2xl leading-none font-semibold tracking-[-0.02em]">{{ formatMB(data.volume_used_mb) }}</span> <span class="text-sm text-muted-foreground">of {{ formatMB(data.volume_mb) }}</span></template>
+                  <template v-else><span class="text-sm text-muted-foreground">Not measured yet, limit {{ formatMB(data.volume_mb) }}</span></template>
+                </span>
+              </div>
+              <Progress class="h-1.5" :model-value="pct(data.volume_used_mb ?? 0, data.volume_mb)" />
+            </div>
+
             <template v-if="data.volume">
               <FormField v-slot="{ componentField }" name="volume_gb">
                 <FormItem class="sm:max-w-[calc(50%-0.5rem)]">
@@ -644,7 +642,7 @@ const restoreText = computed(() => {
         </Alert>
 
         <FormScope v-if="hasData && list && (!multi || isFirstVolume)" :form="backupForm">
-          <form class="grid gap-4 rounded-lg border bg-muted/30 p-4 sm:grid-cols-2 sm:items-start dark:bg-white/[0.02]" novalidate @submit.prevent="submitSettings">
+          <form class="grid gap-4 sm:grid-cols-2 sm:items-start" novalidate @submit.prevent="submitSettings">
             <FormField v-slot="{ componentField }" name="schedule">
               <FormItem>
                 <FormLabel>Automatic backups</FormLabel>
@@ -715,9 +713,6 @@ const restoreText = computed(() => {
         <p v-else-if="!list.items.length" class="text-[13px] text-muted-foreground">Nothing to back up: this app has no saved files.</p>
         <ul v-else class="divide-y overflow-hidden rounded-lg border">
           <li v-for="b in list.items" :key="b.id" class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 transition-colors hover:bg-muted/40">
-            <span class="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground" aria-hidden="true">
-              <Archive class="size-4" />
-            </span>
             <div class="flex min-w-0 flex-[1_1_16rem] flex-wrap items-center gap-x-3 gap-y-1">
               <span class="text-sm font-medium"><RelativeTime :date="b.created_at" /></span>
               <span class="hidden text-[13px] text-muted-foreground tabular-nums sm:inline">{{ formatDateTime(b.created_at) }}</span>

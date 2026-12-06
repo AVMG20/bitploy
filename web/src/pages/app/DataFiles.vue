@@ -8,7 +8,7 @@ import EmptyState from '@/components/EmptyState.vue'
 import QueryError from '@/components/QueryError.vue'
 import RelativeTime from '@/components/RelativeTime.vue'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -254,10 +254,7 @@ const remove = useMutation({
     @drop.prevent="onDrop"
   >
     <CardHeader class="flex flex-row flex-wrap items-center justify-between gap-x-4 gap-y-3">
-      <div class="grid min-w-0 gap-1">
-        <CardTitle>Browse saved files</CardTitle>
-        <CardDescription>Download a file, or upload one to add or replace it. Open a SQLite database to browse it.</CardDescription>
-      </div>
+      <CardTitle>Files</CardTitle>
       <div v-if="list" class="flex flex-wrap gap-2">
         <input ref="fileInput" type="file" multiple class="hidden" @change="onPick" />
         <Button variant="outline" :disabled="busy || loadingFolder" @click="openFolderDialog"><FolderPlus /> New folder</Button>
@@ -331,12 +328,9 @@ const remove = useMutation({
                     <component :is="icon(f)" class="size-4 shrink-0 text-muted-foreground" />
                     <span class="min-w-0 font-mono text-[13px] break-all">{{ f.name }}</span>
                   </button>
-                  <RouterLink v-else-if="isDatabase(f) && !loadingFolder" :to="viewerTo(f)" class="flex items-center gap-2.5 font-medium hover:underline hover:underline-offset-4" title="Open as a database">
-                    <Database class="size-4 shrink-0 text-primary-text" />
-                    <span class="min-w-0 font-mono text-[13px] break-all">{{ f.name }}</span>
-                  </RouterLink>
                   <span v-else class="flex items-center gap-2.5">
-                    <component :is="icon(f)" class="size-4 shrink-0 text-muted-foreground" />
+                    <Database v-if="isDatabase(f)" class="size-4 shrink-0 text-primary-text" />
+                    <component :is="icon(f)" v-else class="size-4 shrink-0 text-muted-foreground" />
                     <span class="min-w-0 font-mono text-[13px] break-all">{{ f.name }}</span>
                     <span v-if="f.type === 'symlink'" class="shrink-0 text-xs text-muted-foreground">link</span>
                     <span v-else-if="f.type === 'other'" class="shrink-0 text-xs text-muted-foreground">special</span>
@@ -381,7 +375,7 @@ const remove = useMutation({
 
         <p v-if="list.truncated" class="text-xs text-muted-foreground">Showing the first {{ list.items.length }} items of this folder.</p>
         <p v-if="running && hasDatabase" class="text-xs text-muted-foreground">
-          Stop the app before you replace a database file, or the app may overwrite it. A download while the app runs can miss recent changes.
+          Stop the app before you replace a database file. A download while it runs can miss recent changes.
         </p>
         <p v-if="uploading" class="text-xs text-muted-foreground">Uploading {{ uploadName }}...</p>
       </template>

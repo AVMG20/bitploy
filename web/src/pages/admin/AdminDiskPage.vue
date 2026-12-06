@@ -5,7 +5,7 @@
 import { computed, onBeforeUnmount, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useMutation, useQuery } from '@tanstack/vue-query'
-import { ArrowLeft, Box, Check, Database, Hammer, History, Layers, Package, RefreshCw } from 'lucide-vue-next'
+import { ArrowLeft, Check, RefreshCw } from 'lucide-vue-next'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import PageHeader from '@/components/PageHeader.vue'
 import QueryError from '@/components/QueryError.vue'
@@ -43,15 +43,6 @@ const r = computed(() => report.data.value)
 function refresh() {
   refreshNext = true
   void report.refetch()
-}
-
-const ICONS: Record<DiskCleanupKind, typeof Box> = {
-  build_cache: Hammer,
-  unused_images: Package,
-  stopped_containers: Box,
-  rollback_images: History,
-  other_images: Layers,
-  orphan_volumes: Database,
 }
 
 // What a cleanup freed shows in the free space right away, before the new
@@ -173,15 +164,7 @@ const pausedNow = computed(() => !!r.value && r.value.filesystem.total_bytes > 0
             :data-testid="`disk-cleanup-${o.kind}`"
           >
             <CardContent class="flex h-full flex-col gap-3">
-              <div class="flex items-center gap-2.5">
-                <span
-                  class="grid size-8 shrink-0 place-items-center rounded-lg border"
-                  :class="CLEANUPS[o.kind].destructive ? 'border-destructive/25 bg-destructive/8 text-destructive' : 'bg-muted/50 text-muted-foreground'"
-                >
-                  <component :is="ICONS[o.kind]" class="size-4" aria-hidden="true" />
-                </span>
-                <span class="text-sm font-medium">{{ CLEANUPS[o.kind].title }}</span>
-              </div>
+              <span class="text-sm font-medium">{{ CLEANUPS[o.kind].title }}</span>
               <div>
                 <p class="text-2xl leading-tight font-semibold tracking-[-0.02em] tabular-nums" :class="blockedReason(o) && 'text-muted-foreground'">{{ formatBytes(Math.max(0, o.bytes)) }}</p>
                 <p v-if="CLEANUPS[o.kind].unit(o.count)" class="text-xs text-muted-foreground">{{ CLEANUPS[o.kind].unit(o.count) }}</p>

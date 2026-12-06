@@ -296,7 +296,7 @@ function choose(item: Item | undefined) {
       </div>
       <div class="hidden items-center justify-between gap-3 border-t bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground sm:flex dark:bg-white/[0.02]">
         <span class="inline-flex items-center gap-2 font-medium text-foreground/80">
-          <span class="flex size-4.5 items-center justify-center rounded bg-foreground text-background"><BrandMark class="size-3 text-background" /></span>
+          <BrandMark class="size-4.5" />
           Go to
         </span>
         <span class="flex items-center gap-4">

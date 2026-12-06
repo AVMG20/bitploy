@@ -141,21 +141,17 @@ const finishHint = computed(() => (finishError.value instanceof ApiError ? finis
         <CardHeader>
           <CardTitle>GitHub App</CardTitle>
           <CardDescription>
-            Create one GitHub App for this server. Then everyone connects their own GitHub account to it and picks which repositories bitploy may read.
+            One app for this server, with read-only access to code{{ info.data.value.public_url_problem ? '' : ' and push events' }}. Everyone then connects their own
+            GitHub account in Settings > GitHub.
           </CardDescription>
         </CardHeader>
         <form novalidate @submit.prevent="submit">
           <CardContent class="grid gap-4 sm:grid-cols-2 sm:items-start">
-            <ol class="grid list-decimal gap-1.5 pl-5 text-[13px] text-muted-foreground sm:col-span-2">
-              <li>Press Create GitHub App. GitHub opens and shows the app: read-only access to code{{ info.data.value.public_url_problem ? '' : ', and push events' }}.</li>
-              <li>Confirm on GitHub. You come back here.</li>
-              <li>Everyone can then connect their GitHub account in Settings > GitHub.</li>
-            </ol>
             <FormField v-slot="{ componentField }" name="name">
               <FormItem>
                 <FormLabel>App name on GitHub</FormLabel>
                 <FormControl><Input autocomplete="off" v-bind="componentField" /></FormControl>
-                <FormDescription>It has to be unique on GitHub.</FormDescription>
+                <FormDescription>Unique on GitHub.</FormDescription>
                 <FormMessage />
               </FormItem>
             </FormField>
@@ -163,7 +159,7 @@ const finishHint = computed(() => (finishError.value instanceof ApiError ? finis
               <FormItem>
                 <FormLabel>GitHub organization (optional)</FormLabel>
                 <FormControl><Input placeholder="my-company" autocapitalize="off" autocomplete="off" spellcheck="false" v-bind="componentField" /></FormControl>
-                <FormDescription>Leave empty to create the app under your own account.</FormDescription>
+                <FormDescription>Empty: under your own account.</FormDescription>
                 <FormMessage />
               </FormItem>
             </FormField>
@@ -183,8 +179,8 @@ const finishHint = computed(() => (finishError.value instanceof ApiError ? finis
           <CardDescription>
             {{
               info.data.value.push_events
-                ? 'GitHub is set up. Everyone can connect their account in Settings > GitHub, and pushes deploy their apps.'
-                : 'GitHub is set up. Everyone can connect their account in Settings > GitHub to deploy private repositories.'
+                ? 'Everyone can connect their account in Settings > GitHub. Pushes deploy their apps.'
+                : 'Everyone can connect their account in Settings > GitHub to deploy private repositories.'
             }}
           </CardDescription>
         </CardHeader>
@@ -220,7 +216,7 @@ const finishHint = computed(() => (finishError.value instanceof ApiError ? finis
       </Card>
 
       <DangerZone v-if="info.data.value.configured">
-        <DangerRow title="Disconnect GitHub" description="bitploy forgets the app's keys and every connected GitHub account. Private repositories stop building and pushes stop deploying.">
+        <DangerRow title="Disconnect GitHub" description="Private repositories stop building and pushes stop deploying.">
           <Button variant="destructive" @click="disconnectOpen = true">Disconnect</Button>
         </DangerRow>
       </DangerZone>
@@ -229,7 +225,7 @@ const finishHint = computed(() => (finishError.value instanceof ApiError ? finis
     <ConfirmDialog
       v-model:open="disconnectOpen"
       title="Disconnect GitHub?"
-      description="bitploy forgets the app's keys and every connected GitHub account. Private repositories cannot be built and pushes stop deploying until you create the app again. This does not delete the app on GitHub: do that yourself under Manage on GitHub, Advanced, Delete GitHub App."
+      description="bitploy forgets the app's keys and every connected GitHub account. Private repositories stop building and pushes stop deploying until you create the app again. Delete the app on GitHub yourself, under Manage on GitHub."
       confirm-label="Disconnect"
       :loading="disconnect.isPending.value"
       @confirm="disconnect.mutate()"

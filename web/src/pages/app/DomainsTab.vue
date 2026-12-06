@@ -13,7 +13,7 @@ import RelativeTime from '@/components/RelativeTime.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { FormControl, FormDescription, FormField, FormItem, FormMessage } from '@/components/ui/form'
+import { FormControl, FormField, FormItem, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { keys, livePoll, REFRESH_MS, useApp } from '@/composables/queries'
@@ -101,8 +101,8 @@ const remove = useMutation({
       <CardHeader>
         <CardTitle>Address</CardTitle>
         <CardDescription>
-          Keeps working when you add your own domain. Change it in
-          <RouterLink :to="{ name: 'app-settings', params: { slug }, hash: '#general' }" class="font-medium text-foreground underline-offset-4 hover:underline">Settings</RouterLink>.
+          Keeps working when you add your own domain. Change it under
+          <RouterLink :to="{ name: 'app-settings', params: { slug }, hash: '#general' }" class="font-medium text-foreground underline-offset-4 hover:underline">General</RouterLink>.
         </CardDescription>
       </CardHeader>
       <CardContent v-if="app.data.value">
@@ -121,14 +121,13 @@ const remove = useMutation({
     <Card>
       <CardHeader>
         <CardTitle>Your own domain</CardTitle>
-        <CardDescription>Use a domain you own, like www.example.com. You add a few DNS records where you bought it. A name on one of bitploy's own app domains needs no records and works at once.</CardDescription>
+        <CardDescription>Use a domain you own, like www.example.com. You add a few DNS records where you bought it.</CardDescription>
       </CardHeader>
       <CardContent>
         <form class="flex flex-col gap-2 sm:flex-row sm:items-start" novalidate @submit.prevent="submit">
           <FormField v-slot="{ componentField }" name="hostname">
             <FormItem class="flex-1">
               <FormControl><Input placeholder="www.example.com" autocapitalize="off" spellcheck="false" aria-label="Domain name" v-bind="componentField" /></FormControl>
-              <FormDescription class="text-xs">Only the address, without https://</FormDescription>
               <FormMessage />
             </FormItem>
           </FormField>

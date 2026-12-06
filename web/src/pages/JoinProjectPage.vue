@@ -66,7 +66,7 @@ const description = computed(() => {
   const i = info.data.value
   if (!i) return undefined
   const who = i.invited_by || 'Someone'
-  return `${who} invited you to the project ${i.project_name} on bitploy. You can deploy and change its apps once you join.`
+  return `${who} invited you to deploy and change its apps.`
 })
 
 const failure = ref<ApiError | null>(null)
@@ -170,10 +170,7 @@ const signup = handleSubmit(async (values) => {
           <AlertTitle>This invite is for {{ info.data.value?.email }}</AlertTitle>
           <AlertDescription>You are logged in as {{ user.email }}. Log in with the other account to join.</AlertDescription>
         </Alert>
-        <p v-else class="flex min-w-0 items-center gap-2.5 rounded-lg border bg-muted/40 px-3 py-2.5 text-[13px] text-muted-foreground">
-          <span class="flex size-6 shrink-0 items-center justify-center rounded-full border bg-card text-[11px] font-semibold text-foreground uppercase" aria-hidden="true">{{ user.email.charAt(0) }}</span>
-          <span class="min-w-0 truncate">You are logged in as <span class="font-medium text-foreground">{{ user.email }}</span>.</span>
-        </p>
+        <p v-else class="truncate text-center text-[13px] text-muted-foreground">Logged in as <span class="font-medium text-foreground">{{ user.email }}</span></p>
         <Button v-if="!lockedElsewhere" size="lg" class="w-full" :disabled="busy" @click="join">{{ busy ? 'Joining...' : 'Join project' }}</Button>
         <Button variant="outline" size="lg" class="w-full" @click="useOtherAccount">Use another account</Button>
       </template>
@@ -181,7 +178,7 @@ const signup = handleSubmit(async (values) => {
       <template v-else>
         <Alert v-if="!canSignUp">
           <AlertTitle>You need an account on this server first</AlertTitle>
-          <AlertDescription>This invite only works for people who already have an account here. To make one, ask an admin of this server for an invite link, then open this link again.</AlertDescription>
+          <AlertDescription>Ask an admin of this server for an invite link, then open this link again.</AlertDescription>
         </Alert>
         <Button as-child size="lg" class="w-full"><RouterLink :to="loginTo">I have an account: log in</RouterLink></Button>
         <div v-if="canSignUp" class="my-1 flex items-center gap-3 text-xs text-muted-foreground">

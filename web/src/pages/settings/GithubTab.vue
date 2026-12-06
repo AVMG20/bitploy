@@ -96,7 +96,7 @@ const linkErrorHint = computed(() => (linkError.value instanceof ApiError ? link
 </script>
 
 <template>
-  <SettingsSection title="GitHub" description="Connect GitHub to deploy private repositories and to deploy on every push.">
+  <SettingsSection title="GitHub" description="Deploy private repositories, and deploy on every push. bitploy only reads the repositories you pick.">
     <div class="grid gap-4">
       <QueryError v-if="github.isError.value" :error="github.error.value" @retry="github.refetch()" />
       <Skeleton v-else-if="github.isPending.value" class="h-40 w-full" />
@@ -124,21 +124,17 @@ const linkErrorHint = computed(() => (linkError.value instanceof ApiError ? link
           <CardHeader>
             <CardTitle>GitHub is not set up yet</CardTitle>
             <CardDescription v-if="isAdmin">Create the GitHub App once on the Admin page. After that everyone can connect their own account.</CardDescription>
-            <CardDescription v-else>Ask your bitploy admin to set it up. Until then private repositories cannot be deployed. Public ones work: use their address in the app's Settings and deploy by hand.</CardDescription>
+            <CardDescription v-else>Ask your bitploy admin to set it up. Until then only public repositories can be deployed.</CardDescription>
           </CardHeader>
           <CardContent v-if="isAdmin">
             <Button as-child><RouterLink :to="{ name: 'admin', query: { tab: 'github' } }">Set up GitHub</RouterLink></Button>
           </CardContent>
         </Card>
 
-        <Card v-else>
-          <CardHeader>
-            <CardTitle>Connected accounts</CardTitle>
-            <CardDescription>bitploy can only read the repositories you choose on GitHub.</CardDescription>
-          </CardHeader>
-          <CardContent class="grid gap-3">
-            <ul v-if="installations.length" class="divide-y overflow-hidden rounded-lg border">
-              <li v-for="i in installations" :key="i.id" class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+        <Card v-else class="gap-0 py-0">
+          <div class="grid">
+            <ul v-if="installations.length" class="divide-y">
+              <li v-for="i in installations" :key="i.id" class="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3.5">
                 <div class="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground">
                   <component :is="i.account_type === 'Organization' ? Building2 : Github" class="size-4" />
                 </div>
@@ -156,14 +152,14 @@ const linkErrorHint = computed(() => (linkError.value instanceof ApiError ? link
                 </div>
               </li>
             </ul>
-            <p v-else class="rounded-lg border border-dashed px-4 py-6 text-center text-[13px] text-muted-foreground">No account connected yet. Connect one and pick the repositories bitploy may read.</p>
-            <p v-if="installations.some((i) => i.status === 'deleted')" class="text-xs text-muted-foreground">
+            <p v-else class="px-5 py-4 text-sm text-muted-foreground">No account connected yet. Public repositories work without one.</p>
+            <p v-if="installations.some((i) => i.status === 'deleted')" class="border-t px-5 py-3 text-xs text-muted-foreground">
               bitploy was removed on GitHub for some accounts. Connect them again, or disconnect them here.
             </p>
-            <p v-if="installations.some((i) => i.limited && i.status === 'active')" class="text-xs text-muted-foreground">
-              For accounts that are not yours, bitploy only uses the repositories you can open on GitHub. Got access to more? Press Sync from GitHub.
+            <p v-if="installations.some((i) => i.limited && i.status === 'active')" class="border-t px-5 py-3 text-xs text-muted-foreground">
+              For accounts that are not yours, bitploy only uses the repositories you can open on GitHub.
             </p>
-          </CardContent>
+          </div>
           <CardFooter class="flex-wrap justify-between gap-x-4 gap-y-2">
             <p class="text-xs text-muted-foreground">
               Installed bitploy on GitHub before, or changed access?
@@ -176,10 +172,6 @@ const linkErrorHint = computed(() => (linkError.value instanceof ApiError ? link
             </Button>
           </CardFooter>
         </Card>
-
-        <p class="text-xs text-muted-foreground">
-          Public repositories work without connecting. Deploy on push can be turned off per app, in its Settings.
-        </p>
       </template>
     </div>
 

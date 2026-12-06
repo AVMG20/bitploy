@@ -94,9 +94,7 @@ useSaveBarEntry({
             </SelectContent>
           </Select>
           <p v-if="errors.type" class="text-xs text-destructive" role="alert">{{ errors.type }}</p>
-          <p v-else class="text-xs text-muted-foreground">
-            {{ form.type === 'web' ? 'Visitors open it at its address, and bitploy checks that it answers.' : 'It gets no address and runs in the background. It counts as working when it is still running after 30 seconds.' }}
-          </p>
+          <p v-else-if="form.type !== 'web'" class="text-xs text-muted-foreground">It runs in the background. It counts as working when it still runs after 30 seconds.</p>
         </div>
 
         <div v-if="shown.port" class="grid gap-1.5">
@@ -111,10 +109,7 @@ useSaveBarEntry({
             :aria-invalid="errors.port ? true : undefined"
           />
           <p v-if="errors.port" class="text-xs text-destructive" role="alert">{{ errors.port }}</p>
-          <p v-else class="text-xs text-muted-foreground">
-            The port your app listens on, like 3000.
-            {{ ownDockerfile ? 'Leave it empty to use the EXPOSE line of the Dockerfile.' : 'Leave it empty to let bitploy find it when it builds your app.' }}
-          </p>
+          <p v-else class="text-xs text-muted-foreground">The port your app listens on, like 3000.</p>
         </div>
 
         <div v-if="shown.health_path" class="grid gap-1.5">
@@ -130,7 +125,7 @@ useSaveBarEntry({
             :aria-invalid="errors.health_path ? true : undefined"
           />
           <p v-if="errors.health_path" class="text-xs text-destructive" role="alert">{{ errors.health_path }}</p>
-          <p v-else class="text-xs text-muted-foreground">The page bitploy opens after a deploy to see that the app works, like /healthz. Any answer except a server error counts.</p>
+          <p v-else class="text-xs text-muted-foreground">Opened after a deploy to check that the app works.</p>
         </div>
 
         <div v-if="shown.dockerfile_path" class="grid gap-1.5">
@@ -146,7 +141,7 @@ useSaveBarEntry({
             :aria-invalid="errors.dockerfile_path ? true : undefined"
           />
           <p v-if="errors.dockerfile_path" class="text-xs text-destructive" role="alert">{{ errors.dockerfile_path }}</p>
-          <p v-else class="text-xs text-muted-foreground">Where the Dockerfile is in your code, like docker/Dockerfile.prod.</p>
+          <p v-else class="text-xs text-muted-foreground">Its path in your code.</p>
         </div>
 
         <div v-if="shown.context_dir" class="grid gap-1.5">
@@ -162,7 +157,7 @@ useSaveBarEntry({
             :aria-invalid="errors.context_dir ? true : undefined"
           />
           <p v-if="errors.context_dir" class="text-xs text-destructive" role="alert">{{ errors.context_dir }}</p>
-          <p v-else class="text-xs text-muted-foreground">The folder the Dockerfile copies files from. A dot is the top folder of your code; use backend for a folder of that name.</p>
+          <p v-else class="text-xs text-muted-foreground">The folder the Dockerfile copies files from. A dot is the top folder.</p>
         </div>
       </div>
     </FormCard>

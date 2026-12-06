@@ -209,7 +209,7 @@ const quickPicks = computed(() => {
       <div class="grid max-w-md justify-items-center gap-3 text-center">
         <span class="flex size-11 items-center justify-center rounded-full border bg-card text-muted-foreground shadow-card"><Plus class="size-5" /></span>
         <h2 class="text-lg font-semibold tracking-tight">Add the first app</h2>
-        <p class="mb-1 text-sm text-muted-foreground">Bring your code from GitHub, an upload or a Dockerfile, or start with a database.</p>
+        <p class="mb-1 text-sm text-muted-foreground">Your code from GitHub or a folder, or a database.</p>
         <Button @click="openAdd(project.id)"><Plus /> Add to {{ project.name }}</Button>
       </div>
     </div>
@@ -223,9 +223,8 @@ const quickPicks = computed(() => {
       <div v-if="!fallback" class="grid content-start gap-4 rounded-xl border border-dashed bg-background/70 p-5">
         <div>
           <h2 class="text-[15px] font-semibold tracking-tight">Add to {{ project.name }}</h2>
-          <p class="mt-1 text-sm text-muted-foreground">
-            <template v-if="quickPicks.some((t) => templateRole(t) === 'database')">Add a database and {{ aliasOf(apps[0]!) }} gets its address as a variable, or add</template><template v-else>Add</template>
-            an API or a worker from another repository.
+          <p v-if="quickPicks.some((t) => templateRole(t) === 'database')" class="mt-1 text-sm text-muted-foreground">
+            A database you add here gives {{ aliasOf(apps[0]!) }} its address as a variable.
           </p>
         </div>
         <div v-if="quickPicks.length" class="grid gap-2 sm:grid-cols-3">
@@ -285,12 +284,11 @@ const quickPicks = computed(() => {
 
       <!-- What the lines mean: the apps' own private network, which the internet cannot reach. -->
       <p v-if="lanes.length > 1" class="relative mb-5 flex flex-wrap items-center gap-x-5 gap-y-1 px-1 text-xs text-muted-foreground">
-        <span class="inline-flex items-center gap-2"><span class="h-px w-4 bg-foreground/35" /> Private network: the app reads variables of the other</span>
-        <span class="inline-flex items-center gap-2"><span class="h-0.5 w-4 rounded-full bg-brand" /> Lit when you hover an app</span>
+        <span class="inline-flex items-center gap-2"><span class="h-px w-4 bg-foreground/35" /> Reads variables of the other app, over a private network</span>
       </p>
       <!-- Lanes too narrow to sit side by side: one under the other, and no lines. -->
       <p v-if="sidebarHint" class="relative mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border bg-card px-4 py-2.5 text-[13px] text-muted-foreground shadow-card">
-        The lines between the apps show when the lanes fit side by side.
+        Lines between apps show when the lanes fit side by side.
         <Button variant="outline" size="sm" @click="sidebar.setOpen(false)"><PanelLeftClose /> Hide the sidebar</Button>
       </p>
       <div

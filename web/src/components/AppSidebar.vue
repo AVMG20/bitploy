@@ -159,9 +159,7 @@ function subApps(p: (typeof list.value)[number]) {
         <SidebarMenuItem>
           <SidebarMenuButton size="lg" as-child tooltip="bitploy" class="hover:bg-transparent active:bg-transparent">
             <RouterLink to="/" @click="setOpenMobile(false)">
-              <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-foreground text-background shadow-card">
-                <BrandMark class="size-5! text-background" />
-              </span>
+              <BrandMark class="size-8!" />
               <span class="text-[15px] font-semibold tracking-tight text-sidebar-accent-foreground">bitploy</span>
             </RouterLink>
           </SidebarMenuButton>

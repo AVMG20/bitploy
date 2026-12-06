@@ -36,10 +36,10 @@ const panel = (a: App) => appRoute(a)
   <div v-else class="grid gap-6 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:items-start">
     <Card class="xl:sticky xl:top-16">
       <CardHeader>
-        <CardTitle class="flex items-center gap-2.5"><span class="flex size-7 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground"><Cable class="size-3.5" /></span> Connections</CardTitle>
+        <CardTitle>Connections</CardTitle>
         <CardDescription class="text-[13px]">
           An app reads another app's variable through a reference like
-          <span class="font-mono text-xs text-foreground/85">{{ referenceText('postgres', 'DATABASE_URL') }}</span>. It keeps working when the value changes.
+          <span class="font-mono text-xs text-foreground/85">{{ referenceText('postgres', 'DATABASE_URL') }}</span>.
         </CardDescription>
       </CardHeader>
       <CardContent>
@@ -53,7 +53,7 @@ const panel = (a: App) => appRoute(a)
             <span class="truncate font-mono text-xs text-muted-foreground">{{ c.vars.join(', ') }}</span>
           </li>
         </ul>
-        <p v-else class="text-sm text-muted-foreground">No app reads another app's variables yet. Add a database and pick the apps that should get its address.</p>
+        <p v-else class="text-sm text-muted-foreground">None yet. Add a database and pick the apps that use it.</p>
       </CardContent>
     </Card>
 
@@ -63,7 +63,6 @@ const panel = (a: App) => appRoute(a)
           <ServiceIcon :role="roleOf(a).key" size="sm" />
           <RouterLink :to="panel(a)" class="truncate text-[15px] font-semibold tracking-tight hover:underline">{{ a.name }}</RouterLink>
           <span v-if="aliasOf(a) !== a.name" class="truncate text-xs text-muted-foreground">{{ aliasOf(a) }}</span>
-          <span v-if="env[a.slug]" class="shrink-0 rounded-full border bg-muted/50 px-2 py-0.5 text-[11px] text-muted-foreground tabular-nums">{{ env[a.slug]!.length === 1 ? '1 variable' : `${env[a.slug]!.length} variables` }}</span>
           <Button variant="ghost" size="sm" class="ml-auto" as-child>
             <RouterLink :to="appRoute(a, 'app-variables')"><Pencil /> Edit</RouterLink>
           </Button>

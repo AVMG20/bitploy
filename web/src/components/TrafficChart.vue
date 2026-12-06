@@ -33,7 +33,7 @@ interface Datum {
 }
 
 const errorColor = 'var(--destructive)'
-// Bots: a quiet grey under the indigo of people, so people stand out.
+// Bots: a quiet grey next to the indigo of people, so people stand out.
 const botColor = 'var(--muted-foreground)'
 // The slow answers in amber, next to the indigo of the typical ones: never green, which reads as good.
 const slowColor = 'var(--chart-3)'
@@ -81,7 +81,7 @@ const data = computed<Datum[]>(() =>
         return { date, top: p.visitors, ys: [p.visitors], visitors: compactCount(p.visitors), views: compactCount(p.page_views) }
       case 'requests': {
         const people = Math.max(0, p.requests - p.bots)
-        return { date, top: p.requests, ys: [people, p.bots], people: compactCount(people), bots: compactCount(p.bots) }
+        return { date, top: Math.max(people, p.bots), ys: [people, p.bots], people: compactCount(people), bots: compactCount(p.bots) }
       }
       case 'speed':
         return {
@@ -101,16 +101,9 @@ const ys = computed(() => series.value.map((_, i) => (d: Datum) => d.ys[i]))
 const colors = computed(() => series.value.map((s) => s.color))
 const isLine = computed(() => props.field === 'speed')
 
-// Counts are drawn as soft areas with a line on top. Stacked series (people
-// and bots) get their line at the running total, so it traces the area's edge.
-const lineYs = computed(() =>
-  series.value.map((_, i) => (d: Datum) => {
-    if (isLine.value) return d.ys[i]
-    let sum = 0
-    for (let j = 0; j <= i; j++) sum += d.ys[j] ?? 0
-    return sum
-  }),
-)
+// Counts are drawn as soft areas with a line on top. People and bots are not
+// stacked: each starts at zero, so a few bots stay a low line under people.
+const lineYs = ys
 
 const top = (d: Datum) => d.top
 const maxY = computed(() => {
@@ -174,7 +167,7 @@ const template = computed(() =>
           <VisScatter v-for="(y, i) in ys" :key="`${series[i]!.key}-dot`" :x="x" :y="y" :color="colors[i]" :size="4" />
         </template>
         <template v-else>
-          <VisArea :x="x" :y="ys" :color="colors" :opacity="0.14" :curve-type="CurveType.MonotoneX" />
+          <VisArea v-for="(y, i) in ys" :key="`${series[i]!.key}-area`" :x="x" :y="y" :color="colors[i]" :opacity="i === 0 ? 0.14 : 0.1" :curve-type="CurveType.MonotoneX" />
           <VisLine v-for="(y, i) in doneYs" :key="series[i]!.key" :x="x" :y="y" :color="colors[i]" :line-width="i === 0 ? 2 : 1.5" :curve-type="CurveType.MonotoneX" />
           <template v-if="splitTail">
             <VisLine

@@ -6,9 +6,9 @@ import AdminTabBar from './AdminTabBar.vue'
 </script>
 
 <template>
-  <div class="grid min-w-0 gap-5">
-    <PageHeader title="Admin" description="People, invites, GitHub and the health of the server." />
+  <div class="grid min-w-0 gap-6">
+    <PageHeader title="Admin" />
     <AdminTabBar tab="database" />
-    <DatabasePage admin class="pt-1" />
+    <DatabasePage admin />
   </div>
 </template>

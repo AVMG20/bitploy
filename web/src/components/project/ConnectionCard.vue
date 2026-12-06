@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { Cable, ClipboardCopy, Plus } from 'lucide-vue-next'
+import { Plus } from 'lucide-vue-next'
 import CopyButton from '@/components/CopyButton.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -67,7 +67,7 @@ const connect = useMutation({
 <template>
   <Card>
     <CardHeader>
-      <CardTitle class="flex items-center gap-2.5"><span class="flex size-7 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground"><Cable class="size-3.5" /></span> Connect an app</CardTitle>
+      <CardTitle>Connect an app</CardTitle>
       <!-- Where it is reached (Private, at postgres:5432) is in the header above. -->
       <CardDescription class="text-[13px]">
         Other apps of {{ project?.name ?? 'this project' }} reach this {{ what }} through a variable like <span class="font-mono text-xs text-foreground/85">{{ mainVar || 'DATABASE_URL' }}</span>.
@@ -102,15 +102,12 @@ const connect = useMutation({
         </p>
       </div>
 
-      <!-- Shortcuts, not settings: a dashed box, and lines written as they go into the other app. -->
-      <div class="grid gap-3 rounded-xl border border-dashed p-4">
+      <!-- Shortcuts, not settings: lines written as they go into the other app. -->
+      <div class="grid gap-3 border-t pt-4">
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div class="grid gap-0.5">
-            <p class="flex items-center gap-1.5 text-sm font-medium"><ClipboardCopy class="size-4 text-muted-foreground" /> Shortcuts to copy</p>
-            <p class="text-xs text-muted-foreground">
-              Ready-made variables for your other apps.
-              Paste one as a variable in the other app, or copy them all into its Paste .env.
-            </p>
+            <p class="text-sm font-medium">Variables to copy</p>
+            <p class="text-xs text-muted-foreground">Paste one into another app's variables, or all of them with its Paste .env.</p>
           </div>
           <CopyButton :value="asDotenv" label="Copy all as .env" variant="outline" what="Copied. Use Paste .env in the other app's Variables." />
         </div>

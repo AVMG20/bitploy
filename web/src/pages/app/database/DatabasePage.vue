@@ -253,7 +253,7 @@ const hasRedacted = computed(() => tables.value.some((t) => t.columns.some((c) =
     <ConfirmDialog
       v-model:open="confirmAllowOpen"
       title="Allow changes?"
-      description="Edits in the grid and INSERT, UPDATE, DELETE and schema changes in SQL are saved to the database at once. They cannot be undone, and a running app may be using it. Make a backup first if you are unsure. It stays on until you turn it off or close this tab."
+      description="Changes in the grid and in SQL are saved at once and cannot be undone. A running app may be using this database, so make a backup first if you are unsure. It stays on until you turn it off or close this tab."
       confirm-label="Allow changes"
       @confirm="confirmAllow"
     />

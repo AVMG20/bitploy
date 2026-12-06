@@ -73,10 +73,7 @@ const dep = computed(() => props.app.current_deployment)
     </div>
 
     <section class="grid gap-3" aria-labelledby="services-title">
-      <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="services-title" class="text-[15px] font-semibold tracking-tight">What runs in this app</h2>
-        <p class="text-xs text-muted-foreground">Open a service to see its logs, usage and settings.</p>
-      </div>
+      <h2 id="services-title" class="text-[15px] font-semibold tracking-tight">Services</h2>
       <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <ServiceCard v-for="s in services" :key="s.name" :app="app" :service="s" />
       </div>

@@ -2,7 +2,6 @@
 import { computed, ref, watch } from 'vue'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import FormCard from '@/components/FormCard.vue'
-import SettingsSection from '@/components/SettingsSection.vue'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { keys } from '@/composables/queries'
@@ -75,55 +74,43 @@ useSaveBarEntry({
 </script>
 
 <template>
-  <SettingsSection id="deploy-commands" class="scroll-mt-16" title="Deploy commands" description="Commands bitploy runs each time you deploy new code, such as updating your database.">
-    <form novalidate @submit.prevent>
-      <FormCard
-        title="Before and after a deploy"
-        description="They run in your app's own image, with its variables, its database connection and its saved files (/data)."
-      >
-        <div class="grid gap-5">
-          <div class="grid gap-1.5">
-            <Label for="deploy-before">Before the new version goes live</Label>
-            <Textarea
-              id="deploy-before"
-              v-model="before"
-              class="font-mono text-[13px]"
-              rows="2"
-              spellcheck="false"
-              autocapitalize="off"
-              placeholder="php artisan migrate --force"
-              :aria-invalid="!!beforeError"
-              :disabled="save.isPending.value"
-            />
-            <p class="text-xs leading-relaxed text-muted-foreground">
-              For database migrations, like <code class="rounded bg-muted px-1 py-px font-mono text-[11.5px] text-foreground">php artisan migrate --force</code>, <code class="rounded bg-muted px-1 py-px font-mono text-[11.5px] text-foreground">python manage.py migrate</code> or
-              <code class="rounded bg-muted px-1 py-px font-mono text-[11.5px] text-foreground">npx prisma migrate deploy</code>. If the command fails or takes longer than 10 minutes, the
-              deploy stops and the current version stays online.
-            </p>
-            <p v-if="beforeError" class="text-xs font-medium text-destructive">{{ beforeError }}</p>
-          </div>
-          <div class="grid gap-1.5">
-            <Label for="deploy-after">After the new version is live</Label>
-            <Textarea
-              id="deploy-after"
-              v-model="after"
-              class="font-mono text-[13px]"
-              rows="2"
-              spellcheck="false"
-              autocapitalize="off"
-              placeholder="php artisan cache:clear"
-              :aria-invalid="!!afterError"
-              :disabled="save.isPending.value"
-            />
-            <p class="text-xs leading-relaxed text-muted-foreground">
-              Runs in the new version once visitors reach it, for example to clear a cache (up to 5 minutes). If it fails, the new version stays online and the deployment
-              shows a warning.
-            </p>
-            <p v-if="afterError" class="text-xs font-medium text-destructive">{{ afterError }}</p>
-          </div>
+  <form id="deploy-commands" class="scroll-mt-16" novalidate @submit.prevent>
+    <FormCard title="Deploy commands" description="They run on every deploy, in your app's image with its variables and saved files (/data).">
+      <div class="grid gap-5">
+        <div class="grid gap-1.5">
+          <Label for="deploy-before">Before the new version goes live</Label>
+          <Textarea
+            id="deploy-before"
+            v-model="before"
+            class="font-mono text-[13px]"
+            rows="2"
+            spellcheck="false"
+            autocapitalize="off"
+            placeholder="php artisan migrate --force"
+            :aria-invalid="!!beforeError"
+            :disabled="save.isPending.value"
+          />
+          <p v-if="beforeError" class="text-xs font-medium text-destructive">{{ beforeError }}</p>
+          <p v-else class="text-xs text-muted-foreground">For database migrations. If it fails or takes over 10 minutes, the deploy stops and the current version stays online.</p>
         </div>
-        <p class="mt-5 text-xs text-muted-foreground">Their output is in the deployment's log. Going back to an earlier version runs neither.</p>
-      </FormCard>
-    </form>
-  </SettingsSection>
+        <div class="grid gap-1.5">
+          <Label for="deploy-after">After the new version is live</Label>
+          <Textarea
+            id="deploy-after"
+            v-model="after"
+            class="font-mono text-[13px]"
+            rows="2"
+            spellcheck="false"
+            autocapitalize="off"
+            placeholder="php artisan cache:clear"
+            :aria-invalid="!!afterError"
+            :disabled="save.isPending.value"
+          />
+          <p v-if="afterError" class="text-xs font-medium text-destructive">{{ afterError }}</p>
+          <p v-else class="text-xs text-muted-foreground">For example to clear a cache. If it fails or takes over 5 minutes, the new version stays online with a warning.</p>
+        </div>
+      </div>
+      <p class="mt-5 text-xs text-muted-foreground">Their output is in the deployment's log. Going back to an earlier version runs neither.</p>
+    </FormCard>
+  </form>
 </template>

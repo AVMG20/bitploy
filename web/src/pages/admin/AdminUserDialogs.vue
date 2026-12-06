@@ -57,11 +57,11 @@ const form = useForm({
 
 // Memory and CPU come last, next to the switch that turns their check off.
 const fields = [
-  { name: 'apps', label: 'Apps', hint: '0: no apps of their own; they can still work in projects shared with them.' },
-  { name: 'domains_per_app', label: 'Custom domains per app', hint: '0: none, only the bitploy address.' },
+  { name: 'apps', label: 'Apps', hint: '0: only projects shared with them.' },
+  { name: 'domains_per_app', label: 'Custom domains per app', hint: '0: only the bitploy address.' },
   { name: 'volume_gb', label: 'Storage in total (GB)', hint: '0: no limit.' },
-  { name: 'memory_gb', label: 'Memory in total (GB)', hint: '0: no apps of their own.' },
-  { name: 'cpus', label: 'CPU cores in total', hint: '0.5 is half of one core; 0: no apps of their own.' },
+  { name: 'memory_gb', label: 'Memory in total (GB)', hint: '' },
+  { name: 'cpus', label: 'CPU cores in total', hint: '0.5 is half a core.' },
 ] as const
 const unchecked = (name: string) => !!form.values.overallocate && (name === 'memory_gb' || name === 'cpus')
 
@@ -157,7 +157,7 @@ defineExpose({ edit, resetPassword, toggleStatus })
     <DialogContent>
       <DialogHeader>
         <DialogTitle>Limits for {{ editing?.name }}</DialogTitle>
-        <DialogDescription>These are the most this person can use.</DialogDescription>
+        <DialogDescription class="sr-only">The most this person can use.</DialogDescription>
       </DialogHeader>
       <form id="quota-form" class="grid items-start gap-x-4 gap-y-4 sm:grid-cols-2" novalidate @submit.prevent="submit">
         <FormField v-for="f in fields" :key="f.name" v-slot="{ componentField }" :name="f.name">
@@ -171,10 +171,10 @@ defineExpose({ edit, resetPassword, toggleStatus })
         </FormField>
         <!-- For the people who run the server: their apps may ask for more than the quota and the server have. -->
         <FormField v-slot="{ value, handleChange }" name="overallocate" type="checkbox">
-          <FormItem class="flex items-start justify-between gap-3 rounded-lg border bg-muted/30 p-3.5 sm:col-span-2">
+          <FormItem class="flex items-start justify-between gap-3 border-t pt-4 sm:col-span-2">
             <div class="grid gap-1">
               <FormLabel>Allow overallocating memory and CPU</FormLabel>
-              <FormDescription>Memory and CPU are not checked: not against these limits and not against what the server has free. Meant for admins who know what the server can take.</FormDescription>
+              <FormDescription>Skips the memory and CPU checks, against these limits and against what the server has free.</FormDescription>
             </div>
             <FormControl><Switch :model-value="value" aria-label="Allow overallocating memory and CPU" @update:model-value="handleChange" /></FormControl>
           </FormItem>
@@ -192,13 +192,12 @@ defineExpose({ edit, resetPassword, toggleStatus })
       <template v-if="resetLink">
         <DialogHeader>
           <DialogTitle>Reset link for {{ resetLink.user.name }}</DialogTitle>
-          <DialogDescription>Send this link to {{ resetLink.user.name }} yourself; it works once and expires in 24 hours.</DialogDescription>
+          <DialogDescription>Send it to {{ resetLink.user.name }} yourself. It works once, for 24 hours, and is shown only now.</DialogDescription>
         </DialogHeader>
-        <div class="flex items-center gap-2 rounded-xl border border-brand/30 bg-brand/6 p-3">
-          <code class="min-w-0 flex-1 rounded-md border bg-card px-2 py-1.5 font-mono text-xs break-all">{{ resetLink.url }}</code>
+        <div class="flex items-center gap-2 rounded-lg border border-brand/30 bg-brand/6 py-1.5 pr-1.5 pl-3">
+          <code class="min-w-0 flex-1 font-mono text-xs break-all">{{ resetLink.url }}</code>
           <CopyButton :value="resetLink.url" what="Reset link copied" label="Copy" variant="secondary" />
         </div>
-        <p class="text-xs text-muted-foreground">It is shown only now. Using it signs {{ resetLink.user.name }} out everywhere; their API tokens keep working.</p>
         <DialogFooter>
           <Button @click="resetOpen = false">Done</Button>
         </DialogFooter>
@@ -206,11 +205,9 @@ defineExpose({ edit, resetPassword, toggleStatus })
       <template v-else>
         <DialogHeader>
           <DialogTitle>Reset the password of {{ resetting?.name }}?</DialogTitle>
-          <DialogDescription>
-            This makes a link where {{ resetting?.name }} ({{ resetting?.email }}) picks a new password. Their current password keeps working until the link is used. A link you made for them before stops working.
-          </DialogDescription>
+          <DialogDescription>You get a link where {{ resetting?.email }} picks a new password. Their current password works until then; older links stop working.</DialogDescription>
         </DialogHeader>
-        <p v-if="resetting?.status === 'suspended'" class="rounded-lg border border-warning/30 bg-warning/6 px-3 py-2 text-[13px] text-warning-text">This person is suspended: the link only works once you reactivate them.</p>
+        <p v-if="resetting?.status === 'suspended'" class="rounded-lg border border-warning/30 bg-warning/6 px-3 py-2 text-[13px] text-warning-text">The link works only once you reactivate them.</p>
         <DialogFooter>
           <Button variant="outline" @click="resetOpen = false">Cancel</Button>
           <Button :disabled="createReset.isPending.value" @click="resetting && createReset.mutate(resetting)">{{ createReset.isPending.value ? 'Making link...' : 'Make reset link' }}</Button>

@@ -38,10 +38,10 @@ const candidates = computed(() =>
 )
 const description = computed(() =>
   props.app.template
-    ? 'Connect to it from your computer with psql, TablePlus or a similar tool. Close the port when you are done.'
+    ? 'Connect from your computer with psql, TablePlus or a similar tool.'
     : isMulti(props.app)
-      ? 'Reach one of its services from your computer, like the database with psql or TablePlus. Close the port when you are done.'
-      : `Connect to its port${props.app.port ? ` ${props.app.port}` : ''} from your computer, for example to test it. Close the port when you are done.`,
+      ? 'Reach one of its services from your computer, like the database with psql or TablePlus.'
+      : `Connect to its port${props.app.port ? ` ${props.app.port}` : ''} from your computer, for example to test it.`,
 )
 
 // ---------------------------------------------------------------- the form (opening, or changing while open)
@@ -166,7 +166,7 @@ const visible = computed(() => !!pp.value && (pp.value.enabled || pp.value.avail
 <template>
   <Card v-if="visible && pp" data-testid="public-port">
     <CardHeader>
-      <CardTitle class="flex items-center gap-2"><Globe class="size-4 text-muted-foreground" aria-hidden="true" /> Public port</CardTitle>
+      <CardTitle>Public port</CardTitle>
       <CardDescription>{{ description }}</CardDescription>
     </CardHeader>
     <CardContent class="grid gap-4">
@@ -177,24 +177,17 @@ const visible = computed(() => !!pp.value && (pp.value.enabled || pp.value.avail
         None of its services has a known port. Add one with expose in the compose file and deploy.
       </p>
       <template v-else>
-        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-lg border bg-muted/30 px-4 py-3 dark:bg-white/[0.02]" data-testid="public-port-state">
-          <div class="flex min-w-0 flex-1 items-center gap-3">
-            <span
-              :class="cn('relative flex size-8 shrink-0 items-center justify-center rounded-full border', isOpen ? 'border-success/30 bg-success/8 text-success' : 'bg-card text-muted-foreground')"
-              aria-hidden="true"
-            >
-              <Globe class="size-4" />
-            </span>
-            <div class="min-w-0 text-sm">
-              <p class="font-medium">{{ isOpen ? 'Open' : formOpen ? 'Not open yet' : 'Closed' }}</p>
-              <p class="text-xs text-muted-foreground">
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3" data-testid="public-port-state">
+          <p class="flex min-w-0 flex-1 items-center gap-2 text-sm">
+            <Globe :class="cn('size-4 shrink-0', isOpen ? 'text-success' : 'text-muted-foreground')" aria-hidden="true" />
+            <span class="min-w-0">
+              <span class="font-medium">{{ isOpen ? 'Open.' : formOpen ? 'Not open yet.' : 'Closed.' }}</span>{{ ' ' }}<span class="text-muted-foreground">
                 <template v-if="isOpen && pp.expires_at">Closes by itself <RelativeTime :date="pp.expires_at" />.</template>
                 <template v-else-if="isOpen">Stays open until you close it.</template>
-                <template v-else-if="formOpen">Pick who can connect, then press Open port. Until then only the apps of its project can reach it.</template>
                 <template v-else>Only the apps of its project can reach it.</template>
-              </p>
-            </div>
-          </div>
+              </span>
+            </span>
+          </p>
           <Button v-if="!isOpen && formOpen" variant="ghost" size="sm" :disabled="busy" @click="toggle(false)">Cancel</Button>
           <Button v-else-if="!isOpen" variant="outline" size="sm" :disabled="busy" @click="toggle(true)">Open a port</Button>
         </div>
@@ -311,10 +304,10 @@ const visible = computed(() => !!pp.value && (pp.value.enabled || pp.value.avail
             </template>
           </fieldset>
 
-          <div v-if="!isOpen" role="note" class="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning/6 px-4 py-3 text-xs text-muted-foreground">
-            <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-warning/15 text-warning-text" aria-hidden="true"><TriangleAlert class="size-4" /></span>
-            <span class="self-center">The port is on the internet. Anyone who finds it can try passwords, so pick who can connect and close it when you are done.</span>
-          </div>
+          <p v-if="!isOpen" role="note" class="flex items-start gap-2 text-xs text-warning-text">
+            <TriangleAlert class="mt-px size-3.5 shrink-0" aria-hidden="true" />
+            Anyone who finds the port can try passwords. Limit who can connect, and close it when you are done.
+          </p>
 
           <div class="flex flex-wrap gap-2">
             <Button type="submit" size="sm" :disabled="busy || !!allowError">

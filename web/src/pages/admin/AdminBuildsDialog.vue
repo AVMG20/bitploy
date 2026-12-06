@@ -62,9 +62,7 @@ function onRow(e: MouseEvent, p: BuildPersonStats) {
     <DialogContent class="flex max-h-[85vh] flex-col sm:max-w-3xl" data-testid="admin-builds-dialog">
       <DialogHeader>
         <DialogTitle>Builds</DialogTitle>
-        <DialogDescription>
-          The builds shaded in the charts: who built what, how long it took and how busy the server was meanwhile. Kept 90 days.
-        </DialogDescription>
+        <DialogDescription>Who built what, how long it took and how busy the server was. Kept 90 days.</DialogDescription>
       </DialogHeader>
 
       <div class="flex flex-wrap items-center justify-between gap-2">

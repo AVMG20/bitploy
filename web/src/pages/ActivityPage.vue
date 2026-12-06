@@ -21,7 +21,7 @@ const rows = computed(() => (activity.data.value?.pages.flatMap((p) => p.items ?
 
 <template>
   <div class="grid gap-6">
-    <PageHeader title="Activity" description="What happened to your apps, your projects and your account in the last 90 days, and who did it." />
+    <PageHeader title="Activity" description="The last 90 days of your apps, projects and account." />
     <ActivityLog
       :rows="rows"
       :pending="activity.isPending.value"
@@ -32,7 +32,7 @@ const rows = computed(() => (activity.data.value?.pages.flatMap((p) => p.items ?
       target-column
       :group-labels="{ admin: 'Your account' }"
       empty-title="Nothing happened yet."
-      empty-description="Changes to your apps, your projects and your account show up here: who made them, and when."
+      empty-description="Changes to your apps, projects and account show up here."
       @refresh="activity.refetch()"
       @more="activity.fetchNextPage()"
     />

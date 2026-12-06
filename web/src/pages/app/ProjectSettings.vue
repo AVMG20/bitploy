@@ -60,23 +60,21 @@ useSaveBarEntry({
 </script>
 
 <template>
-  <div class="grid gap-4">
-    <form novalidate @submit.prevent>
-      <FormCard title="Short name">
-        <template #description>
-          The other apps of {{ project?.name ?? 'the project' }} reach this one at this name, and use its variables as
-          <span class="font-mono">{{ referenceText(aliasOf(app), 'NAME') }}</span>.
-        </template>
-        <div class="grid gap-2">
-          <Label for="app-alias" class="sr-only">Short name</Label>
-          <Input id="app-alias" v-model="alias" class="max-w-xs" autocapitalize="off" autocomplete="off" spellcheck="false" :aria-invalid="!!aliasError || undefined" />
-          <p v-if="aliasError" class="text-xs text-destructive">{{ aliasError }}</p>
-          <p v-else-if="aliasFail" class="text-xs text-destructive">{{ aliasFail }}</p>
-          <p v-else-if="users.length && alias.trim() !== aliasOf(app)" class="text-xs text-warning-text">
-            {{ listWords(users.map((u) => u.name)) }} {{ users.length === 1 ? 'uses' : 'use' }} <span class="font-medium">{{ aliasOf(app) }}</span> in {{ users.length === 1 ? 'its' : 'their' }} variables. Change those too, or they lose the connection.
-          </p>
-        </div>
-      </FormCard>
-    </form>
-  </div>
+  <form novalidate @submit.prevent>
+    <FormCard title="Short name">
+      <template #description>
+        The other apps of {{ project?.name ?? 'the project' }} reach this one at this name, and use its variables as
+        <span class="font-mono">{{ referenceText(aliasOf(app), 'NAME') }}</span>.
+      </template>
+      <div class="grid gap-2">
+        <Label for="app-alias" class="sr-only">Short name</Label>
+        <Input id="app-alias" v-model="alias" class="max-w-xs" autocapitalize="off" autocomplete="off" spellcheck="false" :aria-invalid="!!aliasError || undefined" />
+        <p v-if="aliasError" class="text-xs text-destructive">{{ aliasError }}</p>
+        <p v-else-if="aliasFail" class="text-xs text-destructive">{{ aliasFail }}</p>
+        <p v-else-if="users.length && alias.trim() !== aliasOf(app)" class="text-xs text-warning-text">
+          {{ listWords(users.map((u) => u.name)) }} {{ users.length === 1 ? 'uses' : 'use' }} <span class="font-medium">{{ aliasOf(app) }}</span> in {{ users.length === 1 ? 'its' : 'their' }} variables. Change those too, or they lose the connection.
+        </p>
+      </div>
+    </FormCard>
+  </form>
 </template>

@@ -120,7 +120,7 @@ watch(
           <Search class="size-4" />
         </button>
       </header>
-      <main :class="['mx-auto w-full flex-1 px-4 py-6 md:px-10 md:py-10', route.meta.wide ? 'max-w-[110rem]' : route.name === 'overview' ? 'max-w-[84rem]' : 'max-w-6xl']">
+      <main :class="['mx-auto w-full flex-1 px-4 py-6 md:px-10 md:py-10', route.meta.wide ? 'max-w-[110rem]' : route.meta.broad ? 'max-w-[84rem]' : 'max-w-6xl']">
         <RouterView />
       </main>
     </SidebarInset>

@@ -19,7 +19,7 @@ import ComposePreview from '@/components/ComposePreview.vue'
 import type { UploadChoice } from '@/components/SourceDropZone.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -376,8 +376,8 @@ interface Tile {
   icon: typeof Github
 }
 const TILES: Tile[] = [
-  { id: 'dockerfile', title: 'Dockerfile or compose', text: 'Paste a Dockerfile, or a compose file for several services.', icon: FileCode },
-  { id: 'image', title: 'Docker image', text: 'A published image, like nginx:1.27 or ghcr.io/owner/app.', icon: Container },
+  { id: 'dockerfile', title: 'Dockerfile or compose', text: 'Paste one, for one or more services.', icon: FileCode },
+  { id: 'image', title: 'Docker image', text: 'Like nginx:1.27 or ghcr.io/owner/app.', icon: Container },
 ]
 const SOURCE_LABEL: Record<Source, string> = {
   github: 'From GitHub',
@@ -526,7 +526,7 @@ const submit = form.handleSubmit(run)
   <div class="grid gap-6" :class="!chosenSource && 'mx-auto w-full max-w-[860px]'">
     <PageHeader
       :title="project ? `Add an app to ${project.name}` : 'New project'"
-      :description="noOwn ? undefined : chosenSource ? `Name the ${thing} and press Deploy.` : 'Pick how. You can add a database or more apps to the project afterwards.'"
+      :description="!noOwn && chosenSource ? `Name the ${thing} and press Deploy.` : undefined"
     />
 
     <Alert v-if="noOwn" data-testid="no-own-apps">
@@ -610,7 +610,7 @@ const submit = form.handleSubmit(run)
               <span class="relative z-[1] grid size-7 shrink-0 place-items-center rounded-full border bg-card text-xs font-medium text-muted-foreground tabular-nums">2</span>
               <div class="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-2">
                 <div class="pt-1 text-sm font-semibold tracking-tight">Ask it to deploy</div>
-                <p class="text-[13px] text-muted-foreground">In your project folder, say this. It picks a name, writes a Dockerfile if needed and gives you the link.</p>
+                <p class="text-[13px] text-muted-foreground">In your project folder, say:</p>
                 <CodeBlock code="Deploy this to bitploy." what="Prompt copied" wrap />
               </div>
             </li>
@@ -666,9 +666,8 @@ const submit = form.handleSubmit(run)
               <span class="grid gap-0.5">
                 <span class="flex flex-wrap items-center gap-2 text-sm font-semibold tracking-tight">
                   A GitHub repository
-                  <span class="inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success/8 px-2 py-px text-[11px] font-medium text-success"><span class="size-1.5 rounded-full bg-success" aria-hidden="true" />Connected</span>
                 </span>
-                <span class="text-[13px] text-muted-foreground">Pick a repository. It goes live again on every push. bitploy finds out how to build it.</span>
+                <span class="text-[13px] text-muted-foreground">It goes live again on every push.</span>
               </span>
             </div>
             <RepoPicker compact :show-folder="false" id-prefix="start" @picked="startFromRepo" />
@@ -683,7 +682,7 @@ const submit = form.handleSubmit(run)
           <span class="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground group-hover:text-foreground"><Github class="size-4" /></span>
           <span class="grid min-w-0 flex-1 gap-0.5">
             <span class="text-sm font-medium">A GitHub repository</span>
-            <span class="text-[13px] text-muted-foreground">Goes live again on every push. bitploy finds out how to build it. You connect GitHub on the next step.</span>
+            <span class="text-[13px] text-muted-foreground">It goes live again on every push.</span>
           </span>
           <ChevronRight class="size-4 shrink-0 text-muted-foreground/60 transition-[translate,color] group-hover:translate-x-0.5 group-hover:text-foreground" />
         </button>
@@ -717,7 +716,7 @@ const submit = form.handleSubmit(run)
                   <span class="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground"><FolderPlus class="size-4" /></span>
                   <span class="grid gap-0.5">
                     <span class="text-sm font-medium">Empty project</span>
-                    <span class="text-[13px] text-muted-foreground">Add a database, a cache or an app to it after creating it.</span>
+                    <span class="text-[13px] text-muted-foreground">Add apps and databases to it later.</span>
                   </span>
                 </span>
                 <Button variant="outline" size="sm" @click="emptyOpen = true">Create empty project</Button>
@@ -750,7 +749,7 @@ const submit = form.handleSubmit(run)
 
           <RepoPicker v-show="source === 'github'" v-model="repo" compact :show-folder="false" id-prefix="new" :start="startRepo" />
           <template v-if="source === 'github'">
-            <p v-if="repo && mode === 'auto'" class="text-xs text-muted-foreground">bitploy looks for a Dockerfile in the repository. Without one, it serves an index.html as a website or builds a Node.js app.</p>
+            <p v-if="repo && mode === 'auto'" class="text-xs text-muted-foreground">bitploy uses its Dockerfile, or else runs it as a website or a Node.js app.</p>
           </template>
 
           <CatalogPicker v-if="source === 'ready-made'" :name="form.values.name" :slug="addressEdited ? form.values.slug : undefined" :domain="domain" :project="intoProject || undefined" />
@@ -807,10 +806,10 @@ const submit = form.handleSubmit(run)
                 A Dockerfile runs one container. A compose file runs several services, like an app with its database.
               </p>
               <p v-else-if="source === 'compose'" class="text-xs text-muted-foreground">
-                Every service needs a published image, like <span class="font-mono">postgres</span> or <span class="font-mono">redis</span>. If a service builds your own code, upload the folder or pick the GitHub repository instead.
+                Every service needs a published image, like <span class="font-mono">postgres</span>. To build your own code, upload the folder or use GitHub.
               </p>
               <p v-else class="text-xs text-muted-foreground">
-                Only for a Dockerfile that needs no other files. Without an <span class="font-mono">EXPOSE</span> line, bitploy uses the port the image declares. Files are kept between deploys only in <span class="font-mono">/data</span>, with Keep saved files turned on below.
+                Only for a Dockerfile that needs no other files.
               </p>
               <ul v-if="findings.length" class="grid gap-1.5" data-testid="dockerfile-findings">
                 <li
@@ -834,7 +833,7 @@ const submit = form.handleSubmit(run)
               <Label for="new-image">Image</Label>
               <Input id="new-image" v-model="image" class="font-mono" placeholder="ghcr.io/owner/app:1.0" autocapitalize="off" autocomplete="off" spellcheck="false" :disabled="busy" :aria-invalid="!!imageError || undefined" />
               <p v-if="imageError" class="text-xs text-destructive">{{ imageError }}</p>
-              <p v-else class="text-xs text-muted-foreground">From Docker Hub, GitHub (ghcr.io) or another public registry. Add a version after the colon, like :1.27, to keep that version.</p>
+              <p v-else class="text-xs text-muted-foreground">Any public image. Add a version, like :1.27, to stay on it.</p>
             </div>
             <div v-if="intoProject" class="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Who reaches it">
               <button
@@ -876,17 +875,16 @@ const submit = form.handleSubmit(run)
 
       <Card v-if="source !== 'ready-made'">
         <CardHeader>
-          <CardTitle>Name and address</CardTitle>
-          <CardDescription>{{ privateApp ? 'What it is called in the dashboard.' : 'What it is called, and where people open it.' }}</CardDescription>
+          <CardTitle>{{ privateApp ? 'Name' : 'Name and address' }}</CardTitle>
         </CardHeader>
         <CardContent class="grid items-start gap-5 lg:grid-cols-2">
           <FormField v-slot="{ componentField }" name="name">
             <FormItem>
               <FormLabel>Name</FormLabel>
               <FormControl><Input :placeholder="intoProject ? 'api' : 'My website'" autocomplete="off" :disabled="busy" v-bind="componentField" /></FormControl>
-              <FormDescription v-if="intoProject">Also its short name in {{ project?.name ?? 'the project' }}: the other apps reach it at this name.</FormDescription>
+              <FormDescription v-if="intoProject">The other apps of {{ project?.name ?? 'the project' }} reach it by this name.</FormDescription>
               <p v-else-if="sameNameProject" class="text-xs text-warning-text" data-testid="same-name-project">
-                You already have a project called {{ sameNameProject.name }}. Deploying makes a second one; give this one another name to tell them apart.
+                You already have a project called {{ sameNameProject.name }}. Give this one another name to tell them apart.
               </p>
               <FormMessage />
             </FormItem>
@@ -917,8 +915,8 @@ const submit = form.handleSubmit(run)
               <FormDescription v-else-if="slugBumpedFrom" data-testid="slug-bumped">
                 Your app {{ slugBumpedFrom.name }} has {{ slugBumpedFrom.slug }}, so this one gets {{ form.values.slug }}.
               </FormDescription>
-              <FormDescription v-else-if="privateApp">No web address. The ID is used in the dashboard's links to it.</FormDescription>
-              <FormDescription v-else-if="!editingAddress">Where people open your app. It follows the name until you change it.</FormDescription>
+              <FormDescription v-else-if="privateApp">Used in the dashboard's links to it.</FormDescription>
+              <FormDescription v-else-if="!editingAddress">It follows the name until you change it.</FormDescription>
               <FormMessage />
             </FormItem>
           </FormField>
@@ -931,7 +929,7 @@ const submit = form.handleSubmit(run)
             <div class="grid gap-1">
               <Label for="new-volume" class="text-sm font-semibold tracking-tight">Keep saved files <code class="rounded bg-muted px-1 py-0.5 text-[11px] font-normal text-muted-foreground">/data</code></Label>
               <p class="text-xs text-muted-foreground">
-                For an app with a database or uploads. Files in <span class="font-mono">/data</span>, like a SQLite database, are kept between deploys. Each deploy then takes the app offline for a few seconds.
+                Files there, like a SQLite database or uploads, survive deploys. Each deploy then takes the app offline for a few seconds.
               </p>
             </div>
             <Switch id="new-volume" v-model="volume" :disabled="busy" @update:model-value="volumeSet = true" />

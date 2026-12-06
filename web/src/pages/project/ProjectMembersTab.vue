@@ -13,7 +13,7 @@ import RelativeTime from '@/components/RelativeTime.vue'
 import SettingsSection from '@/components/SettingsSection.vue'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -125,24 +125,20 @@ const initialOf = (name: string) => name.match(/[\p{L}\p{N}]/u)?.[0] ?? '·'
 </script>
 
 <template>
-  <div v-if="project" class="grid max-w-6xl gap-10">
+  <div v-if="project" class="grid gap-10">
     <SettingsSection
       v-if="isOwner"
       title="Invite someone"
-      description="Members can deploy the project's apps and change their settings, variables and data. Only you can invite and remove people, delete apps, files and backups, restore backups, and delete the project."
+      description="Members can deploy and change the project's apps. Only you can invite or remove people, restore backups and delete things."
     >
       <Card>
-        <CardHeader>
-          <CardTitle>Invite link</CardTitle>
-          <CardDescription>{{ inviteText }}</CardDescription>
-        </CardHeader>
         <CardContent>
           <form class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start" novalidate @submit.prevent="submit">
             <FormField v-slot="{ componentField }" name="email">
               <FormItem>
                 <FormLabel>Email (optional)</FormLabel>
                 <FormControl><Input type="email" placeholder="colleague@example.com" autocomplete="off" v-bind="componentField" /></FormControl>
-                <FormDescription>Only the account with this address can use the link. Leave empty for anyone who has it.</FormDescription>
+                <FormDescription>Leave empty for a link anyone can use. {{ inviteText }}</FormDescription>
                 <FormMessage />
               </FormItem>
             </FormField>
@@ -198,13 +194,11 @@ const initialOf = (name: string) => name.match(/[\p{L}\p{N}]/u)?.[0] ?? '·'
           </TableBody>
         </Table>
       </div>
-      <p v-if="isOwner && members.data.value?.length === 1" class="mt-3 text-sm text-muted-foreground">Only you so far. Make an invite link above to share this project.</p>
     </SettingsSection>
 
-    <SettingsSection v-if="isOwner" title="Open invites">
+    <!-- Only when there are some: an empty list is one more block to read. -->
+    <SettingsSection v-if="isOwner && (invites.isError.value || invites.data.value?.length)" title="Open invites">
       <QueryError v-if="invites.isError.value" :error="invites.error.value" @retry="invites.refetch()" />
-      <Skeleton v-else-if="invites.isPending.value" class="h-16 w-full rounded-xl" />
-      <p v-else-if="!invites.data.value?.length" class="rounded-xl border border-dashed px-5 py-6 text-center text-sm text-muted-foreground">No open invites.</p>
       <div v-else class="overflow-x-auto rounded-xl border bg-card shadow-card">
         <Table>
           <TableHeader>

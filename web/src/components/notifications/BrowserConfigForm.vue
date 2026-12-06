@@ -18,7 +18,7 @@ const blocked = computed(() => pushBlockedText(props.pushState, browserName(navi
     <template v-else>
       <p v-if="error" class="text-destructive">{{ error }}</p>
       <p v-else-if="blocked" class="text-destructive">{{ blocked }}</p>
-      <p v-else class="text-muted-foreground">Notifications appear on this device, also when no bitploy tab is open. Your browser asks for permission first.</p>
+      <p v-else class="text-muted-foreground">Your browser asks for permission first.</p>
     </template>
   </div>
 </template>

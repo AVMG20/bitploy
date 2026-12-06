@@ -21,17 +21,11 @@ function set(type: string, on: boolean) {
     <!-- Admins get two labelled sections, so it is clear what is about their own apps and what about the server. -->
     <template v-if="sections.admin.length">
       <section class="grid gap-4 rounded-xl border p-3.5">
-        <div class="grid gap-0.5">
-          <p class="text-sm font-medium">Your apps</p>
-          <p class="text-xs text-muted-foreground">Deployments, backups and crashes of your apps and the projects shared with you.</p>
-        </div>
+        <p class="text-sm font-medium">Your apps</p>
         <EventGroupRows v-for="g in sections.own" :key="g.group" :group="g" :selected="selected" :mark="mark" :id-prefix="idPrefix" @toggle="set" />
       </section>
       <section class="grid gap-4 rounded-xl border bg-muted/40 p-3.5 dark:bg-white/[0.02]">
-        <div class="grid gap-0.5">
-          <p class="text-sm font-medium">Server (admin)</p>
-          <p class="text-xs text-muted-foreground">Only admins see these. They are about the whole server, not your own apps.</p>
-        </div>
+        <p class="text-sm font-medium">Server (admin)</p>
         <EventGroupRows v-for="g in sections.admin" :key="g.group" :group="g" :selected="selected" :mark="mark" :id-prefix="idPrefix" @toggle="set" />
       </section>
     </template>

@@ -22,7 +22,7 @@ const FIELDS: { key: Key; label: string; unit: string; min: number; max: number;
     unit: '% free',
     min: 0,
     max: 80,
-    hint: (v) => (v === 0 ? 'Off.' : 'One notification, before anything is deleted.'),
+    hint: (v) => (v === 0 ? 'Off.' : ''),
   },
   { key: 'builds_min_free_percent', label: 'Pause builds below', unit: '% free', min: 1, max: 50, hint: () => 'Uploads and backups pause too. Apps keep running.' },
   {
@@ -31,7 +31,7 @@ const FIELDS: { key: Key; label: string; unit: string; min: number; max: number;
     unit: '% free',
     min: 2,
     max: 50,
-    hint: () => (props.auto.enabled ? 'The automatic cleanup starts.' : 'The automatic cleanup is off.'),
+    hint: () => (props.auto.enabled ? '' : 'The automatic cleanup is off.'),
   },
   {
     key: 'build_cache_days',
@@ -39,7 +39,7 @@ const FIELDS: { key: Key; label: string; unit: string; min: number; max: number;
     unit: 'days',
     min: 0,
     max: 90,
-    hint: (v) => (v === 0 ? 'Never; only when the disk runs low.' : 'Checked every hour.'),
+    hint: (v) => (v === 0 ? 'Only when the disk runs low.' : ''),
   },
   {
     key: 'rollback_versions',
@@ -108,16 +108,15 @@ const save = useMutation({
           </div>
           <span v-if="!inRange(f.key)" class="text-xs text-destructive">Between {{ f.min }} and {{ f.max }}.</span>
           <span v-else-if="f.key === 'warn_free_percent' && warnBelowCleanup" class="text-xs text-destructive">Must be above “Clean up below”.</span>
-          <span v-else class="text-xs text-muted-foreground">{{ f.hint(form[f.key]) }}</span>
+          <span v-else-if="f.hint(form[f.key])" class="text-xs text-muted-foreground">{{ f.hint(form[f.key]) }}</span>
         </div>
 
         <div v-if="changed.length" class="flex gap-2">
           <Button type="submit" size="sm" :disabled="!valid || save.isPending.value">Save</Button>
           <Button type="button" size="sm" variant="ghost" :disabled="save.isPending.value" @click="reset">Undo</Button>
         </div>
-        <p v-if="gap" class="rounded-lg border bg-muted/40 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
-          Between {{ auto.min_free_percent }}% and {{ auto.builds_min_free_percent }}% free, builds are paused and bitploy deletes only build cache and unused
-          images. The other steps start below {{ auto.min_free_percent }}%.
+        <p v-if="gap" class="text-xs text-muted-foreground">
+          Between {{ auto.min_free_percent }}% and {{ auto.builds_min_free_percent }}% free, bitploy deletes only build cache and unused images.
         </p>
       </form>
     </CardContent>

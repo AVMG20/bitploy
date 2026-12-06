@@ -59,7 +59,7 @@ const submit = handleSubmit(async (values) => {
     // This browser may have been logged in as someone else: start clean.
     queryClient.clear()
     queryClient.setQueryData(SESSION_KEY, session)
-    toastOk('Password changed', 'You are logged in. Every other session of your account was signed out.')
+    toastOk('Password changed', 'Your other sessions were signed out.')
     await router.replace('/')
   } catch (e) {
     failure.value = e instanceof ApiError ? e : new ApiError(0, { message: 'Could not set the password.' })
@@ -97,7 +97,7 @@ const submit = handleSubmit(async (values) => {
           <FormItem>
             <FormLabel>New password</FormLabel>
             <FormControl><Input type="password" autocomplete="new-password" v-bind="componentField" /></FormControl>
-            <FormDescription>At least 10 characters. You are logged out everywhere else; API tokens keep working.</FormDescription>
+            <FormDescription>At least 10 characters.</FormDescription>
             <FormMessage />
           </FormItem>
         </FormField>

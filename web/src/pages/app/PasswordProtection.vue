@@ -5,7 +5,6 @@ import { useForm } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
 import { z } from 'zod'
 import { Eye, EyeOff, Lock, LockOpen } from 'lucide-vue-next'
-import { cn } from '@/lib/utils'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -137,22 +136,14 @@ const worker = computed(() => props.app.type !== 'web')
     <CardContent class="grid gap-4">
       <p v-if="worker" class="text-[13px] text-muted-foreground">A worker has no web address, so there is nothing to protect.</p>
       <template v-else>
-        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-lg border bg-muted/30 px-4 py-3 dark:bg-white/[0.02]" data-testid="password-state">
-          <div class="flex min-w-0 flex-1 items-center gap-3">
-            <span
-              :class="cn('flex size-8 shrink-0 items-center justify-center rounded-full border', isProtected ? 'border-success/30 bg-success/8 text-success' : 'bg-card text-muted-foreground')"
-              aria-hidden="true"
-            >
-              <Lock v-if="isProtected" class="size-4" />
-              <LockOpen v-else class="size-4" />
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3" data-testid="password-state">
+          <p class="flex min-w-0 flex-1 items-center gap-2 text-sm">
+            <Lock v-if="isProtected" class="size-4 shrink-0 text-success" aria-hidden="true" />
+            <LockOpen v-else class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <span class="min-w-0">
+              <span class="font-medium">{{ isProtected ? 'On.' : wantOn ? 'Not on yet.' : 'Off.' }}</span>{{ ' ' }}<span class="text-muted-foreground">{{ isProtected ? `Visitors sign in as ${app.protected_username}.` : wantOn ? 'Anyone can open the app until you press Turn on.' : 'Anyone with the address can open the app.' }}</span>
             </span>
-            <div class="min-w-0 text-sm">
-              <p class="font-medium">{{ isProtected ? 'On' : wantOn ? 'Not on yet' : 'Off' }}</p>
-              <p class="text-xs text-muted-foreground">
-                {{ isProtected ? `Visitors sign in as ${app.protected_username}.` : wantOn ? 'Choose a username and password, then press Turn on. Until then anyone with the address can open the app.' : 'Anyone with the address can open the app.' }}
-              </p>
-            </div>
-          </div>
+          </p>
           <Button v-if="isProtected" variant="outline" size="sm" :disabled="disable.isPending.value || save.isPending.value" @click="toggle(false)">Turn off</Button>
           <Button v-else-if="wantOn" variant="ghost" size="sm" :disabled="save.isPending.value" @click="toggle(false)">Cancel</Button>
           <Button v-else variant="outline" size="sm" @click="toggle(true)">Set a password</Button>
@@ -199,9 +190,7 @@ const worker = computed(() => props.app.type !== 'web')
               </FormItem>
             </FormField>
           </div>
-          <p class="text-xs text-muted-foreground">
-            Covers the app's address and its own domains. The password cannot be shown again after saving, so keep it somewhere safe.
-          </p>
+          <p class="text-xs text-muted-foreground">Covers all the app's addresses. The password cannot be shown again, so keep it somewhere safe.</p>
           <div v-if="!isProtected">
             <Button type="submit" :disabled="save.isPending.value">{{ save.isPending.value ? 'Saving...' : 'Turn on' }}</Button>
           </div>

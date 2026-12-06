@@ -187,7 +187,6 @@ const submit = form.handleSubmit((v) => {
         <Card>
           <CardHeader>
             <CardTitle>Where it goes</CardTitle>
-            <CardDescription>Its name, its address and the project it joins.</CardDescription>
           </CardHeader>
           <CardContent class="grid items-start gap-5 lg:grid-cols-2">
             <div v-if="inProjects" class="grid gap-2">
@@ -200,7 +199,6 @@ const submit = form.handleSubmit((v) => {
                   <SelectItem v-for="p in projects.data.value?.projects ?? []" :key="p.id" :value="p.id">{{ p.name }}</SelectItem>
                 </SelectContent>
               </Select>
-              <p class="text-xs text-muted-foreground">{{ target ? `It joins the apps of ${target.name} on their private network.` : 'A project of its own. You can add databases and other apps to it later.' }}</p>
             </div>
             <div v-if="inProjects && target" class="grid gap-2">
               <Label for="catalog-alias">Short name</Label>
@@ -231,7 +229,7 @@ const submit = form.handleSubmit((v) => {
                 <p class="truncate rounded-lg border bg-muted/40 px-3 py-2 text-[13px] text-muted-foreground dark:bg-white/[0.03]" data-testid="address-preview">
                   {{ addressParts.before }}<span class="font-medium text-foreground">{{ form.values.slug || 'your-app' }}</span>{{ addressParts.after }}
                 </p>
-                <FormDescription v-if="!editingAddress">Where people open the app. It follows the name until you change it.</FormDescription>
+                <FormDescription v-if="!editingAddress">It follows the name until you change it.</FormDescription>
                 <FormMessage />
               </FormItem>
             </FormField>

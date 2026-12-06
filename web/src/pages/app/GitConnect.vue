@@ -6,7 +6,7 @@ import { toTypedSchema } from '@vee-validate/zod'
 import { z } from 'zod'
 import RepoPicker from './RepoPicker.vue'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -70,7 +70,7 @@ const submitUrl = urlForm.handleSubmit((v) =>
   <Card>
     <CardHeader>
       <CardTitle>Connect a repository</CardTitle>
-      <CardDescription>Build this app from a git repository instead of uploaded files. Each push can deploy it.</CardDescription>
+      <CardDescription>Build from a git repository and deploy on every push. While it is connected, the app takes no uploads.</CardDescription>
     </CardHeader>
     <CardContent class="grid gap-4">
       <Tabs v-model="tab" class="min-w-0">
@@ -92,7 +92,7 @@ const submitUrl = urlForm.handleSubmit((v) =>
           <FormItem>
             <FormLabel>Repository address</FormLabel>
             <FormControl><Input :placeholder="urlPlaceholder" autocapitalize="off" autocomplete="off" spellcheck="false" class="font-mono" v-bind="componentField" /></FormControl>
-            <FormDescription class="text-xs">Public repositories on any host work as they are. Private ones need GitHub connected first.</FormDescription>
+            <FormDescription class="text-xs">Private repositories need GitHub connected first.</FormDescription>
             <FormMessage />
           </FormItem>
         </FormField>
@@ -112,17 +112,14 @@ const submitUrl = urlForm.handleSubmit((v) =>
             </FormItem>
           </FormField>
         </div>
-        <div v-if="urlIsGitHub" class="flex items-center justify-between gap-4 rounded-lg border bg-muted/30 px-4 py-3 dark:bg-white/[0.02]">
-          <Label for="url-auto" class="text-[13px] font-medium">Deploy on every push</Label>
+        <div v-if="urlIsGitHub" class="flex items-center gap-3">
           <Switch id="url-auto" v-model="urlAuto" />
+          <Label for="url-auto" class="text-[13px] font-medium">Deploy on every push</Label>
         </div>
         <div>
           <Button type="submit" :disabled="link.isPending.value">{{ link.isPending.value ? 'Checking...' : 'Connect repository' }}</Button>
         </div>
       </form>
     </CardContent>
-    <CardFooter>
-      <p class="text-xs text-muted-foreground">A connected app takes no uploads. To upload files again, disconnect the repository.</p>
-    </CardFooter>
   </Card>
 </template>

@@ -19,6 +19,11 @@ declare module 'vue-router' {
     tab?: string
     /** A page that gets more room than the usual column. */
     wide?: boolean
+    /**
+     * Home, projects and apps share one column, a bit wider than the usual
+     * one, so going from one to the other does not change the width.
+     */
+    broad?: boolean
   }
 }
 
@@ -72,7 +77,7 @@ export const router = createRouter({
       path: '/',
       component: () => import('./components/AppLayout.vue'),
       children: [
-        { path: '', name: 'overview', component: () => import('./pages/ProjectsPage.vue'), meta: { title: 'Home' } },
+        { path: '', name: 'overview', component: () => import('./pages/ProjectsPage.vue'), meta: { title: 'Home', broad: true } },
         // ?project=<id> adds the new app to that project; ?source= opens one source.
         { path: 'new', name: 'new-app', component: () => import('./pages/NewAppPage.vue'), meta: { title: 'New project' } },
         { path: 'new/:catalogId', name: 'new-catalog', component: () => import('./pages/NewCatalogPage.vue'), props: true, meta: { title: 'Ready-made app' } },
@@ -81,7 +86,7 @@ export const router = createRouter({
           path: 'projects/:projectId',
           component: () => import('./pages/project/ProjectPage.vue'),
           props: true,
-          meta: { wide: true },
+          meta: { broad: true },
           children: [
             // ?app=<slug> opens that app's panel over the canvas.
             { path: '', name: 'project', component: () => import('./pages/project/ProjectCanvas.vue'), props: true },
@@ -94,6 +99,7 @@ export const router = createRouter({
           path: 'projects/:projectId/apps/:slug',
           component: () => import('./pages/app/AppPage.vue'),
           props: true,
+          meta: { broad: true },
           children: [
             { path: '', name: 'app', component: () => import('./pages/app/AppOverviewTab.vue'), props: slugProp },
             { path: 'traffic', name: 'app-traffic', component: () => import('./pages/app/TrafficTab.vue'), props: slugProp, meta: { title: 'Metrics' } },

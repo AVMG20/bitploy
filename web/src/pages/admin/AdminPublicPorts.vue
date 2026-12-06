@@ -35,38 +35,23 @@ const close = useMutation({
   <Card data-testid="admin-public-ports">
     <CardHeader>
       <CardTitle>Public ports</CardTitle>
-      <CardDescription>Ports on the server that forward to a database or worker, opened by its owner to connect from outside.</CardDescription>
+      <CardDescription>Ports an owner opened to reach a database or worker from outside.</CardDescription>
     </CardHeader>
     <CardContent class="grid gap-4">
       <QueryError v-if="ports.isError.value" :error="ports.error.value" @retry="ports.refetch()" />
       <Skeleton v-else-if="!p" class="h-16 w-full" />
-      <div v-else-if="!p.enabled" class="grid gap-1.5 rounded-lg border border-dashed px-4 py-3.5 text-[13px] text-muted-foreground">
-        <p class="font-medium text-foreground">Off. Nobody can open a public port.</p>
-        <p>
-          To turn them on, set <code class="font-mono text-xs text-foreground">BITPLOY_PUBLIC_PORTS=30000-30099</code> in
-          <code class="font-mono text-xs text-foreground">/etc/bitploy/bitploy.env</code>, open the same ports in the server's firewall
-          (Hetzner Cloud Firewall), then run <code class="font-mono text-xs text-foreground">systemctl restart bitploy-firewall</code> and restart bitploy.
-        </p>
-      </div>
+      <p v-else-if="!p.enabled" class="text-[13px] text-muted-foreground">
+        Off. To turn them on, set <code class="font-mono text-xs text-foreground">BITPLOY_PUBLIC_PORTS=30000-30099</code> in
+        <code class="font-mono text-xs text-foreground">/etc/bitploy/bitploy.env</code>, open the same ports in the server's firewall, run
+        <code class="font-mono text-xs text-foreground">systemctl restart bitploy-firewall</code> and restart bitploy.
+      </p>
       <template v-else>
-        <dl class="grid gap-3 sm:grid-cols-3">
-          <div class="grid gap-1 rounded-lg border bg-muted/30 px-3.5 py-2.5">
-            <dt class="text-xs font-medium text-muted-foreground">Range</dt>
-            <dd class="font-mono text-sm">{{ p.from }}-{{ p.to }}</dd>
-          </div>
-          <div class="grid gap-1 rounded-lg border bg-muted/30 px-3.5 py-2.5">
-            <dt class="text-xs font-medium text-muted-foreground">In use</dt>
-            <dd class="text-sm font-medium tabular-nums">{{ p.open.length }} <span class="font-normal text-muted-foreground">of {{ size }}</span></dd>
-          </div>
-          <div class="grid gap-1 rounded-lg border bg-muted/30 px-3.5 py-2.5">
-            <dt class="text-xs font-medium text-muted-foreground">Per person</dt>
-            <dd class="text-sm tabular-nums">at most {{ p.per_user }}</dd>
-          </div>
-        </dl>
-        <p class="text-xs text-muted-foreground">Addresses use <span class="font-mono text-foreground">{{ p.host }}</span>.</p>
+        <p class="text-[13px] text-muted-foreground tabular-nums">
+          Ports <span class="font-mono text-foreground">{{ p.from }}-{{ p.to }}</span> on <span class="font-mono text-foreground">{{ p.host }}</span> &middot;
+          <span class="text-foreground">{{ p.open.length }}</span> of {{ size }} in use &middot; at most {{ p.per_user }} per person
+        </p>
 
-        <p v-if="!p.open.length" class="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">No port is open.</p>
-        <div v-else class="overflow-x-auto rounded-lg border">
+        <div v-if="p.open.length" class="overflow-x-auto rounded-lg border">
           <Table>
             <TableHeader>
               <TableRow class="bg-muted/40 hover:bg-muted/40">

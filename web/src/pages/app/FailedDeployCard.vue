@@ -54,7 +54,7 @@ const fix = computed(() => {
         <div class="min-w-0">
           <h2 class="text-[15px] leading-snug font-semibold tracking-tight">{{ versionLabel(failed.seq) }} did not {{ verb }}</h2>
           <p class="mt-0.5 text-[13px] text-muted-foreground">
-            <template v-if="online">Your {{ app.type === 'web' ? 'site' : 'app' }} is still online and runs {{ versionLabel(live.seq).toLowerCase() }}. Nothing your visitors see has changed.</template>
+            <template v-if="online">Your {{ app.type === 'web' ? 'site' : 'app' }} is still online and runs {{ versionLabel(live.seq).toLowerCase() }}.</template>
             <template v-else>{{ versionLabel(live.seq) }} is the last version that worked.</template>
           </p>
         </div>

@@ -11,6 +11,7 @@ import { cn } from '@/lib/utils'
 // With `to` the whole card is a link to a page with the details.
 // `compact` is the small tile of the app Overview: a smaller number, `change`
 // (like "↑ 12%") beside it, and the `aside` slot for a sparkline.
+// `memory` draws the bar in memory's colour, as in the charts.
 defineProps<{
   title: string
   value?: string
@@ -22,6 +23,7 @@ defineProps<{
   alert?: string
   to?: RouteLocationRaw
   compact?: boolean
+  memory?: boolean
   change?: { text: string; words: string; tone: 'good' | 'bad' | 'same' } | null
 }>()
 const changeClass = { good: 'text-success', bad: 'text-destructive', same: 'text-muted-foreground' } as const
@@ -63,7 +65,7 @@ const changeClass = { good: 'text-success', bad: 'text-destructive', same: 'text
           <Progress
             v-if="progress !== undefined"
             :model-value="progress"
-            :class="cn(progress >= 90 && '[&>[data-slot=progress-indicator]]:bg-destructive', progress >= 75 && progress < 90 && '[&>[data-slot=progress-indicator]]:bg-warning')"
+            :class="cn(memory && '[&>[data-slot=progress-indicator]]:bg-chart-2', progress >= 90 && '[&>[data-slot=progress-indicator]]:bg-destructive', progress >= 75 && progress < 90 && '[&>[data-slot=progress-indicator]]:bg-warning')"
           />
           <p v-if="sub" class="text-xs text-muted-foreground">{{ sub }}</p>
           <p v-if="alert" class="text-xs font-medium text-destructive" role="status">{{ alert }}</p>

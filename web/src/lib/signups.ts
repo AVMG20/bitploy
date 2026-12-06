@@ -7,25 +7,25 @@ export const SIGNUP_MODES: { value: SignupMode; label: string; blurb: string }[]
   {
     value: 'admin_invites',
     label: 'Only people an admin invites',
-    blurb: 'Accounts are made with an invite link from Admin > Invites. A project invite then only works for people who already have an account here.',
+    blurb: 'With a link from Admin > Invites. Project invites work only for existing accounts.',
   },
   {
     value: 'any_invite',
     label: 'Project invites can also create accounts',
-    blurb: 'Admin invite links make accounts, and so does a project invite: someone without an account makes one and joins that project.',
+    blurb: 'Someone without an account signs up from a project invite and joins that project.',
   },
   {
     value: 'open',
     label: 'Anyone can sign up',
-    blurb: 'Anyone who can open this server makes an account on /invite/open. The login page links to it.',
+    blurb: 'Anyone who can reach this server. The login page links to the signup form.',
   },
 ]
 
 /** The text of the invite card in a project's Members tab. */
 export function projectInviteCardText(signup: boolean): string {
   return signup
-    ? 'You get a single-use link that works for 7 days. Send it to them yourself. Someone without an account can sign up with it.'
-    : 'You get a single-use link that works for 7 days. Send it to them yourself. Only people who already have an account on this server can accept it.'
+    ? 'It works once, for 7 days. Someone without an account can sign up with it.'
+    : 'It works once, for 7 days. Only people who already have an account on this server can accept it.'
 }
 
 /** The limits form of Admin > Signups: memory and storage in GB, CPU in cores, like the Limits of a person. */

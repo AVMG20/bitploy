@@ -221,7 +221,7 @@ watch(
             <RouterLink :to="appRoute(data, 'app-deployments')" class="text-xs font-medium text-muted-foreground hover:text-foreground">All deployments</RouterLink>
           </div>
           <Skeleton v-if="deployments.isPending.value" class="h-16 w-full" />
-          <p v-else-if="!latest" class="rounded-xl border border-dashed px-4 py-3.5 text-sm text-muted-foreground">Not deployed yet.</p>
+          <p v-else-if="!latest" class="text-sm text-muted-foreground">Not deployed yet.</p>
           <div v-else class="grid gap-2.5 rounded-xl border bg-card px-4 py-3.5 shadow-card">
             <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
               <StatusBadge v-bind="deploymentStateInfo(latest.state, shownStatus)" :pulse="building" />
@@ -296,7 +296,7 @@ watch(
             <RouterLink :to="appRoute(data, 'app-variables')" class="text-xs font-medium text-muted-foreground hover:text-foreground">Edit variables</RouterLink>
           </div>
           <Skeleton v-if="!vars" class="h-16 w-full" />
-          <p v-else-if="!vars.length" class="rounded-xl border border-dashed px-4 py-3.5 text-sm text-muted-foreground">No variables.</p>
+          <p v-else-if="!vars.length" class="text-sm text-muted-foreground">No variables yet.</p>
           <ul v-else class="divide-y rounded-xl border bg-card text-xs shadow-card">
             <li v-for="v in vars.slice(0, 10)" :key="`${v.service}:${v.name}`" class="flex min-w-0 items-center gap-2 px-3.5 py-2">
               <span class="truncate font-mono font-medium">{{ v.name }}</span>

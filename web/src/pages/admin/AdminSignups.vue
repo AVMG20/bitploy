@@ -73,8 +73,8 @@ const form = useForm({
 })
 
 const fields = [
-  { name: 'apps', label: 'Apps', hint: '0: no apps of their own; they can still work in projects shared with them.' },
-  { name: 'domains_per_app', label: 'Custom domains per app', hint: '0: none, only the bitploy address.' },
+  { name: 'apps', label: 'Apps', hint: '0: only projects shared with them.' },
+  { name: 'domains_per_app', label: 'Custom domains per app', hint: '0: only the bitploy address.' },
   { name: 'volume_gb', label: 'Storage in total (GB)', hint: 'disk' },
   { name: 'memory_gb', label: 'Memory in total (GB)', hint: 'memory' },
   { name: 'cpus', label: 'CPU cores in total', hint: 'cpu' },
@@ -83,8 +83,8 @@ const fields = [
 /** What the server has, under the field it limits. */
 function hint(h: string): string {
   const server = st.value?.server
-  if (h === 'memory') return `${server?.memory_mb ? `This server has ${formatMB(server.memory_mb)}. ` : ''}0: no apps of their own.`
-  if (h === 'cpu') return `${server?.cpu_millis ? `This server has ${server.cpu_millis / 1000} cores. ` : ''}0.5 is half of one core; 0: no apps of their own.`
+  if (h === 'memory') return server?.memory_mb ? `This server has ${formatMB(server.memory_mb)}.` : ''
+  if (h === 'cpu') return server?.cpu_millis ? `This server has ${server.cpu_millis / 1000} cores.` : ''
   if (h === 'disk') return server?.disk_mb ? `The disk holds ${formatMB(server.disk_mb)}.` : ''
   return h
 }
@@ -139,7 +139,6 @@ const submitLimits = form.handleSubmit((v) => {
       <Card>
         <CardHeader>
           <CardTitle>Who can create an account</CardTitle>
-          <CardDescription>Project owners can always invite people who already have an account here. This decides who can make a new account.</CardDescription>
         </CardHeader>
         <CardContent class="grid gap-4">
           <div class="grid gap-2" role="radiogroup" aria-label="Who can create an account">
@@ -161,12 +160,12 @@ const submitLimits = form.handleSubmit((v) => {
               </span>
             </button>
           </div>
-          <div v-if="mode !== 'admin_invites'" class="flex items-start justify-between gap-3 rounded-lg border p-3.5">
+          <div v-if="mode !== 'admin_invites'" class="flex items-start justify-between gap-3 border-t pt-4">
             <div class="grid gap-1">
               <Label for="own-apps">Accounts made with a project invite can deploy apps of their own</Label>
               <p class="text-xs text-muted-foreground">
                 <template v-if="ownApps">They get the limits below.</template>
-                <template v-else>They get no apps, memory or CPU of their own and work in the project they were invited to, on its owner's limits. Raise them for one person with Limits in People.</template>
+                <template v-else>They work only in the project they joined, on its owner's limits.</template>
               </p>
             </div>
             <Switch id="own-apps" v-model="ownApps" />
@@ -181,7 +180,7 @@ const submitLimits = form.handleSubmit((v) => {
       <Card>
         <CardHeader>
           <CardTitle>Limits for new accounts</CardTitle>
-          <CardDescription>Every account made from now on gets these. Accounts that exist keep theirs: change those with Limits in People.</CardDescription>
+          <CardDescription>For accounts made from now on. Change existing ones under People.</CardDescription>
         </CardHeader>
         <CardContent>
           <form id="new-account-limits" class="grid items-start gap-x-4 gap-y-5 sm:grid-cols-2" novalidate @submit.prevent="submitLimits">

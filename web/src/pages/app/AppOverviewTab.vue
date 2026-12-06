@@ -220,6 +220,7 @@ const schedule = computed(() => SCHEDULE[backups.data.value?.settings.schedule ?
           <StatCard
             compact
             title="Memory now"
+            memory
             :value="live ? formatMB(live.memory_mb) : running ? '...' : '0 MB'"
             :suffix="`of ${formatMB(data.memory_mb)}`"
             :progress="memoryPct"

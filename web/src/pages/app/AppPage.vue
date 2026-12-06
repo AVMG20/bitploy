@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, provide, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
 import { useEventListener, useResizeObserver } from '@vueuse/core'
 import { ArrowLeft, ArrowUpCircle, ExternalLink, GitBranch, Globe, Link, Lock, MoreHorizontal, PanelRight, Play, RefreshCw, RotateCw, Settings, Square, SquareTerminal, Trash2 } from 'lucide-vue-next'
 import AppStatusBadge from '@/components/AppStatusBadge.vue'
+import { STACK_SECTIONS } from '@/lib/settingsSection'
 import BuildingBadge from '@/components/BuildingBadge.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import CopyButton from '@/components/CopyButton.vue'
@@ -75,6 +76,8 @@ const hasTerminal = computed(() => terminalOffered(data.value, user.value?.id ??
 // Overview, Deployments, Logs, Metrics and Configure. Configure stays lit on every page below it.
 const shownTabs = computed(() => MAIN_TABS.map((t) => (multi.value && t.name === 'app' ? { ...t, label: 'Services' } : t)))
 const onConfigure = computed(() => isConfigRoute(route.name))
+// Configure has its menu on the left, so its sections put their text above the cards.
+provide(STACK_SECTIONS, true)
 const onTerminal = computed(() => route.name === 'app-terminal')
 // The terminal and the database viewer are pages of their own: they light no tab and lead back to where they open from.
 const onDbViewer = computed(() => String(route.name ?? '').startsWith('app-database'))

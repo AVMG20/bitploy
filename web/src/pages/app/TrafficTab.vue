@@ -172,22 +172,22 @@ const chart = computed(() => {
     case 'visitors':
       return {
         title: `Visitors ${per.value}`,
-        about: 'How many different people opened your app. Point at the chart to see the pages they opened too.',
+        about: 'How many different people opened your app.',
       }
     case 'requests':
       return {
         title: `Requests ${per.value}`,
-        about: 'Everything your app was asked for. One page view often brings a dozen requests for its images, styles and scripts.',
+        about: 'Everything your app was asked for, including images, styles and scripts.',
       }
     case 'speed':
       return {
         title: `Answer time ${per.value}`,
-        about: 'How long your app took to answer people, for pages and data (not images or other files). Typical: half of the answers were faster. Slowest 1 in 20: the other 19 were faster.',
+        about: 'How long your app took to answer pages and data. Typical: half were faster. Slowest 1 in 20: 19 of 20 were faster.',
       }
     default:
       return {
         title: `Failed requests ${per.value}`,
-        about: 'Requests your app could not answer: it crashed, gave an error or was not running. A page that does not exist is not counted here; see Missing pages.',
+        about: 'Requests your app could not answer because it crashed, gave an error or was not running. Missing pages are not counted.',
       }
   }
 })
@@ -255,7 +255,7 @@ const splits = computed<Split[]>(() => {
           <Skeleton class="hidden h-56 w-full md:block" />
         </div>
         <p v-else-if="usage.length < 2" class="py-10 text-center text-sm text-muted-foreground">
-          No data yet. Charts fill in about a minute after the app starts running.
+          No data yet. Charts fill in a minute after the app starts.
         </p>
         <div v-else class="grid gap-x-8 gap-y-6 md:grid-cols-2">
           <div class="min-w-0">
@@ -270,7 +270,7 @@ const splits = computed<Split[]>(() => {
               <span class="text-[13px] font-medium text-muted-foreground">Memory <span class="font-normal">(MB)</span></span>
               <span class="text-xs text-muted-foreground tabular-nums">Limit {{ formatMB(memoryLimit) }}</span>
             </p>
-            <MetricChart :points="usage" field="memory_mb" label="Memory" unit="MB" :window="usageSel" :limit="memoryLimit" color="var(--chart-1)" />
+            <MetricChart :points="usage" field="memory_mb" label="Memory" unit="MB" :window="usageSel" :limit="memoryLimit" color="var(--chart-2)" />
           </div>
         </div>
       </CardContent>
