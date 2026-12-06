@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"net/http"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -171,7 +172,8 @@ func (m *Manager) handle(ctx context.Context, line []byte) {
 	if e.Country == "" {
 		e.Country = m.Geo.Country(e.IP)
 	}
-	if IsUse(e.UserAgent, e.SecFetchSite) {
+	// A 404 is not a use: scanners probing for /wp-login.php and the like.
+	if IsUse(e.UserAgent, e.SecFetchSite) && e.Status != http.StatusNotFound {
 		m.sawUse(id, e.Time)
 	}
 	m.agg.Add(id, e)

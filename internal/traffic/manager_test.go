@@ -352,13 +352,14 @@ func TestRunSavesWithinSecondsWhileWatched(t *testing.T) {
 func TestLastUseIsSaved(t *testing.T) {
 	e := newMgrEnv(t)
 	ua := func(line, ua string) string { return strings.Replace(line, "Mozilla/5.0 Firefox/130 UNIQUE-UA", ua, 1) }
-	// An API call uses the app; a crawler, or a scanner with a browser's user
-	// agent but without its Sec-Fetch-Site, does not.
+	// An API call uses the app; a crawler, a scanner with a browser's user
+	// agent but without its Sec-Fetch-Site, or a request answered 404 does not.
 	scanner := strings.Replace(logLine("app-other-app-1234@file", "websecure", "/wp-login.php", "198.51.100.9", 200), `"request_Sec-Fetch-Site":"same-origin",`, "", 1)
 	e.write(
 		ua(logLine("app-quiet-otter-3f9a@file", "websecure", "/api/hook", "198.51.100.9", 200), "curl/8.0"),
 		ua(logLine("app-other-app-1234@file", "websecure", "/", "198.51.100.9", 200), "Googlebot/2.1"),
 		scanner,
+		ua(logLine("app-other-app-1234@file", "websecure", "/.env", "198.51.100.9", 404), "python-requests/2.31"),
 	)
 	e.run()
 	at := time.Date(2026, 10, 30, 14, 4, 0, 0, time.UTC)

@@ -123,58 +123,60 @@ const deleteText = computed(() => {
 <template>
   <div v-if="project" class="grid max-w-6xl gap-10">
     <SettingsSection title="General">
-      <form novalidate @submit.prevent="name.trim() && !unchanged && rename.mutate()">
-        <FormCard title="Project name">
-          <div class="grid gap-2">
-            <Label for="project-name" class="sr-only">Project name</Label>
-            <Input id="project-name" v-model="name" class="max-w-sm" autocomplete="off" :disabled="!isOwner" :aria-invalid="!!renameError || undefined" />
-            <p v-if="renameError" class="text-[0.8rem] text-destructive">{{ renameError }}</p>
-            <p v-if="!isOwner" class="text-sm text-muted-foreground">Only {{ ownerName(project) }}, who owns the project, can rename it.</p>
-          </div>
-          <template #hint>Up to 80 characters.</template>
-          <template v-if="isOwner" #actions>
-            <Button type="submit" :disabled="!name.trim() || unchanged || rename.isPending.value">{{ rename.isPending.value ? 'Saving...' : 'Save name' }}</Button>
-          </template>
-        </FormCard>
-      </form>
+      <div class="grid gap-4">
+        <form novalidate @submit.prevent="name.trim() && !unchanged && rename.mutate()">
+          <FormCard title="Project name">
+            <div class="grid gap-2">
+              <Label for="project-name" class="sr-only">Project name</Label>
+              <Input id="project-name" v-model="name" class="max-w-sm" autocomplete="off" :disabled="!isOwner" :aria-invalid="!!renameError || undefined" />
+              <p v-if="renameError" class="text-[0.8rem] text-destructive">{{ renameError }}</p>
+              <p v-if="!isOwner" class="text-sm text-muted-foreground">Only {{ ownerName(project) }}, who owns the project, can rename it.</p>
+            </div>
+            <template #hint>Up to 80 characters.</template>
+            <template v-if="isOwner" #actions>
+              <Button type="submit" :disabled="!name.trim() || unchanged || rename.isPending.value">{{ rename.isPending.value ? 'Saving...' : 'Save name' }}</Button>
+            </template>
+          </FormCard>
+        </form>
 
-      <form novalidate @submit.prevent="hoursValid && !sleepUnchanged && saveSleep.mutate()">
-        <FormCard title="Sleep when unused" description="Stops every app and database of this project after some hours without use, so they use no memory. The next request starts them again within a few seconds.">
-          <div class="grid gap-4">
-            <div class="flex items-center gap-3">
-              <Switch id="project-sleep" v-model="sleepOn" :disabled="!isOwner" data-testid="project-sleep-switch" />
-              <Label for="project-sleep">Put this project to sleep when nobody uses it</Label>
-            </div>
-            <div v-if="sleepOn" class="grid gap-2">
-              <Label for="project-sleep-hours">Hours without requests</Label>
-              <div class="flex items-center gap-2">
-                <Input
-                  id="project-sleep-hours"
-                  v-model="sleepHours"
-                  type="number"
-                  inputmode="numeric"
-                  min="1"
-                  :max="MAX_SLEEP_HOURS"
-                  step="1"
-                  class="w-28"
-                  :disabled="!isOwner"
-                  :aria-invalid="!!sleepError || undefined"
-                  data-testid="project-sleep-hours"
-                />
-                <span class="text-sm text-muted-foreground">hours</span>
+        <form novalidate @submit.prevent="hoursValid && !sleepUnchanged && saveSleep.mutate()">
+          <FormCard title="Sleep when unused" description="Stops every app and database of this project after some hours without use, so they use no memory. The next request starts them again within a few seconds.">
+            <div class="grid gap-4">
+              <div class="flex items-center gap-3">
+                <Switch id="project-sleep" v-model="sleepOn" :disabled="!isOwner" data-testid="project-sleep-switch" />
+                <Label for="project-sleep">Put this project to sleep when nobody uses it</Label>
               </div>
-              <p v-if="sleepError" class="text-[0.8rem] text-destructive">{{ sleepError }}</p>
+              <div v-if="sleepOn" class="grid gap-2">
+                <Label for="project-sleep-hours">Hours without requests</Label>
+                <div class="flex items-center gap-2">
+                  <Input
+                    id="project-sleep-hours"
+                    v-model="sleepHours"
+                    type="number"
+                    inputmode="numeric"
+                    min="1"
+                    :max="MAX_SLEEP_HOURS"
+                    step="1"
+                    class="w-28"
+                    :disabled="!isOwner"
+                    :aria-invalid="!!sleepError || undefined"
+                    data-testid="project-sleep-hours"
+                  />
+                  <span class="text-sm text-muted-foreground">hours</span>
+                </div>
+                <p v-if="sleepError" class="text-[0.8rem] text-destructive">{{ sleepError }}</p>
+              </div>
+              <p v-if="project.asleep" class="text-sm text-muted-foreground">Asleep now. The next request to one of its apps wakes it up.</p>
+              <p v-if="sleepOn && hasPublicPort" class="text-sm text-muted-foreground">An app here has a public port, so the project stays awake until that port is closed.</p>
+              <p v-if="!isOwner" class="text-sm text-muted-foreground">Only {{ ownerName(project) }}, who owns the project, can change this.</p>
             </div>
-            <p v-if="project.asleep" class="text-sm text-muted-foreground">Asleep now. The next request to one of its apps wakes it up.</p>
-            <p v-if="sleepOn && hasPublicPort" class="text-sm text-muted-foreground">An app here has a public port, so the project stays awake until that port is closed.</p>
-            <p v-if="!isOwner" class="text-sm text-muted-foreground">Only {{ ownerName(project) }}, who owns the project, can change this.</p>
-          </div>
-          <template #hint>Browsers, API calls and webhooks wake it; crawlers and scanners do not. Scheduled jobs do not run while it sleeps.</template>
-          <template v-if="isOwner" #actions>
-            <Button type="submit" :disabled="!hoursValid || sleepUnchanged || saveSleep.isPending.value">{{ saveSleep.isPending.value ? 'Saving...' : 'Save' }}</Button>
-          </template>
-        </FormCard>
-      </form>
+            <template #hint>Browsers, API calls and webhooks wake it; crawlers and scanners do not. Scheduled jobs do not run while it sleeps.</template>
+            <template v-if="isOwner" #actions>
+              <Button type="submit" :disabled="!hoursValid || sleepUnchanged || saveSleep.isPending.value">{{ saveSleep.isPending.value ? 'Saving...' : 'Save' }}</Button>
+            </template>
+          </FormCard>
+        </form>
+      </div>
     </SettingsSection>
 
     <SettingsSection v-if="!isOwner && project.role === 'member'" id="danger" title="Danger zone">
