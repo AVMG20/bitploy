@@ -83,7 +83,7 @@ const width = (p: SplitPart, whole: number) => (whole > 0 && p.count > 0 ? Math.
             <span class="text-right font-medium tabular-nums">{{ formatCount(p.count) }}</span>
             <span class="text-right tabular-nums opacity-70">{{ exactShare(p.count, total(s)) }}</span>
           </template>
-          <span class="col-span-3 mt-0.5 border-t border-background/20 pt-1 opacity-70">{{ formatCount(total(s)) }} {{ s.of }}</span>
+          <span class="col-span-3 mt-0.5 border-t pt-1 opacity-70">{{ formatCount(total(s)) }} {{ s.of }}</span>
         </TooltipContent>
       </Tooltip>
 
