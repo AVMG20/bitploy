@@ -32,8 +32,8 @@ const (
 	EventBackupSucceeded     = "backup.succeeded"
 	EventBackupFailed        = "backup.failed"
 	EventAppCrashed          = "app.crashed"
-	// EventDiskLow (admin_disk.go), EventServerUpdated and EventAccountCreated
-	// (notifications_admin.go) are for admins only.
+	// EventDiskLow (admin_disk.go), EventServerUpdated, EventUpdateFailed and
+	// EventAccountCreated (notifications_admin.go) are for admins only.
 	// eventTest is the "Send test message" button; no channel subscribes to it.
 	eventTest = "test"
 )
@@ -57,6 +57,8 @@ var notificationEvents = []NotificationEvent{
 		Description: "Free disk space fell below the warning level, or the automatic cleanup ran."},
 	{Type: EventServerUpdated, Group: "server", Label: "bitploy updated", Default: true, AdminOnly: true,
 		Description: "bitploy started on a new version."},
+	{Type: EventUpdateFailed, Group: "server", Label: "bitploy update failed", Emergency: true, Default: true, AdminOnly: true,
+		Description: "The server could not build or start a new version of bitploy. The old version keeps running."},
 	{Type: EventAccountCreated, Group: "accounts", Label: "New account", Default: true, AdminOnly: true,
 		Description: "Someone made an account with an invite link or open signup."},
 }

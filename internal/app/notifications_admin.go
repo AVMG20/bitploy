@@ -7,6 +7,7 @@ package app
 
 import (
 	"context"
+	"os"
 	"strings"
 
 	"github.com/AVMG20/bitploy/internal/notify"
@@ -16,8 +17,16 @@ import (
 // Admin-only event types (EventDiskLow is in admin_disk.go).
 const (
 	EventServerUpdated  = "server.updated"
+	EventUpdateFailed   = "server.update_failed"
 	EventAccountCreated = "account.created"
 )
+
+// updateFailedFile, in the data directory, is written by the server's
+// auto-update script when it could not deploy a new commit of bitploy: plain
+// text saying what failed. The old version keeps running, so it reads the
+// file (every minute, with the disk check), tells the admins and removes it.
+// The script writes it once per failing commit.
+const updateFailedFile = "update-failed"
 
 // notifyAdmins queues m for every enabled channel of every active admin
 // that gets one of events. It never blocks and never fails the caller.
@@ -74,6 +83,26 @@ func (s *Service) NotifyVersion(ctx context.Context) {
 		m.Fields = append(m.Fields, notify.Field{Name: "Was", Value: st.LastVersion, Inline: true})
 	}
 	s.notifyAdmins(ctx, m, EventServerUpdated)
+}
+
+// notifyUpdateFailed tells the admins what updateFailedFile says, if it exists.
+func (s *Service) notifyUpdateFailed(ctx context.Context) {
+	path := s.Cfg.Path(updateFailedFile)
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return
+	}
+	if err := os.Remove(path); err != nil { // else it is sent every minute
+		s.Log.Warn("remove "+path, "err", err)
+		return
+	}
+	text := strings.TrimSpace(string(b))
+	s.Log.Warn("bitploy update failed", "report", text)
+	s.notifyAdmins(ctx, notify.Message{
+		Event: EventUpdateFailed, Time: s.Now(), Tag: "server-version", URL: s.dashboardURL("/admin"),
+		Title: "bitploy update failed", Tone: notify.ToneFailure, Severity: notify.Emergency,
+		Body: text, Hint: "The old version keeps running and the update is tried again every hour. On the server: journalctl -u bitploy-autoupdate",
+	}, EventUpdateFailed)
 }
 
 // notifyAccountCreated tells the admins about an account made with an

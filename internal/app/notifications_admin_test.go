@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"os"
 	"strings"
 	"testing"
 
@@ -24,7 +25,7 @@ func TestAdminNotifications(t *testing.T) {
 	ada := session(m.addUser(t, "usr_ada", "ada@example.com", "admin"))
 
 	admin := m.channel(t, ada, "ops")
-	for _, e := range []string{EventDiskLow, EventServerUpdated, EventAccountCreated} {
+	for _, e := range []string{EventDiskLow, EventServerUpdated, EventUpdateFailed, EventAccountCreated} {
 		if !subscribed(admin.Events, []string{e}) {
 			t.Errorf("an admin's new channel lacks %s: %v", e, admin.Events)
 		}
@@ -66,6 +67,24 @@ func TestAdminNotifications(t *testing.T) {
 	got = queued(m.s)
 	if len(got) != 1 || fieldValue(got[admin.ID], "Version") != "v1.1.0" || fieldValue(got[admin.ID], "Was") != "v1.0.0" {
 		t.Fatalf("update: queued %v %+v", keysOf(got), got[admin.ID])
+	}
+
+	// A failed update, reported by the server's update script, is sent once.
+	m.s.notifyUpdateFailed(ctx) // no report
+	if got := queued(m.s); len(got) != 0 {
+		t.Fatalf("no report: queued %v", keysOf(got))
+	}
+	if err := os.WriteFile(m.s.Cfg.Path(updateFailedFile), []byte("Commit 617a824 did not deploy.\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m.s.notifyUpdateFailed(ctx)
+	got = queued(m.s)
+	if len(got) != 1 || got[admin.ID].Event != EventUpdateFailed || got[admin.ID].Body != "Commit 617a824 did not deploy." {
+		t.Fatalf("update failed: queued %v %+v", keysOf(got), got[admin.ID])
+	}
+	m.s.notifyUpdateFailed(ctx)
+	if got := queued(m.s); len(got) != 0 {
+		t.Fatalf("update failure sent twice: %v", keysOf(got))
 	}
 
 	// A signup with a project invite.

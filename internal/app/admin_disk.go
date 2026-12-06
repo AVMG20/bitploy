@@ -916,8 +916,9 @@ func (s *Service) AdminDiskCleanup(ctx context.Context, a Actor, in DiskCleanupI
 // ---- the automatic cleanup ----
 
 // runDiskWatch checks free space every minute and cleans up when it is low,
-// and runs the safe steps when a build was refused for disk space. It
-// returns when ctx ends.
+// and runs the safe steps when a build was refused for disk space. Every
+// minute it also passes on a failed update of bitploy (notifyUpdateFailed).
+// It returns when ctx ends.
 func (s *Service) runDiskWatch(ctx context.Context) {
 	s.diskInit()
 	t := time.NewTicker(diskWatchEvery)
@@ -934,6 +935,7 @@ func (s *Service) runDiskWatch(ctx context.Context) {
 		case <-t.C:
 			start := s.Now()
 			s.jobRan("disk_watch", start, nil, diskRunSummary(s.diskWatchOnce(ctx, triggerLowDisk)))
+			s.notifyUpdateFailed(ctx)
 		case <-firstStale:
 			s.staleCacheJob(ctx)
 		case <-stale.C:
