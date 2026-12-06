@@ -108,14 +108,13 @@ func TestSleepIdleProject(t *testing.T) {
 	m, dbApp := sleepEnv(t)
 	ctx := context.Background()
 	s := m.s
-	hour := time.Now().Truncate(time.Hour).Add(-time.Hour).Unix()
 
-	// A visitor an hour ago keeps it awake; bots and scanners alone do not.
-	m.exec(t, `INSERT INTO traffic_hourly (app_id, hour, requests, bots, visitors) VALUES (?, ?, 9, 5, 1)`, m.app.ID, hour)
+	// A request (not a crawler's) half an hour ago keeps it awake.
+	m.exec(t, `UPDATE apps SET last_used_at = ? WHERE id = ?`, time.Now().Add(-30*time.Minute).Unix(), dbApp.ID)
 	if n, _ := s.sleepIdleProjects(ctx); n != 0 {
-		t.Fatal("slept with a recent visitor")
+		t.Fatal("slept with a recent request")
 	}
-	m.exec(t, `UPDATE traffic_hourly SET visitors = 0 WHERE app_id = ?`, m.app.ID)
+	m.exec(t, `UPDATE apps SET last_used_at = ? WHERE id = ?`, time.Now().Add(-2*time.Hour).Unix(), dbApp.ID)
 	m.mustSleep(t)
 	for _, id := range []string{m.app.ID, dbApp.ID} {
 		if d, st, asleep := m.appRow(t, id); d != "stopped" || st != "stopped" || asleep != 1 {

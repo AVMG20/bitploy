@@ -156,13 +156,6 @@ WHERE a.asleep = 1
   AND EXISTS (SELECT 1 FROM apps b WHERE b.project_id = a.project_id AND b.desired_state = 'running' AND b.current_deployment_id IS NOT NULL)
 ORDER BY a.project_id;
 
--- name: ProjectLastVisitHour :one
--- The start of the newest hour in which an app of the project had a
--- visitor, or 0.
-SELECT CAST(COALESCE(MAX(t.hour), 0) AS INTEGER) FROM traffic_hourly t
-JOIN apps a ON a.id = t.app_id
-WHERE a.project_id = ? AND t.visitors > 0;
-
 -- name: ProjectLastDeployment :one
 -- When the newest deployment of an app of the project ended (or was queued,
 -- while it runs), or 0.

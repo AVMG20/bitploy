@@ -860,28 +860,30 @@ func TestAsleepPage(t *testing.T) {
 			t.Errorf("asleep page on %s: %d", h, w.Code)
 		}
 	}
-	w := get("Googlebot/2.1")
-	if body := w.Body.String(); w.Code != 503 || !strings.Contains(body, "taking a nap") || strings.Contains(body, "<script>") {
-		t.Errorf("bot: %d %q", w.Code, body)
+	for _, ua := range []string{"Googlebot/2.1", "UptimeRobot/2.0", "Mozilla/5.0 zgrab/0.x"} {
+		w := get(ua)
+		if body := w.Body.String(); w.Code != 503 || !strings.Contains(body, "taking a nap") || strings.Contains(body, "<script>") {
+			t.Errorf("%s: %d %q", ua, w.Code, body)
+		}
 	}
-	// Neither does a scanner with a browser's user agent, nor the down page
-	// (any host, no login).
-	r := httptest.NewRequest("GET", proxy.AsleepPagePrefix+"blog", nil)
-	r.Host = "blog.bitploy.test"
-	r.Header.Set("User-Agent", "Mozilla/5.0 Safari")
-	e.h.ServeHTTP(httptest.NewRecorder(), r)
-	r = httptest.NewRequest("GET", proxy.DownPagePrefix+"blog", nil)
+	// Nor does the down page (any host, no login).
+	r := httptest.NewRequest("GET", proxy.DownPagePrefix+"blog", nil)
 	r.Header.Set("User-Agent", "Mozilla/5.0 Safari")
 	r.Header.Set("Sec-Fetch-Mode", "navigate")
 	e.h.ServeHTTP(httptest.NewRecorder(), r)
 	var since int64
 	_ = db.QueryRow(`SELECT awake_since FROM projects WHERE id = 'prj_1'`).Scan(&since)
 	if since != 0 {
-		t.Error("a bot, scanner or the down page woke the project")
+		t.Error("a crawler or the down page woke the project")
 	}
-	w = get("Mozilla/5.0 (Macintosh) Safari/605.1.15")
-	if body := w.Body.String(); w.Code != 503 || !strings.Contains(body, "Waking up") || !strings.Contains(body, "<script>") || w.Header().Get("Retry-After") == "" {
-		t.Errorf("browser: %d %q", w.Code, body)
+	// An API call or a webhook wakes it, like a browser.
+	r = httptest.NewRequest("POST", proxy.AsleepPagePrefix+"blog", nil)
+	r.Host = "blog.bitploy.test"
+	r.Header.Set("User-Agent", "GitHub-Hookshot/abc123")
+	w := httptest.NewRecorder()
+	e.h.ServeHTTP(w, r)
+	if body := w.Body.String(); w.Code != 503 || !strings.Contains(body, "Waking up") || w.Header().Get("Retry-After") == "" {
+		t.Errorf("webhook: %d %q", w.Code, body)
 	}
 	if w.Header().Get("Strict-Transport-Security") != "" {
 		t.Error("HSTS on an app's address")
@@ -889,22 +891,11 @@ func TestAsleepPage(t *testing.T) {
 	// The wake-up runs in the background and fails without Docker; the page
 	// says so instead of trying again on every reload.
 	deadline := time.Now().Add(10 * time.Second)
-	for !strings.Contains(get("Mozilla/5.0 Safari").Body.String(), "could not be started") {
+	for !strings.Contains(get("curl/8.5.0").Body.String(), "could not be started") {
 		if time.Now().After(deadline) {
 			t.Fatal("the failed wake-up is not shown")
 		}
 		time.Sleep(20 * time.Millisecond)
-	}
-	// A browser without Sec-Fetch headers (Safari before 16.4) asks for HTML:
-	// it gets the wake-up, not the nap page.
-	r = httptest.NewRequest("GET", proxy.AsleepPagePrefix+"blog", nil)
-	r.Host = "blog.bitploy.test"
-	r.Header.Set("User-Agent", "Mozilla/5.0 (iPhone) Safari/604.1")
-	r.Header.Set("Accept", "text/html,application/xhtml+xml,*/*;q=0.8")
-	w = httptest.NewRecorder()
-	e.h.ServeHTTP(w, r)
-	if strings.Contains(w.Body.String(), "taking a nap") {
-		t.Errorf("old browser: %q", w.Body.String())
 	}
 	r = httptest.NewRequest("GET", proxy.AsleepPagePrefix+"gone", nil)
 	w = httptest.NewRecorder()

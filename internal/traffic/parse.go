@@ -230,25 +230,36 @@ func IsAsset(path string) bool {
 	return assetExts[strings.ToLower(path[dot:])]
 }
 
-var botWords = []string{
+// crawlerWords mark crawlers, link previews, uptime monitors and scanners.
+var crawlerWords = []string{
 	"bot", "crawl", "spider", "slurp", "scrape", "monitor", "uptime", "preview", "headless",
-	"curl/", "wget/", "python-requests", "go-http-client", "okhttp", "java/", "libwww", "httpclient",
-	"python-urllib", "python/", "aiohttp", "httpx", "axios/", "node-fetch", "undici", "fasthttp",
 	"scrapy", "zgrab", "masscan", "nmap", "nuclei", "censys", "l9explore", "lighthouse",
-	"facebookexternalhit", "chatgpt", "claude-web", "perplexity", "postman", "insomnia", "palo alto",
+	"facebookexternalhit", "chatgpt", "claude-web", "perplexity", "palo alto",
 }
 
-// IsBot reports whether a user agent looks like a crawler or a script. An
-// empty user agent counts as one: browsers always send one.
-func IsBot(ua string) bool {
-	if ua == "" {
-		return true
-	}
+// scriptWords mark HTTP libraries and API tools: API calls and webhooks.
+var scriptWords = []string{
+	"curl/", "wget/", "python-requests", "go-http-client", "okhttp", "java/", "libwww", "httpclient",
+	"python-urllib", "python/", "aiohttp", "httpx", "axios/", "node-fetch", "undici", "fasthttp",
+	"postman", "insomnia",
+}
+
+func hasWord(ua string, words []string) bool {
 	ua = strings.ToLower(ua)
-	for _, w := range botWords {
+	for _, w := range words {
 		if strings.Contains(ua, w) {
 			return true
 		}
 	}
 	return false
+}
+
+// IsCrawler reports whether a user agent is a crawler, link preview, uptime
+// monitor or scanner: not someone using the app, by hand or with a script.
+func IsCrawler(ua string) bool { return hasWord(ua, crawlerWords) }
+
+// IsBot reports whether a user agent looks like a crawler or a script. An
+// empty user agent counts as one: browsers always send one.
+func IsBot(ua string) bool {
+	return ua == "" || IsCrawler(ua) || hasWord(ua, scriptWords)
 }

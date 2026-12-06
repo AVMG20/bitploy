@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -62,8 +63,8 @@ type Manager struct {
 	watchedUntil atomic.Int64 // unix nanos; see Watch
 	wake         chan struct{}
 
-	visitMu   sync.Mutex
-	lastVisit map[string]time.Time // app id -> newest request of a visitor (project sleep)
+	useMu      sync.Mutex
+	unsavedUse map[string]time.Time // app id -> newest use not in apps.last_used_at yet (project sleep)
 }
 
 // New returns a Manager reading logPath.
@@ -170,32 +171,24 @@ func (m *Manager) handle(ctx context.Context, line []byte) {
 	if e.Country == "" {
 		e.Country = m.Geo.Country(e.IP)
 	}
-	if !IsBot(e.UserAgent) && FromSite(e) { // a visitor, as in the stats: not a scanner
-		m.sawVisit(id, e.Time)
+	if !IsCrawler(e.UserAgent) { // a use: a browser, an API call, a webhook
+		m.sawUse(id, e.Time)
 	}
 	m.agg.Add(id, e)
 }
 
-func (m *Manager) sawVisit(appID string, t time.Time) {
+func (m *Manager) sawUse(appID string, t time.Time) {
 	if t.IsZero() {
 		t = m.Now()
 	}
-	m.visitMu.Lock()
-	defer m.visitMu.Unlock()
-	if m.lastVisit == nil {
-		m.lastVisit = map[string]time.Time{}
+	m.useMu.Lock()
+	defer m.useMu.Unlock()
+	if m.unsavedUse == nil {
+		m.unsavedUse = map[string]time.Time{}
 	}
-	if t.After(m.lastVisit[appID]) {
-		m.lastVisit[appID] = t
+	if t.After(m.unsavedUse[appID]) {
+		m.unsavedUse[appID] = t
 	}
-}
-
-// LastVisit is the time of the app's newest request of a visitor (a browser
-// seen working in the site), read since bitploy started; zero when none.
-func (m *Manager) LastVisit(appID string) time.Time {
-	m.visitMu.Lock()
-	defer m.visitMu.Unlock()
-	return m.lastVisit[appID]
 }
 
 // appFor maps a router name to an app id. The table is reloaded every minute,
@@ -241,9 +234,9 @@ func (m *Manager) loadRoutes(ctx context.Context) {
 // Forget drops the unsaved counts of a deleted app.
 func (m *Manager) Forget(appID string) {
 	m.agg.Forget(appID)
-	m.visitMu.Lock()
-	delete(m.lastVisit, appID)
-	m.visitMu.Unlock()
+	m.useMu.Lock()
+	delete(m.unsavedUse, appID)
+	m.useMu.Unlock()
 }
 
 // Flush saves the counts gathered since the last flush, and how far the log has
@@ -259,12 +252,20 @@ func (m *Manager) flush(ctx context.Context) (int, error) {
 	m.dropDeleted(ctx, snap)
 	pos, havePos := m.tail.Position()
 	save := havePos && pos != m.savedPos
-	if len(snap) == 0 && !save {
+	m.useMu.Lock()
+	used := maps.Clone(m.unsavedUse)
+	m.useMu.Unlock()
+	if len(snap) == 0 && !save && len(used) == 0 {
 		return 0, nil
 	}
 	err := m.Store.Tx(ctx, func(q *db.Queries) error {
 		for appID, d := range snap {
 			if err := write(ctx, q, appID, d); err != nil {
+				return err
+			}
+		}
+		for appID, t := range used {
+			if err := q.SetAppLastUsed(ctx, db.SetAppLastUsedParams{LastUsedAt: t.Unix(), ID: appID}); err != nil {
 				return err
 			}
 		}
@@ -281,6 +282,13 @@ func (m *Manager) flush(ctx context.Context) (int, error) {
 	if save {
 		m.savedPos = pos
 	}
+	m.useMu.Lock()
+	for appID, t := range used {
+		if m.unsavedUse[appID].Equal(t) { // else used again meanwhile
+			delete(m.unsavedUse, appID)
+		}
+	}
+	m.useMu.Unlock()
 	return len(snap), nil
 }
 

@@ -348,3 +348,21 @@ func TestRunSavesWithinSecondsWhileWatched(t *testing.T) {
 	}
 	t.Error("the request was not saved within 5 seconds of Watch")
 }
+
+func TestLastUseIsSaved(t *testing.T) {
+	e := newMgrEnv(t)
+	ua := func(line, ua string) string { return strings.Replace(line, "Mozilla/5.0 Firefox/130 UNIQUE-UA", ua, 1) }
+	// An API call uses the app; a crawler does not.
+	e.write(
+		ua(logLine("app-quiet-otter-3f9a@file", "websecure", "/api/hook", "198.51.100.9", 200), "curl/8.0"),
+		ua(logLine("app-other-app-1234@file", "websecure", "/", "198.51.100.9", 200), "Googlebot/2.1"),
+	)
+	e.run()
+	at := time.Date(2026, 10, 30, 14, 4, 0, 0, time.UTC)
+	if got := e.count(`SELECT last_used_at FROM apps WHERE id = 'app_1'`); got != at.Unix() {
+		t.Errorf("saved use: %d", got)
+	}
+	if got := e.count(`SELECT last_used_at FROM apps WHERE id = 'app_2'`); got != 0 {
+		t.Errorf("a crawler used app_2: %d", got)
+	}
+}

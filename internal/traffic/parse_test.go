@@ -151,6 +151,15 @@ func TestIsBot(t *testing.T) {
 			t.Errorf("IsBot(%q) = %v", ua, !want)
 		}
 	}
+	// Scripts (API calls, webhooks) are bots in the stats but use the app.
+	for ua, want := range map[string]bool{
+		"Googlebot/2.1": true, "UptimeRobot/2.0": true, "Mozilla/5.0 zgrab/0.x": true,
+		"curl/8.5.0": false, "Go-http-client/2.0": false, "GitHub-Hookshot/abc": false, "": false,
+	} {
+		if IsCrawler(ua) != want {
+			t.Errorf("IsCrawler(%q) = %v", ua, !want)
+		}
+	}
 }
 
 func TestClientIP(t *testing.T) {

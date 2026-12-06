@@ -387,7 +387,7 @@ func appNext(ap app.App) []string {
 	case "stopped":
 		return []string{"The app is stopped on purpose. Call start_app only if the user wants it running again."}
 	case "sleeping":
-		return []string{"The app's project is asleep: nobody visited it for the hours set with set_project_sleep. The first visit to its address starts the project again in a few seconds; start_app starts it now."}
+		return []string{"The app's project is asleep: it had no requests for the hours set with set_project_sleep. The next request to its address starts the project again in a few seconds; start_app starts it now."}
 	case "deploying":
 		return []string{"A deploy is in progress. Call get_deployment with app=" + slug + " and wait_seconds=30 until it is running or failed."}
 	}
@@ -522,7 +522,7 @@ func setEnvNext(slug string, cur *app.App) []string {
 	case cur.Status == "stopped":
 		return []string{"The app is stopped; the variables apply when it is started again (start_app, only if the user wants it running)."}
 	case cur.Status == "sleeping":
-		return []string{"The app is asleep; the variables apply when it wakes up (the next visit to its address, or start_app)."}
+		return []string{"The app is asleep; the variables apply when it wakes up (the next request to its address, or start_app)."}
 	case cur.Status == "deploying":
 		return []string{"A deploy is in progress and may have read the old values. When it ends, call restart_app with app=" + slug + " to be sure."}
 	case cur.Current == nil:

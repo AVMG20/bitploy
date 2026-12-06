@@ -137,3 +137,6 @@ UPDATE apps SET catalog_version = ?, updated_at = ? WHERE id = ? AND catalog_id 
 -- name: SetEnvVarHidden :exec
 -- hidden 1: the API never returns the value (00340_env_hidden.sql).
 UPDATE env_vars SET hidden = ? WHERE app_id = ? AND service = ? AND name = ?;
+
+-- name: SetAppLastUsed :exec
+UPDATE apps SET last_used_at = MAX(last_used_at, CAST(sqlc.arg(last_used_at) AS INTEGER)) WHERE id = sqlc.arg(id);

@@ -481,6 +481,20 @@ func (q *Queries) SetAppDesiredState(ctx context.Context, arg SetAppDesiredState
 	return err
 }
 
+const setAppLastUsed = `-- name: SetAppLastUsed :exec
+UPDATE apps SET last_used_at = MAX(last_used_at, CAST(?1 AS INTEGER)) WHERE id = ?2
+`
+
+type SetAppLastUsedParams struct {
+	LastUsedAt int64
+	ID         string
+}
+
+func (q *Queries) SetAppLastUsed(ctx context.Context, arg SetAppLastUsedParams) error {
+	_, err := q.db.ExecContext(ctx, setAppLastUsed, arg.LastUsedAt, arg.ID)
+	return err
+}
+
 const setAppProtection = `-- name: SetAppProtection :exec
 UPDATE apps SET protect_enabled = ?, protect_username = ?, protect_hash = ?, updated_at = ? WHERE id = ?
 `

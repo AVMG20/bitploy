@@ -76,6 +76,7 @@ type App struct {
 	OnRoot              int64
 	GithubRepoID        sql.NullInt64
 	Asleep              int64
+	LastUsedAt          int64
 }
 
 type AppBackup struct {

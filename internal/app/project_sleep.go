@@ -1,8 +1,8 @@
 package app
 
 // Project sleep: a project with sleep_after_hours set goes to sleep when none
-// of its apps had a visitor (a request that is not a bot's, in Traefik's
-// access log), deploy or start for that long. bitploy stops all its apps,
+// of its apps had a request (in Traefik's access log; crawlers, monitors and
+// scanners do not count), deploy or start for that long. bitploy stops all its apps,
 // apps before services, and marks them asleep. A sleeping web app keeps its
 // addresses, which lead to bitploy's "Waking up" page (proxy.Route.Asleep);
 // a visit there, a start by hand or a deploy wakes the whole project,
@@ -164,25 +164,16 @@ func (s *Service) maySleep(ctx context.Context, rows []db.App) bool {
 }
 
 // projectLastActive is when the project was last used, in unix seconds: its
-// newest visit, deploy or wake-up. ok is false when that cannot be told.
+// newest request (not a crawler's), deploy or wake-up. ok is false when that
+// cannot be told.
 func (s *Service) projectLastActive(ctx context.Context, p db.Project, rows []db.App) (int64, bool) {
 	deployed, err := s.Q.ProjectLastDeployment(ctx, p.ID)
 	if err != nil {
 		return 0, false
 	}
-	// Saved visits are counted by the hour: one may have come up to its end.
-	hour, err := s.Q.ProjectLastVisitHour(ctx, p.ID)
-	if err != nil {
-		return 0, false
-	}
 	last := max(p.AwakeSince, deployed)
-	if hour > 0 {
-		last = max(last, hour+3600)
-	}
-	for _, r := range rows { // visits not saved yet
-		if t := s.trafficMgr().LastVisit(r.ID); !t.IsZero() {
-			last = max(last, t.Unix())
-		}
+	for _, r := range rows {
+		last = max(last, r.LastUsedAt) // saved every minute: close enough for hours
 	}
 	return last, true
 }

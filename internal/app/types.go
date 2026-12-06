@@ -307,10 +307,10 @@ type Project struct {
 	// MemberCount is how many users the owner shared the project with.
 	MemberCount int64 `json:"member_count" doc:"How many users the project is shared with, besides its owner"`
 	// SleepAfterHours puts the project to sleep after that many hours
-	// without visitors; 0 is never.
-	SleepAfterHours int64 `json:"sleep_after_hours" doc:"After this many hours without visitors bitploy stops all apps of the project, and the next visit starts them again (it takes a few seconds). 0: never"`
+	// without requests; 0 is never.
+	SleepAfterHours int64 `json:"sleep_after_hours" doc:"After this many hours without requests (crawlers and uptime monitors do not count) bitploy stops all apps of the project, and the next request starts them again (it takes a few seconds). 0: never"`
 	// Asleep is true while apps of the project are asleep.
-	Asleep bool  `json:"asleep" doc:"True while the project is asleep: its apps are stopped until someone visits one of them"`
+	Asleep bool  `json:"asleep" doc:"True while the project is asleep: its apps are stopped until the next request to one of them"`
 	Apps   []App `json:"apps"`
 }
 
@@ -380,7 +380,7 @@ type CreateProjectInput struct {
 type UpdateProjectInput struct {
 	Name *string `json:"name,omitempty"`
 	// SleepAfterHours: 0 turns sleep off.
-	SleepAfterHours *int64 `json:"sleep_after_hours,omitempty" minimum:"0" maximum:"720" doc:"Put the project to sleep after this many hours without visitors (1-720), or 0 to keep it awake. Asleep, all its apps are stopped; the first visit starts them again."`
+	SleepAfterHours *int64 `json:"sleep_after_hours,omitempty" minimum:"0" maximum:"720" doc:"Put the project to sleep after this many hours without requests (1-720), or 0 to keep it awake. Asleep, all its apps are stopped; the next request starts them again."`
 }
 
 // ServiceTemplate is GET /service-templates.

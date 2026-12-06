@@ -150,13 +150,11 @@ func (a *API) statePage(r *http.Request, row db.App, home string, wake bool) pag
 			Lines: []string{"This app is getting an update and will be back in a moment.", "This page reloads by itself when it is ready."}}
 	}
 	if row.Asleep != 0 {
-		// A browser opening a page wakes it: not bots, scanners, API calls or
-		// this page's own checks. Browsers too old for Sec-Fetch-Mode ask for HTML.
-		mode := r.Header.Get("Sec-Fetch-Mode")
-		page := mode == "navigate" || (mode == "" && r.Method == http.MethodGet && strings.Contains(r.Header.Get("Accept"), "text/html"))
-		if !wake || !page || traffic.IsBot(r.UserAgent()) {
+		// Every request wakes it (a browser, an API call, a webhook), except
+		// crawlers, monitors and scanners.
+		if !wake || traffic.IsCrawler(r.UserAgent()) {
 			return pageData{Scene: "nap", Label: "This app is asleep", Title: "Shh, it is taking a nap", Home: home,
-				Lines: []string{"Nobody used this app for a while, so it went to sleep.", "Opening it in a browser wakes it up."}}
+				Lines: []string{"Nobody used this app for a while, so it went to sleep.", "Opening it wakes it up."}}
 		}
 		if a.svc.WakeApp(ctx, row) {
 			return pageData{Scene: "tripped", Label: "Could not wake up", Title: "It overslept", Home: home,

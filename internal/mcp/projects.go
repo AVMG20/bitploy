@@ -35,7 +35,7 @@ type renameProjectIn struct {
 
 type setProjectSleepIn struct {
 	Project string `json:"project" jsonschema:"The project's id (prj_...) or its name."`
-	Hours   int64  `json:"hours" jsonschema:"Hours without visitors before the project goes to sleep, 1-720; 0 keeps it awake."`
+	Hours   int64  `json:"hours" jsonschema:"Hours without requests before the project goes to sleep, 1-720; 0 keeps it awake."`
 }
 
 type deleteProjectIn struct {
@@ -87,9 +87,9 @@ func projectLine(p app.Project) string {
 	}
 	switch {
 	case p.Asleep:
-		label += " [asleep until the next visit]"
+		label += " [asleep until the next request]"
 	case p.SleepAfterHours > 0:
-		label += fmt.Sprintf(" [sleeps after %dh without visitors]", p.SleepAfterHours)
+		label += fmt.Sprintf(" [sleeps after %dh without requests]", p.SleepAfterHours)
 	}
 	names := make([]string, len(p.Apps))
 	for i, ap := range p.Apps {
@@ -177,9 +177,9 @@ func (s *srv) registerProjectTools() {
 		})
 
 	addTool(s, "set_project_sleep", "Set when a project sleeps",
-		"Puts a project to sleep after hours without visitors (1-720), or keeps it awake (0, the default). Asleep, all its apps and databases are stopped and use no memory; "+
-			"the first visit to one of its addresses starts them again, which takes a few seconds (longer for heavy apps), with a 'Waking up' page meanwhile. "+
-			"Only a visit in a browser wakes it: bots, API clients and webhooks get a 503 until then, and background work (cron jobs, workers) stops while it sleeps, so only use it when the user asks for it, for sites people open in a browser and rarely use. "+
+		"Puts a project to sleep after hours without requests (1-720), or keeps it awake (0, the default). Asleep, all its apps and databases are stopped and use no memory; "+
+			"the first request to one of its addresses (a browser, an API call, a webhook; not crawlers or uptime monitors) starts them again, which takes a few seconds (longer for heavy apps). "+
+			"Meanwhile requests get a 503 'Waking up' page with Retry-After, and background work (cron jobs, workers) stops while it sleeps, so only use it when the user asks for it, for apps that are rarely used. "+
 			"A project with a public port never sleeps.",
 		idempotent(), true, nil,
 		func(ctx context.Context, a app.Actor, in setProjectSleepIn) (*result, error) {
@@ -189,7 +189,7 @@ func (s *srv) registerProjectTools() {
 			}
 			sum := fmt.Sprintf("The project %s stays awake.", p.Name)
 			if p.SleepAfterHours > 0 {
-				sum = fmt.Sprintf("The project %s goes to sleep after %d hour(s) without visitors; a visit wakes it.", p.Name, p.SleepAfterHours)
+				sum = fmt.Sprintf("The project %s goes to sleep after %d hour(s) without requests; the next request wakes it.", p.Name, p.SleepAfterHours)
 			}
 			return &result{Summary: sum, Data: data("project", p), Next: []string{"Tell the user in one sentence."}}, nil
 		})

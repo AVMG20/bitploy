@@ -45,8 +45,8 @@ const rename = useMutation({
 const renameError = computed(() => (rename.error.value ? friendlyError(rename.error.value).message : ''))
 const unchanged = computed(() => name.value.trim() === (project.value?.name ?? ''))
 
-// Sleep: after this many hours without visitors every app of the project
-// stops; the next visit starts them again.
+// Sleep: after this many hours without requests every app of the project
+// stops; the next request starts them again.
 const MAX_SLEEP_HOURS = 720
 const savedHours = computed(() => project.value?.sleep_after_hours ?? 0)
 const sleepOn = ref(false)
@@ -67,7 +67,7 @@ const saveSleep = useMutation({
   mutationFn: () => api.updateProject(props.projectId, { sleep_after_hours: hoursValue.value }),
   onSuccess: (p) => {
     const h = p.sleep_after_hours ?? 0
-    toastOk(h > 0 ? `Sleeps after ${h} ${h === 1 ? 'hour' : 'hours'} without visitors` : 'The project stays awake')
+    toastOk(h > 0 ? `Sleeps after ${h} ${h === 1 ? 'hour' : 'hours'} without requests` : 'The project stays awake')
     void qc.invalidateQueries({ queryKey: keys.projects })
   },
 })
@@ -139,14 +139,14 @@ const deleteText = computed(() => {
       </form>
 
       <form novalidate @submit.prevent="hoursValid && !sleepUnchanged && saveSleep.mutate()">
-        <FormCard title="Sleep when unused" description="Stops every app and database of this project after a while without visitors, so they use no memory. The next visit starts them again: visitors see a short Waking up page, usually for a few seconds.">
+        <FormCard title="Sleep when unused" description="Stops every app and database of this project after a while without requests, so they use no memory. The next request starts them again: a browser shows a short Waking up page, usually for a few seconds.">
           <div class="grid gap-4">
             <div class="flex items-center gap-3">
               <Switch id="project-sleep" v-model="sleepOn" :disabled="!isOwner" data-testid="project-sleep-switch" />
               <Label for="project-sleep">Put this project to sleep when nobody uses it</Label>
             </div>
             <div v-if="sleepOn" class="grid gap-2">
-              <Label for="project-sleep-hours">Hours without visitors</Label>
+              <Label for="project-sleep-hours">Hours without requests</Label>
               <div class="flex items-center gap-2">
                 <Input
                   id="project-sleep-hours"
@@ -165,11 +165,11 @@ const deleteText = computed(() => {
               </div>
               <p v-if="sleepError" class="text-[0.8rem] text-destructive">{{ sleepError }}</p>
             </div>
-            <p v-if="project.asleep" class="text-sm text-muted-foreground">Asleep now. The next visit to one of its apps wakes it up.</p>
+            <p v-if="project.asleep" class="text-sm text-muted-foreground">Asleep now. The next request to one of its apps wakes it up.</p>
             <p v-if="sleepOn && hasPublicPort" class="text-sm text-muted-foreground">An app here has a public port, so the project stays awake until that port is closed.</p>
             <p v-if="!isOwner" class="text-sm text-muted-foreground">Only {{ ownerName(project) }}, who owns the project, can change this.</p>
           </div>
-          <template #hint>Only a visit in a browser counts and wakes it: bots, API calls and webhooks get an error while it sleeps, and scheduled jobs do not run.</template>
+          <template #hint>Any request wakes it, from a browser, an API call or a webhook; crawlers and uptime monitors do not. The first request waits a few seconds while it starts, and scheduled jobs do not run while it sleeps.</template>
           <template v-if="isOwner" #actions>
             <Button type="submit" :disabled="!hoursValid || sleepUnchanged || saveSleep.isPending.value">{{ saveSleep.isPending.value ? 'Saving...' : 'Save' }}</Button>
           </template>
