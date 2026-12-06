@@ -386,6 +386,8 @@ func appNext(ap app.App) []string {
 		}
 	case "stopped":
 		return []string{"The app is stopped on purpose. Call start_app only if the user wants it running again."}
+	case "sleeping":
+		return []string{"The app's project is asleep: nobody visited it for the hours set with set_project_sleep. The first visit to its address starts the project again in a few seconds; start_app starts it now."}
 	case "deploying":
 		return []string{"A deploy is in progress. Call get_deployment with app=" + slug + " and wait_seconds=30 until it is running or failed."}
 	}
@@ -519,6 +521,8 @@ func setEnvNext(slug string, cur *app.App) []string {
 		return []string{"Nothing is deployed yet; the first deploy will use these variables. Send the code with deploy_files."}
 	case cur.Status == "stopped":
 		return []string{"The app is stopped; the variables apply when it is started again (start_app, only if the user wants it running)."}
+	case cur.Status == "sleeping":
+		return []string{"The app is asleep; the variables apply when it wakes up (the next visit to its address, or start_app)."}
 	case cur.Status == "deploying":
 		return []string{"A deploy is in progress and may have read the old values. When it ends, call restart_app with app=" + slug + " to be sure."}
 	case cur.Current == nil:
@@ -534,7 +538,7 @@ func setEnvNext(slug string, cur *app.App) []string {
 // variable the live version's build read (or any variable of a site bitploy
 // serves) reaches the app only with a new build, never on a restart.
 func setEnvChangeNext(slug string, cur *app.App, changed []string) []string {
-	if cur == nil || cur.Current == nil || cur.Status == "new" || cur.Status == "stopped" || cur.Status == "deploying" {
+	if cur == nil || cur.Current == nil || cur.Status == "new" || cur.Status == "stopped" || cur.Status == "sleeping" || cur.Status == "deploying" {
 		return setEnvNext(slug, cur)
 	}
 	var built []string

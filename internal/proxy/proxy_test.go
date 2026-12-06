@@ -167,3 +167,46 @@ func TestRemoveRewritesCatchAll(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// A sleeping app keeps every public hostname, behind its login, but each
+// one goes to bitploy's wake-up page under a router name the traffic stats
+// do not count ("asleep-", not "app-"). No live router: nothing runs.
+func TestRenderAsleep(t *testing.T) {
+	w := &Writer{Dir: t.TempDir(), EntryPoint: "websecure", TLS: true}
+	r := Route{Slug: "shop", Host: "shop.example.com", Names: []string{"en.example.com"}, Custom: []string{"www.shop.nl"},
+		Root: "example.com", Asleep: true, Auth: &BasicAuth{User: "me", Hash: "$2y$x"}}
+	if r.Empty() {
+		t.Fatal("a sleeping route is empty")
+	}
+	b, err := w.Render(r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var f file
+	if err := yaml.Unmarshal(b, &f); err != nil {
+		t.Fatal(err)
+	}
+	if len(f.HTTP.Routers) != 4 {
+		t.Errorf("routers %v, want the 4 public hostnames", f.HTTP.Routers)
+	}
+	for name, rt := range f.HTTP.Routers {
+		if !strings.HasPrefix(name, "asleep-shop") {
+			t.Errorf("router %s of a sleeping app", name)
+		}
+		if rt.Service != CatchAllService || len(rt.Middlewares) != 2 || rt.Middlewares[0] != AuthMiddlewareName("shop") || rt.Middlewares[1] != AsleepRouterName("shop") {
+			t.Errorf("router %s: %+v", name, rt)
+		}
+	}
+	if mw := f.HTTP.Middlewares[AsleepRouterName("shop")]; mw.ReplacePath == nil || mw.ReplacePath.Path != AsleepPagePrefix+"shop" {
+		t.Errorf("middleware: %+v", mw)
+	}
+	if len(f.HTTP.Services) != 0 {
+		t.Errorf("services %v: the catch-all is in _catchall.yml", f.HTTP.Services)
+	}
+	if err := w.Write(r); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := w.Read("shop"); got == nil {
+		t.Error("Write removed the route of a sleeping app")
+	}
+}

@@ -33,6 +33,11 @@ type renameProjectIn struct {
 	Name    string `json:"name" jsonschema:"The new name, 1-80 characters, like Shop or Family photos."`
 }
 
+type setProjectSleepIn struct {
+	Project string `json:"project" jsonschema:"The project's id (prj_...) or its name."`
+	Hours   int64  `json:"hours" jsonschema:"Hours without visitors before the project goes to sleep, 1-720; 0 keeps it awake."`
+}
+
 type deleteProjectIn struct {
 	Project  string `json:"project" jsonschema:"The project's id (prj_...) or its name."`
 	Confirm  string `json:"confirm" jsonschema:"The project's name typed out again, exactly as get_project shows it. Ask the user before deleting."`
@@ -79,6 +84,12 @@ func projectLine(p app.Project) string {
 	label := fmt.Sprintf("%s (%s)", p.Name, p.ID)
 	if p.Shared {
 		label = fmt.Sprintf("%s (%s, shared by %s)", p.Name, p.ID, ownerName(p))
+	}
+	switch {
+	case p.Asleep:
+		label += " [asleep until the next visit]"
+	case p.SleepAfterHours > 0:
+		label += fmt.Sprintf(" [sleeps after %dh without visitors]", p.SleepAfterHours)
 	}
 	names := make([]string, len(p.Apps))
 	for i, ap := range p.Apps {
@@ -163,6 +174,24 @@ func (s *srv) registerProjectTools() {
 				Data:    data("project", p),
 				Next:    []string{"Tell the user the new name. delete_project needs this name as confirm from now on."},
 			}, nil
+		})
+
+	addTool(s, "set_project_sleep", "Set when a project sleeps",
+		"Puts a project to sleep after hours without visitors (1-720), or keeps it awake (0, the default). Asleep, all its apps and databases are stopped and use no memory; "+
+			"the first visit to one of its addresses starts them again, which takes a few seconds (longer for heavy apps), with a 'Waking up' page meanwhile. "+
+			"Only a visit in a browser wakes it: bots, API clients and webhooks get a 503 until then, and background work (cron jobs, workers) stops while it sleeps, so only use it when the user asks for it, for sites people open in a browser and rarely use. "+
+			"A project with a public port never sleeps.",
+		idempotent(), true, nil,
+		func(ctx context.Context, a app.Actor, in setProjectSleepIn) (*result, error) {
+			p, err := svc.UpdateProject(ctx, a, in.Project, app.UpdateProjectInput{SleepAfterHours: &in.Hours})
+			if err != nil {
+				return nil, err
+			}
+			sum := fmt.Sprintf("The project %s stays awake.", p.Name)
+			if p.SleepAfterHours > 0 {
+				sum = fmt.Sprintf("The project %s goes to sleep after %d hour(s) without visitors; a visit wakes it.", p.Name, p.SleepAfterHours)
+			}
+			return &result{Summary: sum, Data: data("project", p), Next: []string{"Tell the user in one sentence."}}, nil
 		})
 
 	addTool(s, "delete_project", "Delete a project",

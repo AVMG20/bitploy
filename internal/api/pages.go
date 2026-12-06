@@ -1,7 +1,6 @@
 package api
 
 import (
-	"context"
 	"crypto/sha256"
 	"database/sql"
 	"encoding/base64"
@@ -14,6 +13,7 @@ import (
 
 	"github.com/AVMG20/bitploy/internal/proxy"
 	"github.com/AVMG20/bitploy/internal/store/db"
+	"github.com/AVMG20/bitploy/internal/traffic"
 )
 
 // pageScript reloads a page shown for an app that does not answer once the
@@ -141,11 +141,29 @@ func noAppPage(home string) pageData {
 		Lines: []string{"Nothing is deployed at this address yet.", "If you own it, ask your AI assistant to deploy it with bitploy."}}
 }
 
-// statePage is the page for an app that exists but does not answer.
-func (a *API) statePage(ctx context.Context, row db.App, home string) pageData {
+// statePage is the page for an app that exists but does not answer. wake:
+// the request may wake a sleeping app (asleepPage).
+func (a *API) statePage(r *http.Request, row db.App, home string, wake bool) pageData {
+	ctx := r.Context()
 	if n, err := a.svc.Q.CountPendingDeploymentsByApp(ctx, row.ID); err == nil && n > 0 {
 		return pageData{Scene: "crane", Label: "Updating", Title: "New version moving in", Poll: true, Home: home,
 			Lines: []string{"This app is getting an update and will be back in a moment.", "This page reloads by itself when it is ready."}}
+	}
+	if row.Asleep != 0 {
+		// A browser opening a page wakes it: not bots, scanners, API calls or
+		// this page's own checks. Browsers too old for Sec-Fetch-Mode ask for HTML.
+		mode := r.Header.Get("Sec-Fetch-Mode")
+		page := mode == "navigate" || (mode == "" && r.Method == http.MethodGet && strings.Contains(r.Header.Get("Accept"), "text/html"))
+		if !wake || !page || traffic.IsBot(r.UserAgent()) {
+			return pageData{Scene: "nap", Label: "This app is asleep", Title: "Shh, it is taking a nap", Home: home,
+				Lines: []string{"Nobody used this app for a while, so it went to sleep.", "Opening it in a browser wakes it up."}}
+		}
+		if a.svc.WakeApp(ctx, row) {
+			return pageData{Scene: "tripped", Label: "Could not wake up", Title: "It overslept", Home: home,
+				Lines: []string{"This app was asleep and could not be started just now.", "Try again in a minute. If it is yours, the bitploy dashboard shows why."}}
+		}
+		return pageData{Scene: "nap", Label: "Waking up", Title: "Waking up, one moment", Poll: true, Home: home,
+			Lines: []string{"Nobody used this app for a while, so it went to sleep. It is starting now.", "This page reloads by itself when it is ready."}}
 	}
 	if row.DesiredState == "running" && (row.Status == "running" || row.Status == "crashed") {
 		return pageData{Scene: "tripped", Label: "This app is not responding", Title: "It tripped over a cable", Poll: true, Home: home,
@@ -195,7 +213,7 @@ func (a *API) appPage(w http.ResponseWriter, r *http.Request, slug, domain strin
 		switch {
 		case err == nil:
 			status = http.StatusServiceUnavailable
-			d = a.statePage(r.Context(), row, a.cfg.PublicURL)
+			d = a.statePage(r, row, a.cfg.PublicURL, false)
 		case errors.Is(err, sql.ErrNoRows):
 		default:
 			a.svc.Log.Error("catch-all lookup failed", "err", err)
@@ -210,10 +228,10 @@ func (a *API) appPage(w http.ResponseWriter, r *http.Request, slug, domain strin
 func (a *API) downPage(w http.ResponseWriter, r *http.Request) {
 	slug := strings.TrimPrefix(r.URL.Path, proxy.DownPagePrefix)
 	d := pageData{Scene: "tripped", Label: "This app is not responding", Title: "It tripped over a cable", Poll: true,
-		Home: a.cfg.PublicURL,
+		Home:  a.cfg.PublicURL,
 		Lines: []string{"The app did not answer. It is probably restarting.", "This page reloads by itself when it is back."}}
 	if row, err := a.svc.Q.GetAppBySlug(r.Context(), slug); err == nil {
-		d = a.statePage(r.Context(), row, a.cfg.PublicURL)
+		d = a.statePage(r, row, a.cfg.PublicURL, false)
 	} else if !errors.Is(err, sql.ErrNoRows) {
 		a.svc.Log.Error("down page lookup failed", "err", err)
 	}
@@ -221,6 +239,23 @@ func (a *API) downPage(w http.ResponseWriter, r *http.Request) {
 	// the app's (custom) domain.
 	w.Header().Del("Strict-Transport-Security")
 	writePage(w, http.StatusServiceUnavailable, d)
+}
+
+// asleepPage answers every request to a sleeping app: Traefik sends them to
+// proxy.AsleepPagePrefix + slug, at one of the app's addresses (after its
+// login, for a protected app). The request wakes the app's project.
+func (a *API) asleepPage(w http.ResponseWriter, r *http.Request) {
+	host := r.Host
+	if h, _, err := net.SplitHostPort(host); err == nil {
+		host = h
+	}
+	row, err := a.svc.Q.GetAppBySlug(r.Context(), strings.TrimPrefix(r.URL.Path, proxy.AsleepPagePrefix))
+	if err != nil || !a.svc.AnswersHost(r.Context(), row, strings.TrimSuffix(host, ".")) {
+		writePage(w, http.StatusNotFound, noAppPage(a.cfg.PublicURL)) // not on another host
+		return
+	}
+	w.Header().Del("Strict-Transport-Security")
+	writePage(w, http.StatusServiceUnavailable, a.statePage(r, row, a.cfg.PublicURL, true))
 }
 
 func writePage(w http.ResponseWriter, status int, d pageData) {

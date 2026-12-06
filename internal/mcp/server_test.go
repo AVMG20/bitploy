@@ -180,7 +180,7 @@ func TestInitializeInstructionsAndTools(t *testing.T) {
 		deploy_files list_catalog deploy_catalog_app create_upload set_git_source deploy get_deployment list_deployments get_logs set_env
 		restart_app start_app stop_app rollback delete_app add_domain check_domain remove_domain get_metrics create_backup list_backups set_password_protection query_db cancel_deployment
 		list_projects get_project create_project list_service_templates add_service set_public_port
-		write_db list_env get_traffic set_backup_schedule update_catalog_app rename_project delete_project
+		write_db list_env get_traffic set_backup_schedule update_catalog_app rename_project set_project_sleep delete_project
 		get_storage delete_backup list_files get_dockerfile set_dockerfile list_activity`)
 	for _, n := range wantTools {
 		if got[n] == nil {
@@ -201,7 +201,7 @@ func TestInitializeInstructionsAndTools(t *testing.T) {
 			t.Errorf("%s should be destructive", n)
 		}
 	}
-	for _, n := range []string{"update_app", "set_git_source", "set_env", "set_password_protection", "set_backup_schedule", "rename_project"} {
+	for _, n := range []string{"update_app", "set_git_source", "set_env", "set_password_protection", "set_backup_schedule", "rename_project", "set_project_sleep"} {
 		if a := got[n].Annotations; a == nil || !a.IdempotentHint {
 			t.Errorf("%s should be idempotent", n)
 		}

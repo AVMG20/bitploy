@@ -73,13 +73,16 @@ type Service struct {
 	hub     *hub          // deployment state change notifications for long-polls
 	events  *Broker       // live events for the dashboard (events.go)
 
-	deployRT deployRuntime // in-memory coordination of deploy pipelines (deploy_runtime.go)
-	bringing sync.Map      // app id → "restarting" or "starting" while bringUp replaces its containers (apps_lifecycle.go)
-	ops      opsState      // metrics manager and domain-check settings (ops.go)
-	backup   backupState   // locks and restore state of /data backups (backups.go)
-	dbv      dbViewerState // helpers of the SQLite viewer that run (db_viewer.go)
-	adb      adminDBState  // the admin viewer of bitploy's own database (admin_db.go)
-	github   githubState   // installation token and repository caches (github.go)
+	deployRT   deployRuntime // in-memory coordination of deploy pipelines (deploy_runtime.go)
+	bringing   sync.Map      // app id → "restarting" or "starting" while bringUp replaces its containers (apps_lifecycle.go)
+	waking     sync.Map      // project id → true while it wakes up in the background (project_sleep.go)
+	wakeFailed sync.Map      // app id → when it last did not wake up (project_sleep.go)
+	sleepLocks sync.Map      // project id → *sync.Mutex held while it goes to sleep or wakes up (project_sleep.go)
+	ops        opsState      // metrics manager and domain-check settings (ops.go)
+	backup     backupState   // locks and restore state of /data backups (backups.go)
+	dbv        dbViewerState // helpers of the SQLite viewer that run (db_viewer.go)
+	adb        adminDBState  // the admin viewer of bitploy's own database (admin_db.go)
+	github     githubState   // installation token and repository caches (github.go)
 
 	appDomains appDomainCache // names of the extra app domains (app_domains.go)
 

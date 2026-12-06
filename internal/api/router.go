@@ -113,6 +113,11 @@ func NewWithStop(svc *app.Service, mcpHandler http.Handler, web fs.FS) (http.Han
 			a.downPage(w, r)
 			return
 		}
+		// Traefik sends every request to a sleeping app here (proxy.Route.Asleep).
+		if strings.HasPrefix(r.URL.Path, proxy.AsleepPagePrefix) {
+			a.asleepPage(w, r)
+			return
+		}
 		if slug, domain, ok := a.appHostSlug(r.Host); ok {
 			a.appPage(w, r, slug, domain)
 			return

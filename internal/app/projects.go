@@ -299,7 +299,10 @@ func (s *Service) projectView(ctx context.Context, a Actor, p db.Project) (Proje
 	v := Project{
 		ID: p.ID, Name: p.Name, CreatedAt: ts(p.CreatedAt), UpdatedAt: ts(p.UpdatedAt),
 		Network: dockerx.ProjectNetworkName(p.ID), Apps: s.appViews(ctx, a, rows),
-		Role: s.projectRole(ctx, a, p), Owner: UserBrief{ID: p.UserID},
+		Role: s.projectRole(ctx, a, p), Owner: UserBrief{ID: p.UserID}, SleepAfterHours: p.SleepAfterHours,
+	}
+	for _, r := range rows {
+		v.Asleep = v.Asleep || r.Asleep != 0
 	}
 	if v.Role == "" {
 		v.Role = "admin" // loadProject let only an admin's session through
@@ -420,12 +423,17 @@ func (s *Service) CreateProject(ctx context.Context, a Actor, in CreateProjectIn
 	return s.projectView(ctx, a, p)
 }
 
-// UpdateProject renames a project (its owner only). A renamed project stays
-// when it is empty.
+// UpdateProject renames a project and sets when it goes to sleep (its owner
+// only). A renamed project stays when it is empty.
 func (s *Service) UpdateProject(ctx context.Context, a Actor, ref string, in UpdateProjectInput) (Project, error) {
 	p, err := s.loadProject(ctx, a, ref, projectManage)
 	if err != nil {
 		return Project{}, err
+	}
+	if h := in.SleepAfterHours; h != nil && (*h < 0 || *h > MaxSleepAfterHours) {
+		return Project{}, apperr.BadRequest("sleep_after_hours_invalid",
+			fmt.Sprintf("sleep_after_hours must be 0 (never) or 1 to %d hours.", MaxSleepAfterHours),
+			"Pass a whole number of hours, or 0 to keep the project awake.")
 	}
 	if in.Name != nil {
 		name, ae := validProjectName(*in.Name)
@@ -443,6 +451,18 @@ func (s *Service) UpdateProject(ctx context.Context, a Actor, ref string, in Upd
 		}
 		s.Audit(ctx, a, "project.update", "project", p.ID, map[string]any{"name": name, "old_name": p.Name})
 		p.Name, p.UpdatedAt = name, now
+	}
+	if h := in.SleepAfterHours; h != nil {
+		// The idle time counts from now: turning it on never sleeps at once.
+		now := s.now()
+		if err := s.Q.SetProjectSleep(ctx, db.SetProjectSleepParams{SleepAfterHours: *h, AwakeSince: now, UpdatedAt: now, ID: p.ID}); err != nil {
+			return Project{}, apperr.Internal(err)
+		}
+		s.Audit(ctx, a, "project.sleep_settings", "project", p.ID, map[string]any{"name": p.Name, "sleep_after_hours": *h, "old_sleep_after_hours": p.SleepAfterHours})
+		p.SleepAfterHours, p.AwakeSince, p.UpdatedAt = *h, now, now
+		if *h == 0 && s.hasAsleep(ctx, p.ID) {
+			s.wakeInBackground(ctx, p.ID) // off: it stays awake from now
+		}
 	}
 	return s.projectView(ctx, a, p)
 }

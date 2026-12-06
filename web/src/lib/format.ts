@@ -17,6 +17,8 @@ export function appStatusInfo(status: string): { label: string; tone: Tone } {
       return { label: 'Crashed', tone: 'danger' }
     case 'stopped':
       return { label: 'Stopped', tone: 'muted' }
+    case 'sleeping':
+      return { label: 'Sleeping', tone: 'muted' }
     case 'new':
       return { label: 'Not deployed yet', tone: 'muted' }
     default:
@@ -37,7 +39,7 @@ export function canCancelDeployment(state: string): boolean {
  */
 export function deploymentStateInfo(state: string, appStatus?: string): { label: string; tone: Tone } {
   if (state === 'running') {
-    return appStatus === 'stopped' || appStatus === 'crashed' || appStatus === 'failed' ? { label: 'Current', tone: 'muted' } : { label: 'Live', tone: 'success' }
+    return appStatus === 'stopped' || appStatus === 'sleeping' || appStatus === 'crashed' || appStatus === 'failed' ? { label: 'Current', tone: 'muted' } : { label: 'Live', tone: 'success' }
   }
   switch (state as DeploymentState) {
     case 'queued':

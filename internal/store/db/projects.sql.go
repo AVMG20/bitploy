@@ -156,7 +156,7 @@ func (q *Queries) DeleteUnusedProjectInvite(ctx context.Context, arg DeleteUnuse
 }
 
 const getAppByProjectAlias = `-- name: GetAppByProjectAlias :one
-SELECT id, user_id, slug, name, type, port, health_path, dockerfile_path, context_dir, volume_enabled, memory_mb, cpu_millis, git_repo_url, git_branch, git_subdir, desired_state, status, status_message, current_deployment_id, deploy_seq, created_at, updated_at, volume_mb, volume_name, backup_schedule, backup_keep_mode, backup_keep, restore_backup_id, restore_safe_id, restore_resume, git_auto_deploy, git_last_push_at, protect_enabled, protect_username, protect_hash, build_mode, home_page, output_dir, catalog_id, catalog_version, base_domain, service_layout, compose_path, project_id, alias, template, template_version, backup_schedule_set, backup_default_at, created_by, on_root, github_repo_id FROM apps WHERE project_id = ? AND alias = ?
+SELECT id, user_id, slug, name, type, port, health_path, dockerfile_path, context_dir, volume_enabled, memory_mb, cpu_millis, git_repo_url, git_branch, git_subdir, desired_state, status, status_message, current_deployment_id, deploy_seq, created_at, updated_at, volume_mb, volume_name, backup_schedule, backup_keep_mode, backup_keep, restore_backup_id, restore_safe_id, restore_resume, git_auto_deploy, git_last_push_at, protect_enabled, protect_username, protect_hash, build_mode, home_page, output_dir, catalog_id, catalog_version, base_domain, service_layout, compose_path, project_id, alias, template, template_version, backup_schedule_set, backup_default_at, created_by, on_root, github_repo_id, asleep FROM apps WHERE project_id = ? AND alias = ?
 `
 
 type GetAppByProjectAliasParams struct {
@@ -220,12 +220,13 @@ func (q *Queries) GetAppByProjectAlias(ctx context.Context, arg GetAppByProjectA
 		&i.CreatedBy,
 		&i.OnRoot,
 		&i.GithubRepoID,
+		&i.Asleep,
 	)
 	return i, err
 }
 
 const getProject = `-- name: GetProject :one
-SELECT id, user_id, name, auto, created_at, updated_at FROM projects WHERE id = ?
+SELECT id, user_id, name, auto, created_at, updated_at, sleep_after_hours, awake_since FROM projects WHERE id = ?
 `
 
 func (q *Queries) GetProject(ctx context.Context, id string) (Project, error) {
@@ -238,6 +239,8 @@ func (q *Queries) GetProject(ctx context.Context, id string) (Project, error) {
 		&i.Auto,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.SleepAfterHours,
+		&i.AwakeSince,
 	)
 	return i, err
 }
@@ -393,7 +396,7 @@ func (q *Queries) IsProjectMember(ctx context.Context, arg IsProjectMemberParams
 }
 
 const listAppsByProject = `-- name: ListAppsByProject :many
-SELECT id, user_id, slug, name, type, port, health_path, dockerfile_path, context_dir, volume_enabled, memory_mb, cpu_millis, git_repo_url, git_branch, git_subdir, desired_state, status, status_message, current_deployment_id, deploy_seq, created_at, updated_at, volume_mb, volume_name, backup_schedule, backup_keep_mode, backup_keep, restore_backup_id, restore_safe_id, restore_resume, git_auto_deploy, git_last_push_at, protect_enabled, protect_username, protect_hash, build_mode, home_page, output_dir, catalog_id, catalog_version, base_domain, service_layout, compose_path, project_id, alias, template, template_version, backup_schedule_set, backup_default_at, created_by, on_root, github_repo_id FROM apps WHERE project_id = ? ORDER BY created_at, id
+SELECT id, user_id, slug, name, type, port, health_path, dockerfile_path, context_dir, volume_enabled, memory_mb, cpu_millis, git_repo_url, git_branch, git_subdir, desired_state, status, status_message, current_deployment_id, deploy_seq, created_at, updated_at, volume_mb, volume_name, backup_schedule, backup_keep_mode, backup_keep, restore_backup_id, restore_safe_id, restore_resume, git_auto_deploy, git_last_push_at, protect_enabled, protect_username, protect_hash, build_mode, home_page, output_dir, catalog_id, catalog_version, base_domain, service_layout, compose_path, project_id, alias, template, template_version, backup_schedule_set, backup_default_at, created_by, on_root, github_repo_id, asleep FROM apps WHERE project_id = ? ORDER BY created_at, id
 `
 
 func (q *Queries) ListAppsByProject(ctx context.Context, projectID string) ([]App, error) {
@@ -458,6 +461,7 @@ func (q *Queries) ListAppsByProject(ctx context.Context, projectID string) ([]Ap
 			&i.CreatedBy,
 			&i.OnRoot,
 			&i.GithubRepoID,
+			&i.Asleep,
 		); err != nil {
 			return nil, err
 		}
@@ -473,7 +477,7 @@ func (q *Queries) ListAppsByProject(ctx context.Context, projectID string) ([]Ap
 }
 
 const listAppsForUser = `-- name: ListAppsForUser :many
-SELECT id, user_id, slug, name, type, port, health_path, dockerfile_path, context_dir, volume_enabled, memory_mb, cpu_millis, git_repo_url, git_branch, git_subdir, desired_state, status, status_message, current_deployment_id, deploy_seq, created_at, updated_at, volume_mb, volume_name, backup_schedule, backup_keep_mode, backup_keep, restore_backup_id, restore_safe_id, restore_resume, git_auto_deploy, git_last_push_at, protect_enabled, protect_username, protect_hash, build_mode, home_page, output_dir, catalog_id, catalog_version, base_domain, service_layout, compose_path, project_id, alias, template, template_version, backup_schedule_set, backup_default_at, created_by, on_root, github_repo_id FROM apps
+SELECT id, user_id, slug, name, type, port, health_path, dockerfile_path, context_dir, volume_enabled, memory_mb, cpu_millis, git_repo_url, git_branch, git_subdir, desired_state, status, status_message, current_deployment_id, deploy_seq, created_at, updated_at, volume_mb, volume_name, backup_schedule, backup_keep_mode, backup_keep, restore_backup_id, restore_safe_id, restore_resume, git_auto_deploy, git_last_push_at, protect_enabled, protect_username, protect_hash, build_mode, home_page, output_dir, catalog_id, catalog_version, base_domain, service_layout, compose_path, project_id, alias, template, template_version, backup_schedule_set, backup_default_at, created_by, on_root, github_repo_id, asleep FROM apps
 WHERE apps.user_id = ?1
    OR (apps.project_id != '' AND apps.project_id IN (SELECT pm.project_id FROM project_members pm WHERE pm.user_id = ?1))
 ORDER BY created_at DESC
@@ -542,10 +546,43 @@ func (q *Queries) ListAppsForUser(ctx context.Context, userID string) ([]App, er
 			&i.CreatedBy,
 			&i.OnRoot,
 			&i.GithubRepoID,
+			&i.Asleep,
 		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listHalfAsleepProjects = `-- name: ListHalfAsleepProjects :many
+SELECT DISTINCT a.project_id FROM apps a
+WHERE a.asleep = 1
+  AND EXISTS (SELECT 1 FROM apps b WHERE b.project_id = a.project_id AND b.desired_state = 'running' AND b.current_deployment_id IS NOT NULL)
+ORDER BY a.project_id
+`
+
+// Projects with an app asleep and another one running: a start, deploy or
+// wake-up that bitploy did not finish (it restarted). The rest wakes too.
+func (q *Queries) ListHalfAsleepProjects(ctx context.Context) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, listHalfAsleepProjects)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var project_id string
+		if err := rows.Scan(&project_id); err != nil {
+			return nil, err
+		}
+		items = append(items, project_id)
 	}
 	if err := rows.Close(); err != nil {
 		return nil, err
@@ -673,7 +710,7 @@ func (q *Queries) ListProjectMembers(ctx context.Context, projectID string) ([]L
 }
 
 const listProjectsByUser = `-- name: ListProjectsByUser :many
-SELECT id, user_id, name, auto, created_at, updated_at FROM projects WHERE user_id = ? ORDER BY created_at DESC, id
+SELECT id, user_id, name, auto, created_at, updated_at, sleep_after_hours, awake_since FROM projects WHERE user_id = ? ORDER BY created_at DESC, id
 `
 
 func (q *Queries) ListProjectsByUser(ctx context.Context, userID string) ([]Project, error) {
@@ -692,6 +729,8 @@ func (q *Queries) ListProjectsByUser(ctx context.Context, userID string) ([]Proj
 			&i.Auto,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.SleepAfterHours,
+			&i.AwakeSince,
 		); err != nil {
 			return nil, err
 		}
@@ -708,7 +747,7 @@ func (q *Queries) ListProjectsByUser(ctx context.Context, userID string) ([]Proj
 
 const listProjectsForUser = `-- name: ListProjectsForUser :many
 
-SELECT projects.id, projects.user_id, projects.name, projects.auto, projects.created_at, projects.updated_at FROM projects
+SELECT projects.id, projects.user_id, projects.name, projects.auto, projects.created_at, projects.updated_at, projects.sleep_after_hours, projects.awake_since FROM projects
 LEFT JOIN project_positions pp ON pp.project_id = projects.id AND pp.user_id = ?1
 WHERE projects.user_id = ?1
    OR projects.id IN (SELECT pm.project_id FROM project_members pm WHERE pm.user_id = ?1)
@@ -735,6 +774,8 @@ func (q *Queries) ListProjectsForUser(ctx context.Context, userID string) ([]Pro
 			&i.Auto,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.SleepAfterHours,
+			&i.AwakeSince,
 		); err != nil {
 			return nil, err
 		}
@@ -785,6 +826,42 @@ func (q *Queries) ListSettledDeploymentRestarts(ctx context.Context) ([]ListSett
 	return items, nil
 }
 
+const listSleepyProjects = `-- name: ListSleepyProjects :many
+SELECT id, user_id, name, auto, created_at, updated_at, sleep_after_hours, awake_since FROM projects WHERE sleep_after_hours > 0 ORDER BY id
+`
+
+func (q *Queries) ListSleepyProjects(ctx context.Context) ([]Project, error) {
+	rows, err := q.db.QueryContext(ctx, listSleepyProjects)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Project{}
+	for rows.Next() {
+		var i Project
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.Name,
+			&i.Auto,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.SleepAfterHours,
+			&i.AwakeSince,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const markProjectInviteUsed = `-- name: MarkProjectInviteUsed :execrows
 UPDATE project_invites SET used_at = ?, used_by = ? WHERE id = ? AND used_at IS NULL AND expires_at > ?
 `
@@ -809,6 +886,36 @@ func (q *Queries) MarkProjectInviteUsed(ctx context.Context, arg MarkProjectInvi
 	return result.RowsAffected()
 }
 
+const projectLastDeployment = `-- name: ProjectLastDeployment :one
+SELECT CAST(COALESCE(MAX(COALESCE(d.finished_at, d.queued_at)), 0) AS INTEGER) FROM deployments d
+JOIN apps a ON a.id = d.app_id
+WHERE a.project_id = ?
+`
+
+// When the newest deployment of an app of the project ended (or was queued,
+// while it runs), or 0.
+func (q *Queries) ProjectLastDeployment(ctx context.Context, projectID string) (int64, error) {
+	row := q.db.QueryRowContext(ctx, projectLastDeployment, projectID)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const projectLastVisitHour = `-- name: ProjectLastVisitHour :one
+SELECT CAST(COALESCE(MAX(t.hour), 0) AS INTEGER) FROM traffic_hourly t
+JOIN apps a ON a.id = t.app_id
+WHERE a.project_id = ? AND t.visitors > 0
+`
+
+// The start of the newest hour in which an app of the project had a
+// visitor, or 0.
+func (q *Queries) ProjectLastVisitHour(ctx context.Context, projectID string) (int64, error) {
+	row := q.db.QueryRowContext(ctx, projectLastVisitHour, projectID)
+	var column_1 int64
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const renameProject = `-- name: RenameProject :exec
 UPDATE projects SET name = ?, updated_at = ? WHERE id = ?
 `
@@ -822,6 +929,25 @@ type RenameProjectParams struct {
 func (q *Queries) RenameProject(ctx context.Context, arg RenameProjectParams) error {
 	_, err := q.db.ExecContext(ctx, renameProject, arg.Name, arg.UpdatedAt, arg.ID)
 	return err
+}
+
+const setAppAsleep = `-- name: SetAppAsleep :execrows
+UPDATE apps SET desired_state = 'stopped', status = 'stopped', status_message = '', asleep = 1, updated_at = ?
+WHERE id = ? AND desired_state = 'running' AND current_deployment_id IS NOT NULL
+`
+
+type SetAppAsleepParams struct {
+	UpdatedAt int64
+	ID        string
+}
+
+// The project's sleep stops the app, if it still runs; a request wakes it.
+func (q *Queries) SetAppAsleep(ctx context.Context, arg SetAppAsleepParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, setAppAsleep, arg.UpdatedAt, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const setAppCreatedBy = `-- name: SetAppCreatedBy :exec
@@ -880,6 +1006,20 @@ func (q *Queries) SetAppTemplate(ctx context.Context, arg SetAppTemplateParams) 
 	return err
 }
 
+const setProjectAwake = `-- name: SetProjectAwake :exec
+UPDATE projects SET awake_since = ? WHERE id = ?
+`
+
+type SetProjectAwakeParams struct {
+	AwakeSince int64
+	ID         string
+}
+
+func (q *Queries) SetProjectAwake(ctx context.Context, arg SetProjectAwakeParams) error {
+	_, err := q.db.ExecContext(ctx, setProjectAwake, arg.AwakeSince, arg.ID)
+	return err
+}
+
 const setProjectManual = `-- name: SetProjectManual :exec
 UPDATE projects SET auto = 0, updated_at = ? WHERE id = ?
 `
@@ -892,6 +1032,29 @@ type SetProjectManualParams struct {
 // A project the user named or added an app to on purpose stays when it is empty.
 func (q *Queries) SetProjectManual(ctx context.Context, arg SetProjectManualParams) error {
 	_, err := q.db.ExecContext(ctx, setProjectManual, arg.UpdatedAt, arg.ID)
+	return err
+}
+
+const setProjectSleep = `-- name: SetProjectSleep :exec
+
+UPDATE projects SET sleep_after_hours = ?, awake_since = ?, updated_at = ? WHERE id = ?
+`
+
+type SetProjectSleepParams struct {
+	SleepAfterHours int64
+	AwakeSince      int64
+	UpdatedAt       int64
+	ID              string
+}
+
+// ---- sleep (project_sleep.go) ----
+func (q *Queries) SetProjectSleep(ctx context.Context, arg SetProjectSleepParams) error {
+	_, err := q.db.ExecContext(ctx, setProjectSleep,
+		arg.SleepAfterHours,
+		arg.AwakeSince,
+		arg.UpdatedAt,
+		arg.ID,
+	)
 	return err
 }
 

@@ -515,7 +515,7 @@ export const api = {
   orderProjects: (ids: string[]) => request<void>('PUT', paths.projectOrder, { body: { ids } }),
   project: (id: string) => request<Project>('GET', paths.project(id)),
   createProject: (input: { name: string }) => request<Project>('POST', paths.projects, { body: input }),
-  updateProject: (id: string, input: { name: string }) => request<Project>('PATCH', paths.project(id), { body: input }),
+  updateProject: (id: string, input: { name?: string; sleep_after_hours?: number }) => request<Project>('PATCH', paths.project(id), { body: input }),
   /** Starts every stopped app of the project, databases and services first. */
   startProject: (id: string) => request<ProjectPowerResult>('POST', paths.projectStart(id)),
   /** Stops every running app of the project, databases and services last. */

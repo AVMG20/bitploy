@@ -731,6 +731,9 @@ func (s *Service) queueDeployment(ctx context.Context, a Actor, app db.App, qs q
 	s.Audit(ctx, a, "deployment.queue", "deployment", depID, map[string]any{"app": app.Slug, "seq": seq, "source": qs.kind})
 	s.publishDeployment(depID)
 	s.Wake()
+	if s.hasAsleep(ctx, app.ProjectID) {
+		s.wakeInBackground(ctx, app.ProjectID) // while it builds: the new version needs its databases
+	}
 	d, err := s.Q.GetDeployment(ctx, depID)
 	if err != nil {
 		return Deployment{}, apperr.Internal(err)

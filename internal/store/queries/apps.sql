@@ -21,14 +21,15 @@ DELETE FROM apps WHERE id = ?;
 SELECT COUNT(*) FROM apps WHERE user_id = ?;
 
 -- name: SumAppResourcesByUser :one
--- Only apps that are meant to run and have a deployment reserve memory and CPU.
+-- Only apps that are meant to run and have a deployment reserve memory and
+-- CPU, and sleeping ones (a visit starts them, so they keep their share).
 -- Static sites (live deployment built from bitploy's nginx templates: kinds
 -- static, node-spa and node-static, see deploy.IsStaticKind) are free and not counted.
 SELECT CAST(COALESCE(SUM(a.memory_mb), 0) AS INTEGER) AS memory_mb,
        CAST(COALESCE(SUM(a.cpu_millis), 0) AS INTEGER) AS cpu_millis
 FROM apps a LEFT JOIN deployments d ON d.id = a.current_deployment_id
 WHERE a.user_id = ? AND a.id != ?
-  AND a.desired_state = 'running' AND a.current_deployment_id IS NOT NULL
+  AND (a.desired_state = 'running' OR a.asleep = 1) AND a.current_deployment_id IS NOT NULL
   AND COALESCE(d.build_kind, '') NOT IN ('static', 'node-spa', 'node-static');
 
 -- name: SumVolumeMBByUser :one
@@ -60,10 +61,10 @@ DELETE FROM slug_reservations WHERE slug = ?;
 DELETE FROM slug_reservations WHERE expires_at < ?;
 
 -- name: SetAppDesiredState :exec
-UPDATE apps SET desired_state = ?, status = ?, status_message = ?, updated_at = ? WHERE id = ?;
+UPDATE apps SET desired_state = ?, status = ?, status_message = ?, asleep = 0, updated_at = ? WHERE id = ?;
 
 -- name: SetAppCurrentDeployment :exec
-UPDATE apps SET current_deployment_id = ?, desired_state = 'running', status = 'running', status_message = '', updated_at = ? WHERE id = ?;
+UPDATE apps SET current_deployment_id = ?, desired_state = 'running', status = 'running', status_message = '', asleep = 0, updated_at = ? WHERE id = ?;
 
 -- name: NextDeploySeq :one
 UPDATE apps SET deploy_seq = deploy_seq + 1, updated_at = ? WHERE id = ? RETURNING deploy_seq;

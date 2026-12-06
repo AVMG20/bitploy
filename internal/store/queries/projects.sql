@@ -131,3 +131,41 @@ DELETE FROM project_invites WHERE expires_at < ? OR (used_at IS NOT NULL AND use
 
 -- name: CountProjectInvitesByCreatorSince :one
 SELECT COUNT(*) FROM project_invites WHERE created_by = ? AND created_at > ?;
+
+-- ---- sleep (project_sleep.go) ----
+
+-- name: SetProjectSleep :exec
+UPDATE projects SET sleep_after_hours = ?, awake_since = ?, updated_at = ? WHERE id = ?;
+
+-- name: SetProjectAwake :exec
+UPDATE projects SET awake_since = ? WHERE id = ?;
+
+-- name: ListSleepyProjects :many
+SELECT * FROM projects WHERE sleep_after_hours > 0 ORDER BY id;
+
+-- name: SetAppAsleep :execrows
+-- The project's sleep stops the app, if it still runs; a request wakes it.
+UPDATE apps SET desired_state = 'stopped', status = 'stopped', status_message = '', asleep = 1, updated_at = ?
+WHERE id = ? AND desired_state = 'running' AND current_deployment_id IS NOT NULL;
+
+-- name: ListHalfAsleepProjects :many
+-- Projects with an app asleep and another one running: a start, deploy or
+-- wake-up that bitploy did not finish (it restarted). The rest wakes too.
+SELECT DISTINCT a.project_id FROM apps a
+WHERE a.asleep = 1
+  AND EXISTS (SELECT 1 FROM apps b WHERE b.project_id = a.project_id AND b.desired_state = 'running' AND b.current_deployment_id IS NOT NULL)
+ORDER BY a.project_id;
+
+-- name: ProjectLastVisitHour :one
+-- The start of the newest hour in which an app of the project had a
+-- visitor, or 0.
+SELECT CAST(COALESCE(MAX(t.hour), 0) AS INTEGER) FROM traffic_hourly t
+JOIN apps a ON a.id = t.app_id
+WHERE a.project_id = ? AND t.visitors > 0;
+
+-- name: ProjectLastDeployment :one
+-- When the newest deployment of an app of the project ended (or was queued,
+-- while it runs), or 0.
+SELECT CAST(COALESCE(MAX(COALESCE(d.finished_at, d.queued_at)), 0) AS INTEGER) FROM deployments d
+JOIN apps a ON a.id = d.app_id
+WHERE a.project_id = ?;

@@ -206,7 +206,7 @@ export function appSourceText(app: App, templates: readonly ServiceTemplate[] = 
 
 // ---------------------------------------------------------------- status
 
-const STATUS_RANK: Record<string, number> = { failed: 0, crashed: 1, deploying: 2, restarting: 2, starting: 2, running: 3, stopped: 4, new: 5 }
+const STATUS_RANK: Record<string, number> = { failed: 0, crashed: 1, deploying: 2, restarting: 2, starting: 2, running: 3, stopped: 4, sleeping: 4, new: 5 }
 
 export interface ProjectHealth {
   /** The status to show for the whole project: the most urgent one of its apps. */
@@ -220,7 +220,9 @@ export function projectHealth(apps: readonly Pick<App, 'status'>[]): ProjectHeal
   let status = apps[0]!.status
   for (const a of apps) if ((STATUS_RANK[a.status] ?? 9) < (STATUS_RANK[status] ?? 9)) status = a.status
   // Some running and the rest stopped on purpose: the project counts as running.
-  if (status === 'stopped' && apps.some((a) => a.status === 'running')) status = 'running'
+  if ((status === 'stopped' || status === 'sleeping') && apps.some((a) => a.status === 'running')) status = 'running'
+  // Asleep and stopped by hand: the project sleeps.
+  if (status === 'stopped' && apps.some((a) => a.status === 'sleeping')) status = 'sleeping'
   return { status, running: apps.filter((a) => a.status === 'running').length, total: apps.length }
 }
 
@@ -240,6 +242,7 @@ export function projectHealthText(apps: readonly Pick<App, 'status' | 'slug' | '
   if (h.status === 'starting') return 'Starting'
   if (h.status === 'new') return 'Not deployed yet'
   if (h.running === h.total) return h.total === 1 ? 'Running' : `All ${h.total} running`
+  if (h.status === 'sleeping') return 'Asleep'
   if (h.running === 0) return 'Stopped'
   return `${h.running} of ${h.total} running`
 }

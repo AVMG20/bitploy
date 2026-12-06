@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -60,6 +61,9 @@ type Manager struct {
 
 	watchedUntil atomic.Int64 // unix nanos; see Watch
 	wake         chan struct{}
+
+	visitMu   sync.Mutex
+	lastVisit map[string]time.Time // app id -> newest request of a visitor (project sleep)
 }
 
 // New returns a Manager reading logPath.
@@ -166,7 +170,32 @@ func (m *Manager) handle(ctx context.Context, line []byte) {
 	if e.Country == "" {
 		e.Country = m.Geo.Country(e.IP)
 	}
+	if !IsBot(e.UserAgent) && FromSite(e) { // a visitor, as in the stats: not a scanner
+		m.sawVisit(id, e.Time)
+	}
 	m.agg.Add(id, e)
+}
+
+func (m *Manager) sawVisit(appID string, t time.Time) {
+	if t.IsZero() {
+		t = m.Now()
+	}
+	m.visitMu.Lock()
+	defer m.visitMu.Unlock()
+	if m.lastVisit == nil {
+		m.lastVisit = map[string]time.Time{}
+	}
+	if t.After(m.lastVisit[appID]) {
+		m.lastVisit[appID] = t
+	}
+}
+
+// LastVisit is the time of the app's newest request of a visitor (a browser
+// seen working in the site), read since bitploy started; zero when none.
+func (m *Manager) LastVisit(appID string) time.Time {
+	m.visitMu.Lock()
+	defer m.visitMu.Unlock()
+	return m.lastVisit[appID]
 }
 
 // appFor maps a router name to an app id. The table is reloaded every minute,
@@ -210,7 +239,12 @@ func (m *Manager) loadRoutes(ctx context.Context) {
 }
 
 // Forget drops the unsaved counts of a deleted app.
-func (m *Manager) Forget(appID string) { m.agg.Forget(appID) }
+func (m *Manager) Forget(appID string) {
+	m.agg.Forget(appID)
+	m.visitMu.Lock()
+	delete(m.lastVisit, appID)
+	m.visitMu.Unlock()
+}
 
 // Flush saves the counts gathered since the last flush, and how far the log has
 // been read, in one transaction. If that fails the counts go back into memory

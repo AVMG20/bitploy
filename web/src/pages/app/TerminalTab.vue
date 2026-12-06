@@ -46,8 +46,8 @@ const service = computed(() => (multi.value ? picked.value || defaultService.val
 
 // No container at all: never deployed, or stopped. Anything else (crashed,
 // a redeploy under way) is for bitploy to say.
-const noContainer = computed(() => !!data.value && (!data.value.current_deployment || data.value.status === 'stopped' || data.value.status === 'new'))
-const canStart = computed(() => !!data.value?.current_deployment && ['stopped', 'crashed', 'failed'].includes(data.value.status))
+const noContainer = computed(() => !!data.value && (!data.value.current_deployment || data.value.status === 'stopped' || data.value.status === 'sleeping' || data.value.status === 'new'))
+const canStart = computed(() => !!data.value?.current_deployment && ['stopped', 'sleeping', 'crashed', 'failed'].includes(data.value.status))
 
 const state = ref<TerminalState>(CONNECTING)
 const phase = computed(() => (noContainer.value ? 'not_running' : state.value.phase))

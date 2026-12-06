@@ -75,6 +75,7 @@ type App struct {
 	CreatedBy           string
 	OnRoot              int64
 	GithubRepoID        sql.NullInt64
+	Asleep              int64
 }
 
 type AppBackup struct {
@@ -414,12 +415,14 @@ type PasswordReset struct {
 }
 
 type Project struct {
-	ID        string
-	UserID    string
-	Name      string
-	Auto      int64
-	CreatedAt int64
-	UpdatedAt int64
+	ID              string
+	UserID          string
+	Name            string
+	Auto            int64
+	CreatedAt       int64
+	UpdatedAt       int64
+	SleepAfterHours int64
+	AwakeSince      int64
 }
 
 type ProjectInvite struct {

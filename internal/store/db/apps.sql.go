@@ -444,7 +444,7 @@ func (q *Queries) SetAppCatalogVersion(ctx context.Context, arg SetAppCatalogVer
 }
 
 const setAppCurrentDeployment = `-- name: SetAppCurrentDeployment :exec
-UPDATE apps SET current_deployment_id = ?, desired_state = 'running', status = 'running', status_message = '', updated_at = ? WHERE id = ?
+UPDATE apps SET current_deployment_id = ?, desired_state = 'running', status = 'running', status_message = '', asleep = 0, updated_at = ? WHERE id = ?
 `
 
 type SetAppCurrentDeploymentParams struct {
@@ -459,7 +459,7 @@ func (q *Queries) SetAppCurrentDeployment(ctx context.Context, arg SetAppCurrent
 }
 
 const setAppDesiredState = `-- name: SetAppDesiredState :exec
-UPDATE apps SET desired_state = ?, status = ?, status_message = ?, updated_at = ? WHERE id = ?
+UPDATE apps SET desired_state = ?, status = ?, status_message = ?, asleep = 0, updated_at = ? WHERE id = ?
 `
 
 type SetAppDesiredStateParams struct {
@@ -567,7 +567,7 @@ SELECT CAST(COALESCE(SUM(a.memory_mb), 0) AS INTEGER) AS memory_mb,
        CAST(COALESCE(SUM(a.cpu_millis), 0) AS INTEGER) AS cpu_millis
 FROM apps a LEFT JOIN deployments d ON d.id = a.current_deployment_id
 WHERE a.user_id = ? AND a.id != ?
-  AND a.desired_state = 'running' AND a.current_deployment_id IS NOT NULL
+  AND (a.desired_state = 'running' OR a.asleep = 1) AND a.current_deployment_id IS NOT NULL
   AND COALESCE(d.build_kind, '') NOT IN ('static', 'node-spa', 'node-static')
 `
 
@@ -581,7 +581,8 @@ type SumAppResourcesByUserRow struct {
 	CpuMillis int64
 }
 
-// Only apps that are meant to run and have a deployment reserve memory and CPU.
+// Only apps that are meant to run and have a deployment reserve memory and
+// CPU, and sleeping ones (a visit starts them, so they keep their share).
 // Static sites (live deployment built from bitploy's nginx templates: kinds
 // static, node-spa and node-static, see deploy.IsStaticKind) are free and not counted.
 func (q *Queries) SumAppResourcesByUser(ctx context.Context, arg SumAppResourcesByUserParams) (SumAppResourcesByUserRow, error) {

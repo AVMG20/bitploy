@@ -33,6 +33,9 @@ func (s *Service) bringUp(ctx context.Context, a Actor, ref, action string, forc
 	if _, err := s.activeUser(ctx, row.UserID); err != nil {
 		return App{}, err
 	}
+	if action != "" && s.hasAsleep(ctx, row.ProjectID) {
+		s.wakeProject(context.WithoutCancel(ctx), row.ProjectID) // started by hand: the whole sleeping project wakes, services first
+	}
 	if !s.settled(row.ID) {
 		return App{}, busyErr()
 	}
@@ -42,6 +45,9 @@ func (s *Service) bringUp(ctx context.Context, a Actor, ref, action string, forc
 	row, err = s.Q.GetApp(ctx, row.ID)
 	if err != nil {
 		return App{}, appNotFound(ref)
+	}
+	if action == "" && row.Asleep == 0 { // a wake-up (wakeProject): stopped or started meanwhile
+		return s.appView(ctx, a, row), nil
 	}
 	if !row.CurrentDeploymentID.Valid {
 		return App{}, apperr.Conflict("app_not_deployed", "This app has not been deployed yet, so there is nothing to "+map[bool]string{true: "restart", false: "start"}[force]+".",
@@ -85,7 +91,10 @@ func (s *Service) bringUp(ctx context.Context, a Actor, ref, action string, forc
 	if len(only) > 0 {
 		meta["service"] = only[0]
 	}
-	s.Audit(ctx, a, action, "app", row.ID, meta)
+	if action != "" { // a wake-up is in the log once, for the project
+		s.Audit(ctx, a, action, "app", row.ID, meta)
+	}
+	s.projectAwake(ctx, row.ProjectID) // a start is a use: the idle time starts again
 	fresh, _ := s.Q.GetApp(ctx, row.ID)
 	return s.appView(ctx, a, fresh), nil
 }
@@ -165,7 +174,16 @@ func (s *Service) stopApp(ctx context.Context, a Actor, row db.App) error {
 	}); err != nil {
 		return apperr.Internal(err)
 	}
-	// Take the route away first so the catch-all answers "This app is stopped".
+	s.takeDownLocked(ctx, row)
+	s.Audit(ctx, a, "app.stop", "app", row.ID, map[string]any{"slug": row.Slug})
+	return nil
+}
+
+// takeDownLocked brings the route of an app that was just marked stopped (or
+// asleep) in line, then stops its containers. The caller holds the app lock.
+func (s *Service) takeDownLocked(ctx context.Context, row db.App) {
+	// Take the route away first so the catch-all answers "This app is stopped"
+	// (a sleeping app's route sends its visitors to the page that wakes it).
 	// If that fails, still stop the containers: the reconciler rewrites routes.
 	if err := s.syncRouteLocked(ctx, row.ID); err != nil {
 		s.Log.Warn("remove route of stopped app", "app", row.Slug, "err", err)
@@ -180,8 +198,6 @@ func (s *Service) stopApp(ctx context.Context, a Actor, row db.App) error {
 			}
 		}
 	}
-	s.Audit(ctx, a, "app.stop", "app", row.ID, map[string]any{"slug": row.Slug})
-	return nil
 }
 
 // StopAllForUser stops every app of a user and closes their public ports
@@ -197,10 +213,11 @@ func (s *Service) StopAllForUser(ctx context.Context, userID string) error {
 		if err := s.closePublicPort(ctx, System, r, "user_suspended"); err != nil && first == nil {
 			first = err
 		}
-		if r.DesiredState == "stopped" {
+		if r.DesiredState == "stopped" && r.Asleep == 0 {
 			s.cancelAllDeployments(ctx, r.ID) // a queued deploy would start it again
 			continue
 		}
+		// Running, or asleep (a visit would start it): stop it for good.
 		if err := s.stopApp(ctx, System, r); err != nil && first == nil {
 			first = err
 		}

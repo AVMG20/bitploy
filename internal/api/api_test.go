@@ -10,6 +10,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -818,6 +819,98 @@ func TestDownPage(t *testing.T) {
 				t.Errorf("%s: the CSP hash does not cover the script", tt.slug)
 			}
 		}
+	}
+}
+
+// Traefik sends every request to a sleeping app to the asleep page, at the
+// app's own address. A browser's request wakes the project (here it cannot
+// start: no Docker); a bot's does not, and gets no reload script.
+func TestAsleepPage(t *testing.T) {
+	e := newEnv(t)
+	u, _ := e.svc.CreateUser(context.Background(), "me@example.nl", "Me", "password-1234", false)
+	db := e.svc.Store.DB
+	if _, err := db.Exec(`INSERT INTO projects (id, user_id, name, created_at, updated_at) VALUES ('prj_1', ?, 'Blog', 1, 1)`, u.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO apps (id, user_id, slug, name, status, desired_state, asleep, project_id, created_at, updated_at)
+		VALUES ('app_blog', ?, 'blog', 'blog', 'stopped', 'stopped', 1, 'prj_1', 1, 1)`, u.ID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`INSERT INTO deployments (id, app_id, seq, state, source_kind, channel, queued_at, finished_at) VALUES ('dep_1', 'app_blog', 1, 'running', 'files', 'api', 1, 1)`); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Exec(`UPDATE apps SET current_deployment_id = 'dep_1' WHERE id = 'app_blog'`); err != nil {
+		t.Fatal(err)
+	}
+	at := func(host, ua string) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("GET", proxy.AsleepPagePrefix+"blog", nil)
+		r.Host = host
+		r.Header.Set("User-Agent", ua)
+		r.Header.Set("Sec-Fetch-Mode", "navigate") // a browser opening a page
+		w := httptest.NewRecorder()
+		e.h.ServeHTTP(w, r)
+		return w
+	}
+	get := func(ua string) *httptest.ResponseRecorder { return at("blog.bitploy.test:443", ua) }
+	// Only at one of the app's own addresses: not on the dashboard's host,
+	// where it would skip a protected app's login.
+	dash, _ := url.Parse(e.svc.Cfg.PublicURL)
+	for _, h := range []string{dash.Host, "other.bitploy.test", "www.example.com"} {
+		if w := at(h, "Mozilla/5.0 Safari"); w.Code != 404 {
+			t.Errorf("asleep page on %s: %d", h, w.Code)
+		}
+	}
+	w := get("Googlebot/2.1")
+	if body := w.Body.String(); w.Code != 503 || !strings.Contains(body, "taking a nap") || strings.Contains(body, "<script>") {
+		t.Errorf("bot: %d %q", w.Code, body)
+	}
+	// Neither does a scanner with a browser's user agent, nor the down page
+	// (any host, no login).
+	r := httptest.NewRequest("GET", proxy.AsleepPagePrefix+"blog", nil)
+	r.Host = "blog.bitploy.test"
+	r.Header.Set("User-Agent", "Mozilla/5.0 Safari")
+	e.h.ServeHTTP(httptest.NewRecorder(), r)
+	r = httptest.NewRequest("GET", proxy.DownPagePrefix+"blog", nil)
+	r.Header.Set("User-Agent", "Mozilla/5.0 Safari")
+	r.Header.Set("Sec-Fetch-Mode", "navigate")
+	e.h.ServeHTTP(httptest.NewRecorder(), r)
+	var since int64
+	_ = db.QueryRow(`SELECT awake_since FROM projects WHERE id = 'prj_1'`).Scan(&since)
+	if since != 0 {
+		t.Error("a bot, scanner or the down page woke the project")
+	}
+	w = get("Mozilla/5.0 (Macintosh) Safari/605.1.15")
+	if body := w.Body.String(); w.Code != 503 || !strings.Contains(body, "Waking up") || !strings.Contains(body, "<script>") || w.Header().Get("Retry-After") == "" {
+		t.Errorf("browser: %d %q", w.Code, body)
+	}
+	if w.Header().Get("Strict-Transport-Security") != "" {
+		t.Error("HSTS on an app's address")
+	}
+	// The wake-up runs in the background and fails without Docker; the page
+	// says so instead of trying again on every reload.
+	deadline := time.Now().Add(10 * time.Second)
+	for !strings.Contains(get("Mozilla/5.0 Safari").Body.String(), "could not be started") {
+		if time.Now().After(deadline) {
+			t.Fatal("the failed wake-up is not shown")
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	// A browser without Sec-Fetch headers (Safari before 16.4) asks for HTML:
+	// it gets the wake-up, not the nap page.
+	r = httptest.NewRequest("GET", proxy.AsleepPagePrefix+"blog", nil)
+	r.Host = "blog.bitploy.test"
+	r.Header.Set("User-Agent", "Mozilla/5.0 (iPhone) Safari/604.1")
+	r.Header.Set("Accept", "text/html,application/xhtml+xml,*/*;q=0.8")
+	w = httptest.NewRecorder()
+	e.h.ServeHTTP(w, r)
+	if strings.Contains(w.Body.String(), "taking a nap") {
+		t.Errorf("old browser: %q", w.Body.String())
+	}
+	r = httptest.NewRequest("GET", proxy.AsleepPagePrefix+"gone", nil)
+	w = httptest.NewRecorder()
+	e.h.ServeHTTP(w, r)
+	if !strings.Contains(w.Body.String(), "Just tumbleweed") {
+		t.Errorf("deleted app: %d %q", w.Code, w.Body.String())
 	}
 }
 

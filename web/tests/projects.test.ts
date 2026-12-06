@@ -201,6 +201,8 @@ test('projectHealth shows the most urgent status', () => {
   assert.equal(projectHealth([{ status: 'running' }, { status: 'deploying' }]).status, 'deploying')
   assert.equal(projectHealth([{ status: 'running' }, { status: 'stopped' }]).status, 'running')
   assert.equal(projectHealth([{ status: 'stopped' }]).status, 'stopped')
+  assert.equal(projectHealth([{ status: 'sleeping' }, { status: 'stopped' }]).status, 'sleeping')
+  assert.equal(projectHealth([{ status: 'sleeping' }, { status: 'running' }]).status, 'running')
 })
 
 test('projectHealthText says the same thing on the card and the page', () => {
@@ -211,6 +213,7 @@ test('projectHealthText says the same thing on the card and the page', () => {
   assert.equal(projectHealthText([a('web', 'running'), a('api', 'running')]), 'All 2 running')
   assert.equal(projectHealthText([a('web', 'running'), a('api', 'stopped')]), '1 of 2 running')
   assert.equal(projectHealthText([a('web', 'stopped')]), 'Stopped')
+  assert.equal(projectHealthText([a('web', 'sleeping'), a('db', 'sleeping')]), 'Asleep')
   assert.equal(projectHealthText([a('web', 'new')]), 'Not deployed yet')
 })
 

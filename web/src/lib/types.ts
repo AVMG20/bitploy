@@ -218,7 +218,8 @@ export interface GitSource {
 }
 
 /** `restarting` and `starting` only while a restart or start replaces the app's containers. */
-export type AppStatus = 'new' | 'deploying' | 'running' | 'stopped' | 'failed' | 'crashed' | 'restarting' | 'starting'
+/** sleeping: its project went to sleep after hours without visitors; the next visit starts it. */
+export type AppStatus = 'new' | 'deploying' | 'running' | 'stopped' | 'sleeping' | 'failed' | 'crashed' | 'restarting' | 'starting'
 
 export interface DeployError {
   code: string
@@ -552,6 +553,10 @@ export interface Project {
   owner?: UserBrief
   /** How many users the project is shared with, besides its owner. */
   member_count?: number
+  /** Hours without visitors before every app of the project is stopped; the next visit starts them again. 0: never. */
+  sleep_after_hours?: number
+  /** True while the project is asleep. */
+  asleep?: boolean
   apps: App[]
 }
 

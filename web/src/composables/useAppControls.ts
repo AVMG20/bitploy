@@ -24,8 +24,8 @@ export function useAppControls(slug: MaybeRefOrGetter<string>, app: MaybeRefOrGe
   const dep = computed(() => data.value?.current_deployment ?? null)
   // A failed first deploy has no live version, but its source (or the linked repository) can be built again.
   const canRebuild = computed(() => !!data.value && (!!dep.value || !!data.value.git_source || data.value.status !== 'new'))
-  const canStart = computed(() => !!data.value && ['stopped', 'crashed', 'failed'].includes(data.value.status) && !!dep.value)
-  const canStop = computed(() => !!data.value && ['running', 'deploying'].includes(data.value.status))
+  const canStart = computed(() => !!data.value && ['stopped', 'sleeping', 'crashed', 'failed'].includes(data.value.status) && !!dep.value)
+  const canStop = computed(() => !!data.value && ['running', 'deploying', 'sleeping'].includes(data.value.status))
   const busy = computed(() => actions.redeploy.isPending.value || actions.restart.isPending.value || actions.start.isPending.value || actions.stop.isPending.value)
   const shownStatus = computed(() => (actions.restart.isPending.value ? 'restarting' : actions.start.isPending.value ? 'starting' : (data.value?.status ?? '')))
 

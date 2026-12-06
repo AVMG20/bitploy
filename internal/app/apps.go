@@ -602,7 +602,7 @@ func (s *Service) UpdateApp(ctx context.Context, a Actor, ref string, in UpdateA
 		if err := validResources(p.MemoryMb, p.CpuMillis); err != nil {
 			return App{}, err
 		}
-		if appConsumes(row) {
+		if appConsumes(row) || row.Asleep != 0 { // asleep: it starts with the next visit
 			if err := s.checkResourceQuota(ctx, owner, row.ID, p.MemoryMb, p.CpuMillis); err != nil {
 				return App{}, err
 			}
@@ -1270,7 +1270,7 @@ func (s *Service) checkConsumeQuota(ctx context.Context, app db.App, mem, cpu, e
 }
 
 // checkResourceQuota verifies the sum of the memory and CPU of the user's
-// running apps (desired state running, with a deployment), with this app
+// running and sleeping apps (with a deployment), with this app
 // (excludeID, may be "") counted at mem and cpu.
 func (s *Service) checkResourceQuota(ctx context.Context, u db.User, excludeID string, mem, cpu int64) error {
 	if u.Overallocate != 0 {
@@ -1367,6 +1367,9 @@ func (s *Service) appView(ctx context.Context, a Actor, r db.App) App {
 		HealthPath: r.HealthPath, DockerfilePath: r.DockerfilePath, ContextDir: r.ContextDir, BuildMode: r.BuildMode, ComposePath: r.ComposePath, ServiceLayout: r.ServiceLayout, HomePage: r.HomePage, OutputDir: r.OutputDir,
 		Volume: r.VolumeEnabled != 0, VolumeMB: r.VolumeMb, MemoryMB: r.MemoryMb, CPUMillis: r.CpuMillis,
 		Domains: []Domain{}, CreatedAt: ts(r.CreatedAt), UpdatedAt: ts(r.UpdatedAt),
+	}
+	if r.Asleep != 0 {
+		v.Status = "sleeping"
 	}
 	if st := s.bringingStatus(r.ID); st != "" {
 		v.Status, v.StatusMessage = st, ""

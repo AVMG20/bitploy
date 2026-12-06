@@ -34,7 +34,16 @@ type Route struct {
 	// live routers on the internal entrypoint never get it: bitploy's health
 	// checks and swap checks send no credentials.
 	Auth *BasicAuth
+	// Asleep: the app's project put it to sleep (no Upstream). Its public
+	// routers stay, but send every request to bitploy's page at
+	// AsleepPagePrefix + slug, which wakes the project. Their names start
+	// with "asleep-", not "app-": those requests are not the app's traffic.
+	Asleep bool
 }
+
+// Empty reports whether the route has nothing to serve: no running app, no
+// candidate and no sleeping app. Its file is removed then.
+func (r Route) Empty() bool { return r.Upstream == "" && r.Candidate == "" && !r.Asleep }
 
 // BasicAuth is one login for an app. Hash is a bcrypt hash made by HashPassword.
 type BasicAuth struct {
@@ -92,6 +101,10 @@ func DownMiddlewareName(slug string) string { return "app-" + slug + "_down" }
 // app does not answer, followed by the app slug.
 const DownPagePrefix = "/_bitploy/down/"
 
+// AsleepPagePrefix is the path on bitploy that serves the page of a sleeping
+// app (and wakes it), followed by the app slug.
+const AsleepPagePrefix = "/_bitploy/asleep/"
+
 // CatchAllService is the Traefik service of bitploy itself (_catchall.yml).
 const CatchAllService = "bitploy-catchall"
 
@@ -146,11 +159,17 @@ type router struct {
 	Middlewares []string `yaml:"middlewares,omitempty"`
 }
 
-// middleware is a Traefik middleware: response headers, basic auth or an error page.
+// middleware is a Traefik middleware: response headers, basic auth, an
+// error page or a new path.
 type middleware struct {
-	Headers   *headersConf   `yaml:"headers,omitempty"`
-	BasicAuth *basicAuthConf `yaml:"basicAuth,omitempty"`
-	Errors    *errorsConf    `yaml:"errors,omitempty"`
+	Headers     *headersConf     `yaml:"headers,omitempty"`
+	BasicAuth   *basicAuthConf   `yaml:"basicAuth,omitempty"`
+	Errors      *errorsConf      `yaml:"errors,omitempty"`
+	ReplacePath *replacePathConf `yaml:"replacePath,omitempty"`
+}
+
+type replacePathConf struct {
+	Path string `yaml:"path"`
 }
 
 // errorsConf is Traefik's errors middleware (v3.4+ for statusRewrites).
@@ -218,17 +237,13 @@ func (w *Writer) Render(r Route) ([]byte, error) {
 		f.HTTP.Middlewares = map[string]middleware{cname: headerMiddleware(CandidateHeader, r.Slug)}
 		f.HTTP.Routers[cname] = router{Rule: fmt.Sprintf("Host(`%s`)", CandidateHost(r.Slug)), EntryPoints: []string{ep}, Service: cname, Middlewares: []string{cname}}
 	}
-	if r.Upstream == "" {
+	if r.Upstream == "" && !r.Asleep {
 		return yaml.Marshal(&f)
 	}
-	f.HTTP.Services[name] = newService(r.Upstream)
-
 	if f.HTTP.Middlewares == nil {
 		f.HTTP.Middlewares = map[string]middleware{}
 	}
-	dname := DownMiddlewareName(r.Slug)
-	f.HTTP.Middlewares[dname] = downMiddleware(r.Slug)
-	public := []string{dname} // middlewares of every public router
+	var public []string // middlewares of every public router
 	if r.Auth != nil {
 		aname := AuthMiddlewareName(r.Slug)
 		f.HTTP.Middlewares[aname] = middleware{BasicAuth: &basicAuthConf{
@@ -236,26 +251,48 @@ func (w *Writer) Render(r Route) ([]byte, error) {
 		}}
 		public = append(public, aname)
 	}
-
-	f.HTTP.Routers[name] = router{Rule: fmt.Sprintf("Host(`%s`)", r.Host), EntryPoints: []string{w.entry()}, Service: name, Middlewares: public, TLS: w.publicTLS()}
-	lname := name + "_live"
-	f.HTTP.Middlewares[lname] = headerMiddleware(UpstreamHeader, r.Upstream)
-	f.HTTP.Routers[lname] = router{Rule: fmt.Sprintf("Host(`%s`)", LiveHost(r.Slug)), EntryPoints: []string{w.internal()}, Service: name, Middlewares: []string{lname}}
+	// The public routers: the app's own hostname, its root, its extra names
+	// and custom domains.
+	type pub struct{ name, host string }
+	routers := []pub{{name, r.Host}}
 	if r.Root != "" {
-		f.HTTP.Routers[RootRouterName(r.Slug)] = router{Rule: fmt.Sprintf("Host(`%s`)", r.Root), EntryPoints: []string{w.entry()}, Service: name, Middlewares: public, TLS: w.publicTLS()}
+		routers = append(routers, pub{RootRouterName(r.Slug), r.Root})
 	}
 	names := append([]string(nil), r.Names...)
 	sort.Strings(names)
-	for _, h := range names {
-		f.HTTP.Routers[hostRouterName(r.Slug, h)] = router{Rule: fmt.Sprintf("Host(`%s`)", h), EntryPoints: []string{w.entry()}, Service: name, Middlewares: public, TLS: w.publicTLS()}
-	}
 	custom := append([]string(nil), r.Custom...)
 	sort.Strings(custom)
-	for _, h := range custom {
-		f.HTTP.Routers[hostRouterName(r.Slug, h)] = router{Rule: fmt.Sprintf("Host(`%s`)", h), EntryPoints: []string{w.entry()}, Service: name, Middlewares: public, TLS: w.publicTLS()}
+	for _, h := range append(names, custom...) {
+		routers = append(routers, pub{hostRouterName(r.Slug, h), h})
+	}
+
+	service := name
+	if r.Upstream == "" { // asleep: bitploy answers, and wakes the app
+		sname := AsleepRouterName(r.Slug)
+		f.HTTP.Middlewares[sname] = middleware{ReplacePath: &replacePathConf{Path: AsleepPagePrefix + r.Slug}}
+		public = append(public, sname)
+		service = CatchAllService
+		for i := range routers {
+			routers[i].name = "asleep-" + strings.TrimPrefix(routers[i].name, "app-")
+		}
+	} else {
+		f.HTTP.Services[name] = newService(r.Upstream)
+		dname := DownMiddlewareName(r.Slug)
+		f.HTTP.Middlewares[dname] = downMiddleware(r.Slug)
+		public = append([]string{dname}, public...)
+		lname := name + "_live"
+		f.HTTP.Middlewares[lname] = headerMiddleware(UpstreamHeader, r.Upstream)
+		f.HTTP.Routers[lname] = router{Rule: fmt.Sprintf("Host(`%s`)", LiveHost(r.Slug)), EntryPoints: []string{w.internal()}, Service: name, Middlewares: []string{lname}}
+	}
+	for _, p := range routers {
+		f.HTTP.Routers[p.name] = router{Rule: fmt.Sprintf("Host(`%s`)", p.host), EntryPoints: []string{w.entry()}, Service: service, Middlewares: public, TLS: w.publicTLS()}
 	}
 	return yaml.Marshal(&f)
 }
+
+// AsleepRouterName is the router of a sleeping app's own hostname, and the
+// middleware that sends its requests to bitploy's page.
+func AsleepRouterName(slug string) string { return "asleep-" + slug }
 
 func (w *Writer) internal() string {
 	if w.InternalEntryPoint != "" {
@@ -282,7 +319,7 @@ func newService(url string) service {
 // Write stores the route file for an app. With neither Upstream nor
 // Candidate the file is removed so the low-priority catch-all router answers.
 func (w *Writer) Write(r Route) error {
-	if r.Upstream == "" && r.Candidate == "" {
+	if r.Empty() {
 		return w.Remove(r.Slug)
 	}
 	b, err := w.Render(r)

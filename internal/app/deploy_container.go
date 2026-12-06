@@ -311,6 +311,8 @@ func (s *Service) desiredRoute(ctx context.Context, app db.App) proxy.Route {
 				r.Upstream = s.publicUpstream(ctx, app, d)
 			}
 		}
+		// A sleeping app keeps its addresses: a request there wakes it.
+		r.Asleep = app.Asleep != 0
 		r.Candidate = s.candidate(app.ID)
 		if app.ProtectEnabled != 0 {
 			r.Auth = &proxy.BasicAuth{User: app.ProtectUsername, Hash: app.ProtectHash}

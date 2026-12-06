@@ -11,6 +11,7 @@ import SettingsSection from '@/components/SettingsSection.vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { Switch } from '@/components/ui/switch'
 import { deletingProjects, keys } from '@/composables/queries'
 import type { ProjectList } from '@/composables/queries'
 import { useProjectData } from '@/composables/useProjectData'
@@ -19,8 +20,9 @@ import { friendlyError } from '@/lib/errors'
 import { toastError, toastOk } from '@/lib/notify'
 import { ownerName } from '@/lib/projects'
 
-// The project's name, and deleting it with everything in it. Both are up to
-// its owner: someone it is shared with sees the name and can leave.
+// The project's name, when it goes to sleep, and deleting it with everything
+// in it. All are up to its owner: someone it is shared with sees them and can
+// leave.
 const props = defineProps<{ projectId: string }>()
 const router = useRouter()
 const qc = useQueryClient()
@@ -42,6 +44,37 @@ const rename = useMutation({
 })
 const renameError = computed(() => (rename.error.value ? friendlyError(rename.error.value).message : ''))
 const unchanged = computed(() => name.value.trim() === (project.value?.name ?? ''))
+
+// Sleep: after this many hours without visitors every app of the project
+// stops; the next visit starts them again.
+const MAX_SLEEP_HOURS = 720
+const savedHours = computed(() => project.value?.sleep_after_hours ?? 0)
+const sleepOn = ref(false)
+const sleepHours = ref('24')
+watch(
+  savedHours,
+  (h) => {
+    sleepOn.value = h > 0
+    if (h > 0) sleepHours.value = String(h)
+  },
+  { immediate: true },
+)
+const hoursValue = computed(() => (sleepOn.value ? Number(sleepHours.value) : 0))
+const hoursValid = computed(() => !sleepOn.value || (Number.isInteger(hoursValue.value) && hoursValue.value >= 1 && hoursValue.value <= MAX_SLEEP_HOURS))
+const sleepUnchanged = computed(() => hoursValue.value === savedHours.value)
+const hasPublicPort = computed(() => apps.value.some((a) => !!a.public_port?.enabled))
+const saveSleep = useMutation({
+  mutationFn: () => api.updateProject(props.projectId, { sleep_after_hours: hoursValue.value }),
+  onSuccess: (p) => {
+    const h = p.sleep_after_hours ?? 0
+    toastOk(h > 0 ? `Sleeps after ${h} ${h === 1 ? 'hour' : 'hours'} without visitors` : 'The project stays awake')
+    void qc.invalidateQueries({ queryKey: keys.projects })
+  },
+})
+const sleepError = computed(() => {
+  if (!hoursValid.value) return `Enter a whole number of hours from 1 to ${MAX_SLEEP_HOURS}.`
+  return saveSleep.error.value ? friendlyError(saveSleep.error.value).message : ''
+})
 
 const deleteOpen = ref(false)
 // Deleting stops and removes every app, which takes a while: the dialog
@@ -101,6 +134,44 @@ const deleteText = computed(() => {
           <template #hint>Up to 80 characters.</template>
           <template v-if="isOwner" #actions>
             <Button type="submit" :disabled="!name.trim() || unchanged || rename.isPending.value">{{ rename.isPending.value ? 'Saving...' : 'Save name' }}</Button>
+          </template>
+        </FormCard>
+      </form>
+
+      <form novalidate @submit.prevent="hoursValid && !sleepUnchanged && saveSleep.mutate()">
+        <FormCard title="Sleep when unused" description="Stops every app and database of this project after a while without visitors, so they use no memory. The next visit starts them again: visitors see a short Waking up page, usually for a few seconds.">
+          <div class="grid gap-4">
+            <div class="flex items-center gap-3">
+              <Switch id="project-sleep" v-model="sleepOn" :disabled="!isOwner" data-testid="project-sleep-switch" />
+              <Label for="project-sleep">Put this project to sleep when nobody uses it</Label>
+            </div>
+            <div v-if="sleepOn" class="grid gap-2">
+              <Label for="project-sleep-hours">Hours without visitors</Label>
+              <div class="flex items-center gap-2">
+                <Input
+                  id="project-sleep-hours"
+                  v-model="sleepHours"
+                  type="number"
+                  inputmode="numeric"
+                  min="1"
+                  :max="MAX_SLEEP_HOURS"
+                  step="1"
+                  class="w-28"
+                  :disabled="!isOwner"
+                  :aria-invalid="!!sleepError || undefined"
+                  data-testid="project-sleep-hours"
+                />
+                <span class="text-sm text-muted-foreground">hours</span>
+              </div>
+              <p v-if="sleepError" class="text-[0.8rem] text-destructive">{{ sleepError }}</p>
+            </div>
+            <p v-if="project.asleep" class="text-sm text-muted-foreground">Asleep now. The next visit to one of its apps wakes it up.</p>
+            <p v-if="sleepOn && hasPublicPort" class="text-sm text-muted-foreground">An app here has a public port, so the project stays awake until that port is closed.</p>
+            <p v-if="!isOwner" class="text-sm text-muted-foreground">Only {{ ownerName(project) }}, who owns the project, can change this.</p>
+          </div>
+          <template #hint>Only a visit in a browser counts and wakes it: bots, API calls and webhooks get an error while it sleeps, and scheduled jobs do not run.</template>
+          <template v-if="isOwner" #actions>
+            <Button type="submit" :disabled="!hoursValid || sleepUnchanged || saveSleep.isPending.value">{{ saveSleep.isPending.value ? 'Saving...' : 'Save' }}</Button>
           </template>
         </FormCard>
       </form>

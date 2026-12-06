@@ -402,7 +402,7 @@ func (s *Service) reconcileRoutes(ctx context.Context) {
 			}
 			want := s.desiredRoute(ctx, fresh)
 			have, _ := s.Routes.Read(fresh.Slug)
-			if want.Upstream == "" && want.Candidate == "" {
+			if want.Empty() {
 				if have != nil {
 					_ = s.Routes.Remove(fresh.Slug)
 				}

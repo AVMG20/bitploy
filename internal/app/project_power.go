@@ -76,7 +76,7 @@ func (s *Service) powerProject(ctx context.Context, a Actor, ref string, start b
 		case start && r.DesiredState == "running":
 			res.Skipped = append(res.Skipped, ProjectAppSkipped{App: r.Slug, Reason: "already_running"})
 			continue
-		case !start && r.DesiredState == "stopped":
+		case !start && r.DesiredState == "stopped" && r.Asleep == 0: // asleep: a visit would start it
 			res.Skipped = append(res.Skipped, ProjectAppSkipped{App: r.Slug, Reason: "already_stopped"})
 			continue
 		}

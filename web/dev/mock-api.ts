@@ -458,6 +458,7 @@ interface ProjectRow {
   name: string
   created_at: string
   updated_at?: string
+  sleep_after_hours?: number
   /** Someone else's project; left out: Ada's own. */
   owner?: UserBrief
 }
@@ -2250,6 +2251,7 @@ async function handle(req: IncomingMessage, res: ServerResponse, noProjects: boo
       const row = needProject(id, method !== 'GET')
       if (method === 'PATCH') {
         if (typeof body.name === 'string' && body.name.trim()) row.name = body.name.trim()
+        if (typeof body.sleep_after_hours === 'number') row.sleep_after_hours = body.sleep_after_hours
         for (const a of apps) if (a.project?.id === row.id) a.project = { id: row.id, name: row.name }
       }
       if (method === 'DELETE') {
