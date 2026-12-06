@@ -220,7 +220,7 @@ func (s *Service) reconcileDocker(ctx context.Context) {
 			switch app.DesiredState {
 			case "stopped":
 				if ierr == nil && info.State != nil && (info.State.Running || info.State.Restarting) {
-					_ = dk.StopContainerGrace(ctx, name, 10)
+					s.stopIfStillStopped(ctx, app.ID, name)
 				}
 			case "running":
 				dead := ierr == nil && info.State != nil && info.State.Dead
@@ -239,6 +239,24 @@ func (s *Service) reconcileDocker(ctx context.Context) {
 			s.restoreApp(ctx, app, anyDead, broken)
 		}
 	}
+}
+
+// stopIfStillStopped stops a running container of an app that the snapshot
+// of this pass says should be stopped, after checking again under the app
+// lock. The pass takes a while, and meanwhile the app can have been started:
+// a sleeping project wakes up (its apps were stopped when the pass listed
+// them) and its fresh containers must not be stopped again.
+func (s *Service) stopIfStillStopped(ctx context.Context, appID, name string) {
+	l := s.appLock(appID)
+	if !l.TryLock() {
+		return // being started or changed right now: the next pass looks again
+	}
+	defer l.Unlock()
+	fresh, err := s.Q.GetApp(ctx, appID)
+	if err != nil || fresh.DesiredState != "stopped" || s.appBusy(appID) || s.bringingStatus(appID) != "" {
+		return
+	}
+	_ = s.Docker.StopContainerGrace(ctx, name, 10)
 }
 
 // removeInterrupted removes the containers and images an interrupted
