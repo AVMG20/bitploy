@@ -72,8 +72,8 @@ function readyMade() {
   <Dialog v-model:open="open">
     <DialogContent class="max-h-[min(44rem,calc(100svh-2rem))] gap-0 overflow-y-auto p-0 sm:max-w-2xl">
       <template v-if="picked && addTarget">
-        <DialogHeader class="border-b px-5 py-4">
-          <DialogTitle>Add {{ picked.name }} to {{ project?.name ?? 'the project' }}</DialogTitle>
+        <DialogHeader class="gap-1.5 border-b px-5 py-4">
+          <DialogTitle class="text-[17px] leading-snug font-semibold tracking-tight">Add {{ picked.name }} to {{ project?.name ?? 'the project' }}</DialogTitle>
           <DialogDescription>It gets its own password and storage. The apps you connect get its address as a variable.</DialogDescription>
         </DialogHeader>
         <div class="px-5 py-4">
@@ -82,45 +82,45 @@ function readyMade() {
       </template>
 
       <template v-else>
-        <DialogHeader class="border-b px-5 py-4">
-          <DialogTitle>Add to {{ project?.name ?? 'the project' }}</DialogTitle>
+        <DialogHeader class="gap-1.5 border-b px-5 py-4">
+          <DialogTitle class="text-[17px] leading-snug font-semibold tracking-tight">Add to {{ project?.name ?? 'the project' }}</DialogTitle>
           <DialogDescription>Apps of a project reach each other by their short name, like postgres:5432.</DialogDescription>
         </DialogHeader>
 
-        <section class="grid gap-2 px-5 pt-4" aria-labelledby="add-code">
-          <h3 id="add-code" class="text-xs font-medium text-muted-foreground">Your code</h3>
+        <section class="grid gap-2.5 px-5 pt-5" aria-labelledby="add-code">
+          <h3 id="add-code" class="text-[13px] font-medium text-muted-foreground">Your code</h3>
           <div class="grid gap-2 sm:grid-cols-2">
             <button
               v-for="s in SOURCES"
               :key="s.key"
               type="button"
-              class="group flex items-start gap-3 rounded-lg border bg-card p-3 text-left transition-colors hover:border-foreground/25 hover:bg-accent/40"
+              class="group flex items-start gap-3 rounded-xl border bg-card p-3.5 text-left shadow-card transition-[border-color,box-shadow] hover:border-foreground/20 hover:shadow-raised focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
               @click="go(s.key)"
             >
-              <span class="flex size-8 shrink-0 items-center justify-center rounded-md border bg-muted/60 text-muted-foreground group-hover:text-foreground"><component :is="s.icon" class="size-4" /></span>
+              <span class="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground transition-colors group-hover:text-foreground"><component :is="s.icon" class="size-4" /></span>
               <span class="min-w-0">
                 <span class="block text-sm font-medium">{{ s.title }}</span>
-                <span class="block text-xs text-muted-foreground">{{ s.text }}</span>
+                <span class="mt-0.5 block text-xs text-muted-foreground">{{ s.text }}</span>
               </span>
             </button>
           </div>
           <p v-if="fallback" class="text-xs text-muted-foreground">This server keeps one app per project, so new code starts a project of its own.</p>
         </section>
 
-        <section v-for="g in groups" :key="g.key" class="grid gap-2 px-5 pt-5" :aria-labelledby="`add-${g.key}`">
-          <h3 :id="`add-${g.key}`" class="text-xs font-medium text-muted-foreground">{{ g.label }}</h3>
+        <section v-for="g in groups" :key="g.key" class="grid gap-2.5 px-5 pt-6" :aria-labelledby="`add-${g.key}`">
+          <h3 :id="`add-${g.key}`" class="text-[13px] font-medium text-muted-foreground">{{ g.label }}</h3>
           <div class="grid gap-2 sm:grid-cols-2">
             <button
               v-for="t in g.items"
               :key="t.id"
               type="button"
-              class="group flex items-start gap-3 rounded-lg border bg-card p-3 text-left transition-colors hover:border-foreground/25 hover:bg-accent/40"
+              class="group flex items-start gap-3 rounded-xl border bg-card p-3.5 text-left shadow-card transition-[border-color,box-shadow] hover:border-foreground/20 hover:shadow-raised focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
               @click="picked = t"
             >
               <ServiceIcon :role="templateRole(t)" :logo="t.id" size="sm" class="mt-0.5" />
               <span class="min-w-0 flex-1">
                 <span class="flex items-baseline gap-1.5 text-sm font-medium">{{ t.name }} <span class="text-xs font-normal text-muted-foreground">{{ t.version }}</span></span>
-                <span class="block text-xs text-muted-foreground">{{ t.description }}</span>
+                <span class="mt-0.5 block text-xs text-muted-foreground">{{ t.description }}</span>
                 <span class="mt-1.5 block text-[11px] text-muted-foreground tabular-nums">
                   Up to {{ formatMB(t.memory_mb) }} memory<template v-if="t.volume_mb">, {{ formatMB(t.volume_mb) }} storage</template>
                   <span v-if="memLeft !== null && memLeft < t.memory_mb" class="block font-medium text-destructive">You have {{ formatMB(memLeft) }} memory left</span>
@@ -131,23 +131,23 @@ function readyMade() {
           </div>
         </section>
 
-        <div v-if="templates.isPending.value" class="grid gap-2 px-5 pt-5 sm:grid-cols-2">
-          <Skeleton v-for="i in 4" :key="i" class="h-20 rounded-lg" />
+        <div v-if="templates.isPending.value" class="grid gap-2 px-5 pt-6 sm:grid-cols-2">
+          <Skeleton v-for="i in 4" :key="i" class="h-20 rounded-xl" />
         </div>
-        <p v-else-if="!groups.length" class="mx-5 mt-5 rounded-lg border border-dashed px-3 py-2.5 text-xs text-muted-foreground">
+        <p v-else-if="!groups.length" class="mx-5 mt-6 rounded-xl border border-dashed px-4 py-3 text-xs text-muted-foreground">
           This server cannot add databases on their own. A compose file can bring its own: choose "Dockerfile or compose" above.
         </p>
 
-        <div class="px-5 pt-5 pb-5">
+        <div class="px-5 pt-6 pb-5">
           <button
             type="button"
-            class="group flex w-full items-center gap-3 rounded-lg border border-dashed p-3 text-left transition-colors hover:border-foreground/25 hover:bg-accent/40"
+            class="group flex w-full items-center gap-3 rounded-xl border border-dashed p-3.5 text-left transition-colors hover:border-foreground/25 hover:bg-card focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
             @click="readyMade"
           >
-            <span class="flex size-8 shrink-0 items-center justify-center rounded-md border bg-muted/60 text-muted-foreground"><Boxes class="size-4" /></span>
+            <span class="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground"><Boxes class="size-4" /></span>
             <span class="min-w-0 flex-1">
               <span class="block text-sm font-medium">Ready-made app</span>
-              <span class="block text-xs text-muted-foreground">Open-source apps set up for you: Uptime Kuma, Vaultwarden, PocketBase and more.</span>
+              <span class="mt-0.5 block text-xs text-muted-foreground">Open-source apps set up for you: Uptime Kuma, Vaultwarden, PocketBase and more.</span>
             </span>
             <ChevronRight class="size-4 shrink-0 text-muted-foreground/60 group-hover:text-foreground" />
           </button>

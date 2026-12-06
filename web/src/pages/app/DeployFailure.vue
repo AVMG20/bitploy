@@ -48,11 +48,11 @@ const fix = computed(() => {
 </script>
 
 <template>
-  <div class="rounded-lg border border-l-2 border-l-destructive bg-muted/30 p-3 text-sm" :role="alert ? 'alert' : undefined">
+  <div class="rounded-lg border border-destructive/25 bg-destructive/5 px-3.5 py-3 text-[13px] dark:bg-destructive/8" :role="alert ? 'alert' : undefined">
     <p class="font-medium text-destructive">{{ shownMessage }}</p>
     <p v-if="kept" class="mt-1 text-muted-foreground">The version that was live keeps running.</p>
-    <p v-if="summary.line" class="mt-2 rounded-md border bg-background/70 px-2.5 py-1.5 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap text-foreground">{{ summary.line }}</p>
-    <p v-if="hint" class="mt-2 text-muted-foreground">{{ hint }}</p>
+    <p v-if="summary.line" class="mt-2.5 rounded-md border bg-card px-2.5 py-2 font-mono text-xs leading-relaxed break-words whitespace-pre-wrap text-foreground">{{ summary.line }}</p>
+    <p v-if="hint" class="mt-2.5 text-muted-foreground">{{ hint }}</p>
     <div v-if="fix || $slots.actions" class="mt-3 flex flex-wrap items-center gap-2">
       <Button v-if="fix && slug" as-child size="sm" variant="outline">
         <RouterLink :to="{ name: 'app-settings', params: { slug }, hash: fix.hash }">{{ fix.label }} <ArrowRight /></RouterLink>

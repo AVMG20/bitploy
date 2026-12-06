@@ -6,7 +6,7 @@ import { useForm } from 'vee-validate'
 import FormScope from '@/components/FormScope.vue'
 import { toTypedSchema } from '@vee-validate/zod'
 import { z } from 'zod'
-import { ArrowUpCircle, Trash2 } from 'lucide-vue-next'
+import { ArrowUpCircle, Container, Trash2 } from 'lucide-vue-next'
 import DockerfileEditor from '@/components/DockerfileEditor.vue'
 import BuildTypeFields from '@/components/BuildTypeFields.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
@@ -546,18 +546,18 @@ const deleteText = computed(() => {
   <div v-if="!app.data.value" class="grid gap-10" data-testid="settings-loading">
     <QueryError v-if="app.isError.value" :error="app.error.value" @retry="app.refetch()" />
     <template v-else>
-      <Skeleton class="h-7 w-80" />
-      <Skeleton class="h-56 w-full" />
-      <Skeleton class="h-40 w-full" />
+      <Skeleton class="h-8 w-80 max-w-full rounded-lg" />
+      <Skeleton class="h-56 w-full rounded-xl" />
+      <Skeleton class="h-40 w-full rounded-xl" />
     </template>
   </div>
   <div v-else class="grid gap-10">
-    <nav aria-label="Settings sections" class="-mb-4 flex flex-wrap items-center gap-1.5">
+    <nav aria-label="Settings sections" class="-mb-4 flex w-fit max-w-full flex-wrap items-center gap-0.5 rounded-lg bg-muted p-0.5">
       <a
         v-for="sec in sections"
         :key="sec.id"
         :href="`#${sec.id}`"
-        class="rounded-md border bg-card px-2.5 py-1 text-xs font-medium text-muted-foreground shadow-card transition-colors hover:bg-accent hover:text-foreground"
+        class="rounded-md px-2.5 py-1 text-xs font-medium text-muted-foreground transition-all hover:bg-card hover:text-foreground hover:shadow-card focus-visible:bg-card focus-visible:text-foreground dark:hover:bg-accent"
         @click.prevent="jump(sec.id)"
       >
         {{ sec.label }}
@@ -582,7 +582,7 @@ const deleteText = computed(() => {
                   <FormItem>
                     <FormLabel>{{ isPrivate ? 'ID' : 'Address' }}</FormLabel>
                     <div class="flex min-w-0 items-center gap-2">
-                      <FormControl><Input autocapitalize="off" autocomplete="off" spellcheck="false" class="min-w-0 font-mono" v-bind="componentField" /></FormControl>
+                      <FormControl><Input autocapitalize="off" autocomplete="off" spellcheck="false" :class="['min-w-0', isPrivate && 'font-mono']" v-bind="componentField" /></FormControl>
                       <DomainSelect v-if="me.data.value && app.data.value && !isPrivate" v-model="domain" :current="app.data.value.domain" />
                     </div>
                     <FormDescription v-if="isPrivate">It has no web address. The other apps reach it by its short name, below.</FormDescription>
@@ -614,9 +614,10 @@ const deleteText = computed(() => {
 
     <SettingsSection v-if="app.data.value?.template" id="build" class="scroll-mt-16" title="Image">
       <Card>
-        <CardContent class="grid gap-1 text-sm">
-          <p>
-            Runs <span class="font-mono">{{ templateOf?.image ?? app.data.value.template }}</span>
+        <CardContent class="flex items-center gap-3 text-sm">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground" aria-hidden="true"><Container class="size-4" /></span>
+          <p class="min-w-0">
+            Runs <span class="rounded-md border bg-muted/50 px-1.5 py-0.5 font-mono text-[13px] break-all">{{ templateOf?.image ?? app.data.value.template }}</span>
             <template v-if="templateOf">, the ready-made {{ templateOf.name }}</template>.
           </p>
         </CardContent>
@@ -629,13 +630,15 @@ const deleteText = computed(() => {
           <CardHeader>
             <CardTitle>Ready-made app</CardTitle>
             <CardDescription>
-              Based on {{ catalogName }} <span class="font-mono">{{ app.data.value.catalog_version }}</span>.
+              Based on {{ catalogName }} <span class="font-medium text-foreground tabular-nums">{{ app.data.value.catalog_version }}</span>.
               <template v-if="!app.data.value.catalog_update">This is the newest version in the catalog.</template>
             </CardDescription>
           </CardHeader>
-          <CardContent v-if="app.data.value.catalog_update" class="flex flex-wrap items-center gap-3">
-            <Button :disabled="deploying" @click="updateOpen = true"><ArrowUpCircle /> Update to {{ app.data.value.catalog_update }}</Button>
-            <p class="text-sm text-muted-foreground">{{ deploying ? 'A deployment is in progress. Update when it is done.' : 'A newer version is in the catalog.' }}</p>
+          <CardContent v-if="app.data.value.catalog_update">
+            <div class="flex flex-wrap items-center gap-3 rounded-lg border border-brand/30 bg-brand/6 px-4 py-3">
+              <Button :disabled="deploying" @click="updateOpen = true"><ArrowUpCircle /> Update to {{ app.data.value.catalog_update }}</Button>
+              <p class="text-[13px] text-muted-foreground">{{ deploying ? 'A deployment is in progress. Update when it is done.' : 'A newer version is in the catalog.' }}</p>
+            </div>
           </CardContent>
         </Card>
 
@@ -664,7 +667,7 @@ const deleteText = computed(() => {
             <QueryError v-if="dockerfile.isError.value && !dockerfile.data.value" :error="dockerfile.error.value" @retry="dockerfile.refetch()" />
             <form v-else-if="dockerfile.data.value?.editable || dockerfile.data.value?.content" class="grid gap-4" novalidate @submit.prevent="saveDockerfile.mutate()">
               <DockerfileEditor v-model="dockerfileText" :readonly="!dockerfile.data.value?.editable" :disabled="saveDockerfile.isPending.value" />
-              <p v-if="dockerfileStale" class="text-xs text-warning-text">The saved Dockerfile changed since you started editing. Discard to see it, or save to replace it.</p>
+              <p v-if="dockerfileStale" class="rounded-lg border border-warning/30 bg-warning/6 px-3 py-2 text-xs text-warning-text">The saved Dockerfile changed since you started editing. Discard to see it, or save to replace it.</p>
               <div v-if="dockerfile.data.value?.editable" class="flex flex-wrap items-center gap-3">
                 <Button type="submit" :disabled="!dockerfileDirty || !dockerfileText.trim() || saveDockerfile.isPending.value">{{ saveDockerfile.isPending.value ? 'Saving...' : 'Save and deploy' }}</Button>
                 <Button v-if="dockerfileDirty" type="button" variant="ghost" :disabled="saveDockerfile.isPending.value" @click="discardDockerfile">Discard</Button>
@@ -696,13 +699,13 @@ const deleteText = computed(() => {
       <Card class="py-0">
         <CardContent class="px-0">
           <ul class="divide-y">
-            <li v-for="s in services" :key="s.name" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
+            <li v-for="s in services" :key="s.name" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3 text-sm">
               <ServiceIcon :role="serviceRole(s).key" size="sm" />
-              <span class="font-mono font-medium">{{ s.name }}</span>
+              <span class="font-medium">{{ s.name }}</span>
               <span class="text-xs text-muted-foreground">{{ serviceRole(s).label }}</span>
               <span class="ml-auto tabular-nums">{{ formatMB(s.memory_mb) }} <span class="text-muted-foreground">memory,</span> {{ formatCPUMillis(s.cpu_millis) }}</span>
             </li>
-            <li class="flex flex-wrap items-center gap-x-3 gap-y-1 bg-muted/30 px-4 py-2.5 text-sm">
+            <li class="flex flex-wrap items-center gap-x-3 gap-y-1 bg-muted/40 px-5 py-3 text-sm dark:bg-white/[0.015]">
               <span class="font-medium">Together</span>
               <span class="ml-auto font-medium tabular-nums">{{ formatMB(totalMB) }} <span class="font-normal text-muted-foreground">memory,</span> {{ formatCPUMillis(totalCPU) }}</span>
             </li>
@@ -715,7 +718,7 @@ const deleteText = computed(() => {
       <FormScope :form="resForm">
         <form novalidate @submit.prevent>
           <FormCard>
-            <p v-if="isStatic" class="mb-4 text-sm text-muted-foreground">Static sites have a fixed size and do not count towards your memory and CPU allowance.</p>
+            <p v-if="isStatic" class="mb-4 rounded-lg border bg-muted/30 px-4 py-3 text-[13px] text-muted-foreground dark:bg-white/[0.02]">Static sites have a fixed size and do not count towards your memory and CPU allowance.</p>
           <div class="grid gap-4 sm:grid-cols-2 sm:items-start">
             <FormField v-slot="{ componentField }" name="memory_mb">
               <FormItem>
@@ -780,14 +783,17 @@ const deleteText = computed(() => {
 
     <div
       v-if="unsavedCount > 0"
-      class="sticky bottom-4 z-20 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border bg-card px-4 py-2.5 shadow-lg"
+      class="sticky bottom-4 z-20 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border bg-card px-4 py-2.5 shadow-raised"
       role="region"
       aria-label="Unsaved changes"
       data-testid="save-bar"
     >
-      <p class="min-w-0 text-sm" aria-live="polite">
-        <span class="font-medium">{{ unsavedCount }} unsaved {{ unsavedCount === 1 ? 'change' : 'changes' }}</span>
-        <span v-if="unsavedLater" class="text-muted-foreground"> · applies on the next deploy</span>
+      <p class="flex min-w-0 items-center gap-2 text-sm" aria-live="polite">
+        <span class="size-1.5 shrink-0 rounded-full bg-warning" aria-hidden="true" />
+        <span class="min-w-0">
+          <span class="font-medium">{{ unsavedCount }} unsaved {{ unsavedCount === 1 ? 'change' : 'changes' }}</span>
+          <span v-if="unsavedLater" class="text-muted-foreground"> · applies on the next deploy</span>
+        </span>
       </p>
       <div class="ml-auto flex items-center gap-2">
         <Button variant="ghost" size="sm" :disabled="barSaving" @click="bar.discard()">Discard</Button>

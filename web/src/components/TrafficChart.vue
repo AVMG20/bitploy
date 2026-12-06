@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { CurveType } from '@unovis/ts'
-import { VisAxis, VisLine, VisScatter, VisStackedBar, VisXYContainer } from '@unovis/vue'
+import { VisArea, VisAxis, VisLine, VisScatter, VisXYContainer } from '@unovis/vue'
 import {
   ChartContainer,
   ChartCrosshair,
@@ -33,9 +33,9 @@ interface Datum {
 }
 
 const errorColor = 'var(--destructive)'
-// Bots: a quiet grey next to the orange of people, so people stand out.
-const botColor = 'color-mix(in oklch, var(--muted-foreground) 45%, transparent)'
-// The slow answers in amber, next to the orange of the typical ones: never green, which reads as good.
+// Bots: a quiet grey under the indigo of people, so people stand out.
+const botColor = 'var(--muted-foreground)'
+// The slow answers in amber, next to the indigo of the typical ones: never green, which reads as good.
 const slowColor = 'var(--chart-3)'
 
 interface Series {
@@ -101,18 +101,33 @@ const ys = computed(() => series.value.map((_, i) => (d: Datum) => d.ys[i]))
 const colors = computed(() => series.value.map((s) => s.color))
 const isLine = computed(() => props.field === 'speed')
 
+// Counts are drawn as soft areas with a line on top. Stacked series (people
+// and bots) get their line at the running total, so it traces the area's edge.
+const lineYs = computed(() =>
+  series.value.map((_, i) => (d: Datum) => {
+    if (isLine.value) return d.ys[i]
+    let sum = 0
+    for (let j = 0; j <= i; j++) sum += d.ys[j] ?? 0
+    return sum
+  }),
+)
+
 const top = (d: Datum) => d.top
 const maxY = computed(() => {
   const peak = Math.max(0, ...data.value.map(top))
-  return isLine.value ? Math.max(0.1, peak * 1.15) : Math.max(4, peak)
+  return isLine.value ? Math.max(0.1, peak * 1.15) : Math.max(4, Math.ceil(peak * 1.12))
 })
 
-// The newest bar (this hour, today) is still counting.
+// The newest point (this hour, today) is still counting: its stretch of line is dashed.
 const lastTime = computed(() => data.value.at(-1)?.date.getTime())
 const isCurrent = (ms: number) => ms === lastTime.value
-const barStyle = (d: Datum) => (isCurrent(d.date.getTime()) ? { opacity: '0.45' } : {})
+const splitTail = computed(() => !isLine.value && data.value.length > 2)
+const doneYs = computed(() =>
+  lineYs.value.map((y) => (d: Datum) => (splitTail.value && isCurrent(d.date.getTime()) ? undefined : y(d))),
+)
+const tailYs = computed(() => lineYs.value.map((y) => (d: Datum, i: number) => (i >= data.value.length - 2 ? y(d) : undefined)))
 
-// Label whole bars, counted back from the newest: every 6th hour, or about 6 days.
+// Label whole points, counted back from the newest: every 6th hour, or about 6 days.
 const tickValues = computed(() => {
   const n = data.value.length
   const step = props.granularity === 'hour' ? 6 : Math.max(1, Math.ceil(n / 6))
@@ -151,23 +166,39 @@ const template = computed(() =>
 
 <template>
   <div>
-    <ChartContainer :config="config" class="aspect-auto! h-48 w-full" cursor>
-      <VisXYContainer :data="data" :y-domain="[0, maxY]" :margin="{ top: 8, left: 4, right: 4 }">
+    <ChartContainer :config="config" class="aspect-auto! h-56 w-full" cursor>
+      <VisXYContainer :data="data" :y-domain="[0, maxY]" :margin="{ top: 8, left: 4, right: 8 }">
         <template v-if="isLine">
-          <VisLine v-for="(y, i) in ys" :key="series[i]!.key" :x="x" :y="y" :color="colors[i]" :line-width="2" :curve-type="CurveType.Linear" />
+          <VisLine v-for="(y, i) in ys" :key="series[i]!.key" :x="x" :y="y" :color="colors[i]" :line-width="2" :curve-type="CurveType.MonotoneX" />
           <!-- A dot per point, so a lone hour between quiet ones still shows. -->
           <VisScatter v-for="(y, i) in ys" :key="`${series[i]!.key}-dot`" :x="x" :y="y" :color="colors[i]" :size="4" />
         </template>
-        <VisStackedBar v-else :x="x" :y="ys" :color="colors" :bar-style="barStyle" :bar-padding="0.25" :rounded-corners="2" />
-        <VisAxis type="x" :x="x" :tick-values="tickValues" :tick-format="fmtTick" :grid-line="false" />
+        <template v-else>
+          <VisArea :x="x" :y="ys" :color="colors" :opacity="0.14" :curve-type="CurveType.MonotoneX" />
+          <VisLine v-for="(y, i) in doneYs" :key="series[i]!.key" :x="x" :y="y" :color="colors[i]" :line-width="i === 0 ? 2 : 1.5" :curve-type="CurveType.MonotoneX" />
+          <template v-if="splitTail">
+            <VisLine
+              v-for="(y, i) in tailYs"
+              :key="`${series[i]!.key}-tail`"
+              :x="x"
+              :y="y"
+              :color="colors[i]"
+              :line-width="i === 0 ? 2 : 1.5"
+              :line-dash-array="[3, 3]"
+              :curve-type="CurveType.MonotoneX"
+            />
+          </template>
+          <VisScatter v-if="data.length === 1" :x="x" :y="lineYs[0]" :color="colors[0]" :size="5" />
+        </template>
+        <VisAxis type="x" :x="x" :tick-values="tickValues" :tick-format="fmtTick" :grid-line="false" :domain-line="false" />
         <VisAxis type="y" :num-ticks="4" :tick-format="fmtY" :domain-line="false" />
-        <ChartCrosshair :x="x" :y="isLine ? ys : [top]" :template="template" :color="isLine ? colors : colors[0]" />
+        <ChartCrosshair :x="x" :y="lineYs" :template="template" :color="colors" />
         <ChartTooltip />
       </VisXYContainer>
     </ChartContainer>
-    <div v-if="series.length > 1" class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-      <span v-for="s in series" :key="s.key" class="flex items-center gap-1.5">
-        <span :class="isLine ? 'h-0.5 w-3 rounded-full' : 'size-2.5 rounded-xs'" :style="{ background: s.color }" aria-hidden="true" />{{ s.label }}
+    <div v-if="series.length > 1" class="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-xs text-muted-foreground">
+      <span v-for="s in series" :key="s.key" class="inline-flex items-center gap-1.5">
+        <span :class="isLine ? 'h-0.5 w-3 rounded-full' : 'size-2 rounded-full'" :style="{ background: s.color }" aria-hidden="true" />{{ s.label }}
       </span>
     </div>
   </div>

@@ -119,6 +119,9 @@ const removeText = computed(() => {
   if (m.you) return `You lose access to ${project.value?.name ?? 'the project'} and its apps straight away. The apps stay as they are. To come back you need a new invite from ${project.value ? ownerName(project.value) : 'the owner'}.`
   return `${m.name || m.email} loses access to this project and its apps straight away, also with their API tokens. The apps stay as they are.`
 })
+
+// The first letter or digit of a name, for the round tile in front of it.
+const initialOf = (name: string) => name.match(/[\p{L}\p{N}]/u)?.[0] ?? '·'
 </script>
 
 <template>
@@ -145,10 +148,10 @@ const removeText = computed(() => {
             </FormField>
             <Button type="submit" class="sm:mt-[1.375rem]" :disabled="create.isPending.value"><Link2 /> {{ create.isPending.value ? 'Making...' : 'Make invite link' }}</Button>
           </form>
-          <div v-if="fresh?.url" class="mt-4 grid gap-2 rounded-lg border bg-muted/40 p-3">
-            <p class="text-sm font-medium">Invite link{{ fresh.email ? ` for ${fresh.email}` : '' }} (shown only now)</p>
+          <div v-if="fresh?.url" class="mt-4 grid gap-2 rounded-xl border border-brand/30 bg-brand/6 px-4 py-3.5">
+            <p class="text-[13px] font-medium">Invite link{{ fresh.email ? ` for ${fresh.email}` : '' }} (shown only now)</p>
             <div class="flex items-center gap-1">
-              <code class="min-w-0 flex-1 font-mono text-xs break-all">{{ fresh.url }}</code>
+              <code class="min-w-0 flex-1 rounded-md border bg-card px-2.5 py-1.5 font-mono text-xs break-all">{{ fresh.url }}</code>
               <CopyButton :value="fresh.url" what="Invite link copied" label="Copy" variant="secondary" />
             </div>
           </div>
@@ -161,28 +164,33 @@ const removeText = computed(() => {
       :description="isOwner ? 'Apps members add belong to you and count towards your limits.' : `${ownerName(project)} owns this project. Apps you add here belong to them and count towards their limits.`"
     >
       <QueryError v-if="members.isError.value" :error="members.error.value" @retry="members.refetch()" />
-      <Skeleton v-else-if="members.isPending.value" class="h-24 w-full" />
+      <Skeleton v-else-if="members.isPending.value" class="h-24 w-full rounded-xl" />
       <div v-else class="overflow-x-auto rounded-xl border bg-card shadow-card">
         <Table>
           <TableHeader>
-            <TableRow>
-              <TableHead>Name</TableHead>
+            <TableRow class="bg-muted/40 hover:bg-muted/40 dark:bg-white/[0.02] dark:hover:bg-white/[0.02]">
+              <TableHead class="pl-4">Name</TableHead>
               <TableHead>Role</TableHead>
               <TableHead class="hidden sm:table-cell">Joined</TableHead>
-              <TableHead class="w-0" />
+              <TableHead class="w-0 pr-4" />
             </TableRow>
           </TableHeader>
           <TableBody>
-            <TableRow v-for="m in members.data.value" :key="m.user_id">
-              <TableCell class="max-w-0 min-w-40">
-                <p class="truncate font-medium">{{ m.name || m.email }}<span v-if="m.you" class="font-normal text-muted-foreground"> (you)</span></p>
-                <p class="truncate text-xs text-muted-foreground">{{ m.email }}</p>
+            <TableRow v-for="m in members.data.value" :key="m.user_id" class="last:border-b-0">
+              <TableCell class="max-w-0 min-w-40 pl-4">
+                <div class="flex min-w-0 items-center gap-3">
+                  <span class="flex size-8 shrink-0 items-center justify-center rounded-full border bg-muted/60 text-xs font-semibold text-foreground/80 uppercase" aria-hidden="true">{{ initialOf(m.name || m.email) }}</span>
+                  <div class="min-w-0">
+                    <p class="truncate font-medium">{{ m.name || m.email }}<span v-if="m.you" class="font-normal text-muted-foreground"> (you)</span></p>
+                    <p class="truncate text-xs text-muted-foreground">{{ m.email }}</p>
+                  </div>
+                </div>
               </TableCell>
               <TableCell>
-                <Badge :variant="m.role === 'owner' ? 'secondary' : 'outline'">{{ m.role === 'owner' ? 'Owner' : 'Member' }}</Badge>
+                <Badge :variant="m.role === 'owner' ? 'secondary' : 'outline'" class="rounded-full font-medium">{{ m.role === 'owner' ? 'Owner' : 'Member' }}</Badge>
               </TableCell>
               <TableCell class="hidden text-muted-foreground sm:table-cell"><RelativeTime :date="m.created_at" /></TableCell>
-              <TableCell class="text-right">
+              <TableCell class="pr-4 text-right">
                 <Button v-if="m.role === 'member' && m.you" size="sm" variant="ghost" :class="quietDestructive" @click="toRemove = m">Leave</Button>
                 <Button v-else-if="m.role === 'member' && isOwner" size="sm" variant="ghost" :class="quietDestructive" :aria-label="`Remove ${m.name || m.email}`" @click="toRemove = m">Remove</Button>
               </TableCell>
@@ -195,24 +203,24 @@ const removeText = computed(() => {
 
     <SettingsSection v-if="isOwner" title="Open invites">
       <QueryError v-if="invites.isError.value" :error="invites.error.value" @retry="invites.refetch()" />
-      <Skeleton v-else-if="invites.isPending.value" class="h-16 w-full" />
-      <p v-else-if="!invites.data.value?.length" class="rounded-xl border border-dashed p-4 text-sm text-muted-foreground">No open invites.</p>
+      <Skeleton v-else-if="invites.isPending.value" class="h-16 w-full rounded-xl" />
+      <p v-else-if="!invites.data.value?.length" class="rounded-xl border border-dashed px-5 py-6 text-center text-sm text-muted-foreground">No open invites.</p>
       <div v-else class="overflow-x-auto rounded-xl border bg-card shadow-card">
         <Table>
           <TableHeader>
-            <TableRow>
-              <TableHead>For</TableHead>
+            <TableRow class="bg-muted/40 hover:bg-muted/40 dark:bg-white/[0.02] dark:hover:bg-white/[0.02]">
+              <TableHead class="pl-4">For</TableHead>
               <TableHead>Expires</TableHead>
               <TableHead class="hidden sm:table-cell">Made</TableHead>
-              <TableHead class="w-0" />
+              <TableHead class="w-0 pr-4" />
             </TableRow>
           </TableHeader>
           <TableBody>
-            <TableRow v-for="i in invites.data.value" :key="i.id">
-              <TableCell class="max-w-0 min-w-40"><span class="block truncate">{{ i.email || 'Anyone with the link' }}</span></TableCell>
+            <TableRow v-for="i in invites.data.value" :key="i.id" class="last:border-b-0">
+              <TableCell class="max-w-0 min-w-40 pl-4"><span class="block truncate">{{ i.email || 'Anyone with the link' }}</span></TableCell>
               <TableCell class="text-muted-foreground"><RelativeTime :date="i.expires_at" /></TableCell>
               <TableCell class="hidden text-muted-foreground sm:table-cell"><RelativeTime :date="i.created_at" /></TableCell>
-              <TableCell class="text-right">
+              <TableCell class="pr-4 text-right">
                 <Button size="sm" variant="ghost" :class="quietDestructive" :aria-label="`Revoke invite for ${i.email || 'anyone with the link'}`" @click="toRevoke = i">Revoke</Button>
               </TableCell>
             </TableRow>

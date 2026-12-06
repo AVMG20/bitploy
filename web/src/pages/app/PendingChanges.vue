@@ -21,12 +21,12 @@ defineEmits<{ rebuild: []; restart: [] }>()
 <template>
   <div
     role="status"
-    :class="cn('flex flex-wrap items-center gap-x-4 gap-y-2 rounded-xl border border-warning/40 bg-card px-4 py-3 text-sm', sticky ? 'sticky bottom-4 z-10 shadow-lg' : 'bg-warning/10')"
+    :class="cn('flex flex-wrap items-center gap-x-3 gap-y-2.5 rounded-xl border border-warning/30 bg-warning/6 px-4 py-3 text-sm', sticky && 'sticky bottom-4 z-10 bg-card shadow-raised')"
     data-testid="pending-changes"
   >
-    <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-warning/15 text-warning-text"><RotateCw class="size-4" aria-hidden="true" /></span>
-    <p class="min-w-0 flex-1">
-      <span class="font-medium">{{ needsBuild ? 'Deploy again to apply your changes.' : 'Restart to apply your changes.' }}</span>
+    <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-warning/15 text-warning-text"><RotateCw class="size-4" aria-hidden="true" /></span>
+    <p class="min-w-0 flex-1 text-[13px]">
+      <span class="font-semibold">{{ needsBuild ? 'Deploy again to apply your changes.' : 'Restart to apply your changes.' }}</span>
       <span class="text-muted-foreground"> Your changes to {{ text }} are saved, but the running app does not use them yet.</span>
     </p>
     <Button v-if="needsBuild" size="sm" :disabled="busy || !canRebuild" @click="$emit('rebuild')">

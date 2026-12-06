@@ -132,7 +132,7 @@ const stop = useMutation({
       <div v-else class="overflow-x-auto rounded-xl border bg-card shadow-card">
         <Table>
           <TableHeader>
-            <TableRow class="hover:bg-transparent">
+            <TableRow class="bg-muted/40 hover:bg-muted/40">
               <SortableHead label="App" :active="sort.key.value === 'name'" :desc="sort.desc.value" @sort="sort.toggle('name')" />
               <SortableHead label="Owner" class="hidden sm:table-cell" :active="sort.key.value === 'owner'" :desc="sort.desc.value" @sort="sort.toggle('owner')" />
               <SortableHead label="Status" :active="sort.key.value === 'status'" :desc="sort.desc.value" @sort="sort.toggle('status')" />
@@ -147,7 +147,7 @@ const stop = useMutation({
                 <RouterLink :to="appPath(a.slug)" class="font-medium hover:underline">{{ a.name }}</RouterLink>
                 <p class="text-xs text-muted-foreground"><template v-if="a.project">{{ a.project.name }} &middot; </template>{{ a.type === 'web' ? hostOf(a.url) : 'No web address' }}</p>
               </TableCell>
-              <TableCell class="hidden sm:table-cell">{{ ownerOf(a) }}</TableCell>
+              <TableCell class="hidden text-muted-foreground sm:table-cell">{{ ownerOf(a) }}</TableCell>
               <TableCell><AppStatusBadge :status="a.status" /></TableCell>
               <TableCell class="text-right tabular-nums">
                 {{ a.live ? formatCPU(cpuFromPercent(a.live.cpu)) : '-' }}

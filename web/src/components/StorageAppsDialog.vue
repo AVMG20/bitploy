@@ -44,21 +44,21 @@ function detail(r: AppStorage): string {
 
 <template>
   <Dialog v-model:open="open">
-    <DialogContent class="flex max-h-[85vh] flex-col sm:max-w-xl" data-testid="storage-apps">
-      <DialogHeader>
-        <DialogTitle>Storage by project</DialogTitle>
-        <DialogDescription>{{ formatMB(usedMb) }} in use: app files, backups and saved files (/data).</DialogDescription>
+    <DialogContent class="flex max-h-[85vh] flex-col gap-5 sm:max-w-xl" data-testid="storage-apps">
+      <DialogHeader class="gap-1.5">
+        <DialogTitle class="text-[17px] leading-snug font-semibold tracking-tight">Storage by project</DialogTitle>
+        <DialogDescription class="text-[13px] tabular-nums">{{ formatMB(usedMb) }} in use: app files, backups and saved files (/data).</DialogDescription>
       </DialogHeader>
 
-      <p v-if="rows.length === 0" class="py-6 text-center text-sm text-muted-foreground">You have no apps yet.</p>
-      <ul v-else class="-mx-4 grid min-h-0 gap-5 overflow-y-auto px-4 py-1">
+      <p v-if="rows.length === 0" class="rounded-xl border border-dashed py-8 text-center text-sm text-muted-foreground">You have no apps yet.</p>
+      <ul v-else class="-mx-5 grid min-h-0 gap-6 overflow-y-auto px-5 py-1">
         <li v-for="p in rows" :key="p.project.id" class="grid gap-2" :data-testid="`storage-project-${p.project.id}`">
-          <div class="grid gap-1.5">
+          <div class="grid gap-2">
             <div class="flex items-baseline gap-3">
               <RouterLink :to="projectRoute(p.project.id)" class="min-w-0 truncate text-sm font-medium hover:underline" @click="open = false">{{ p.project.name }}</RouterLink>
               <span class="ml-auto text-sm font-medium whitespace-nowrap tabular-nums">{{ formatMB(p.usedMB) }}</span>
             </div>
-            <div class="flex h-2 overflow-hidden rounded-full bg-muted">
+            <div class="flex h-1.5 overflow-hidden rounded-full bg-muted">
               <div class="flex h-full gap-px" :style="{ width: `${(p.usedMB / max) * 100}%` }">
                 <div
                   v-for="part in PARTS"
@@ -71,7 +71,7 @@ function detail(r: AppStorage): string {
               </div>
             </div>
           </div>
-          <ul class="grid gap-1 border-l pl-3">
+          <ul class="grid gap-1.5 border-l pl-3">
             <li v-for="a in p.apps" :key="a.app.id" class="flex items-baseline gap-3 text-xs" :data-testid="`storage-app-${a.app.slug}`">
               <RouterLink :to="appRoute(a.app, 'app-storage')" class="max-w-[45%] min-w-0 shrink-0 truncate font-medium text-foreground hover:underline" @click="open = false">
                 {{ a.app.name || a.app.slug }}
@@ -83,9 +83,9 @@ function detail(r: AppStorage): string {
         </li>
       </ul>
 
-      <p class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+      <p class="flex flex-wrap gap-x-4 gap-y-1 border-t pt-4 text-xs text-muted-foreground">
         <span v-for="part in PARTS" :key="part.key" class="inline-flex items-center gap-1.5">
-          <span class="size-2 rounded-[3px]" :style="{ background: part.color }" />{{ part.label }}
+          <span class="size-2 rounded-full" :style="{ background: part.color }" />{{ part.label }}
         </span>
       </p>
     </DialogContent>

@@ -59,9 +59,9 @@ const panelOf = (a: App) => projectRoute(projectIdOf(a), { app: a.slug })
   <article
     :data-app="app.id"
     :class="cn(
-      'group relative flex w-full min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 shadow-card transition-[border-color,opacity,box-shadow] duration-150 hover:border-foreground/25 focus-within:border-foreground/25',
-      lit && 'border-primary/50 ring-1 ring-primary/20',
-      selected && 'border-primary ring-2 ring-primary/30 hover:border-primary',
+      'group relative flex w-full min-w-0 flex-col gap-3.5 rounded-xl border bg-card p-4 shadow-card transition-[border-color,opacity,box-shadow] duration-150 hover:border-foreground/15 hover:shadow-raised focus-within:border-foreground/20',
+      lit && 'border-brand/40 ring-1 ring-brand/20',
+      selected && 'border-foreground/60 shadow-raised ring-1 ring-foreground/50 hover:border-foreground/60',
       dim && 'opacity-45',
     )"
     @mouseenter="emit('hover', app.id)"
@@ -73,13 +73,13 @@ const panelOf = (a: App) => projectRoute(projectIdOf(a), { app: a.slug })
       <ServiceIcon :role="role.key" />
       <div class="min-w-0 flex-1">
         <h3 class="flex min-w-0 items-baseline gap-2">
-          <RouterLink :to="appRoute(app)" class="max-w-full shrink-0 truncate font-medium after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none">
+          <RouterLink :to="appRoute(app)" class="max-w-full shrink-0 truncate text-[15px] leading-snug font-semibold tracking-tight after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none">
             {{ app.name }}
           </RouterLink>
-          <span v-if="aliasOf(app) !== app.name" class="min-w-0 truncate font-mono text-xs text-muted-foreground">{{ aliasOf(app) }}</span>
+          <span v-if="aliasOf(app) !== app.name" class="min-w-0 truncate text-xs text-muted-foreground">{{ aliasOf(app) }}</span>
         </h3>
         <!-- A database or cache names its product on the bottom line. -->
-        <p class="truncate text-xs text-muted-foreground">{{ app.template ? role.label : roleTitle(role) }}</p>
+        <p class="mt-0.5 truncate text-[13px] text-muted-foreground">{{ app.template ? role.label : roleTitle(role) }}</p>
       </div>
       <span class="inline-flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground">
         <StatusDot :status="app.status" :building="phaseOf([app])" /> <span aria-hidden="true">{{ status.label }}</span>
@@ -97,29 +97,29 @@ const panelOf = (a: App) => projectRoute(projectIdOf(a), { app: a.slug })
     </div>
 
     <!-- Where it is reached. -->
-    <div class="relative z-10 min-w-0 text-xs">
-      <a v-if="publicApp" :href="app.url" target="_blank" rel="noopener noreferrer" class="inline-flex max-w-full items-center gap-1 font-mono text-foreground hover:underline">
-        <span class="truncate">{{ hostOf(app.url) }}</span><ArrowUpRight class="size-3 shrink-0 text-muted-foreground" />
+    <div class="relative z-10 min-w-0 text-[13px]">
+      <a v-if="publicApp" :href="app.url" target="_blank" rel="noopener noreferrer" class="inline-flex max-w-full items-center gap-1 text-foreground/85 hover:text-foreground">
+        <span class="truncate">{{ hostOf(app.url) }}</span><ArrowUpRight class="size-3.5 shrink-0 opacity-60" />
       </a>
       <span
         v-else-if="openPort"
-        class="inline-flex max-w-full items-center gap-1.5 rounded-md border border-primary/40 bg-primary/10 px-1.5 py-0.5 font-medium text-primary-text"
+        class="inline-flex max-w-full items-center gap-1.5 rounded-md border border-brand/30 bg-brand/10 px-1.5 py-0.5 text-xs font-medium text-primary-text"
         :title="openPort.title"
         data-testid="public-port-badge"
       >
         <Globe class="size-3 shrink-0" /> <span class="truncate">{{ openPort.text }}</span>
       </span>
       <span v-else-if="host" class="inline-flex max-w-full items-center gap-1.5 text-muted-foreground" :title="`The other apps of this project reach it at ${host}. The internet cannot.`">
-        <Lock class="size-3 shrink-0" /> Private, at <span class="truncate font-mono text-foreground/80">{{ host }}</span>
+        <Lock class="size-3.5 shrink-0" /> Private, at <span class="truncate font-mono text-xs text-foreground/80">{{ host }}</span>
       </span>
-      <span v-else class="inline-flex items-center gap-1.5 text-muted-foreground"><Lock class="size-3 shrink-0" /> No web address</span>
+      <span v-else class="inline-flex items-center gap-1.5 text-muted-foreground"><Lock class="size-3.5 shrink-0" /> No web address</span>
     </div>
 
     <!-- A compose app: its services, each with its own status. -->
-    <ul v-if="services.length" class="relative z-10 grid gap-1 rounded-lg border bg-muted/30 p-1.5" :aria-label="`Services of ${app.name}`">
+    <ul v-if="services.length" class="relative z-10 grid gap-0.5 rounded-lg border bg-muted/40 p-1.5 dark:bg-white/[0.02]" :aria-label="`Services of ${app.name}`">
       <li v-for="s in services" :key="s.name" class="flex min-w-0 items-center gap-2 rounded-md px-1.5 py-1 text-xs">
         <ServiceIcon :role="serviceRole(s).key" size="sm" class="size-5 rounded-md [&>svg]:size-3" />
-        <span class="truncate font-mono">{{ s.name }}</span>
+        <span class="truncate font-medium">{{ s.name }}</span>
         <span class="truncate text-muted-foreground">{{ serviceRole(s).label }}</span>
         <span class="ml-auto flex shrink-0 items-center gap-2">
           <span v-if="s.depends_on?.length" class="hidden text-muted-foreground sm:inline" :title="`${s.name} reaches ${s.depends_on.join(', ')} by name`">talks to {{ s.depends_on.join(', ') }}</span>
@@ -130,14 +130,14 @@ const panelOf = (a: App) => projectRoute(projectIdOf(a), { app: a.slug })
 
     <!-- CPU and memory side by side; a narrow card shows only the numbers. -->
     <div class="@container">
-      <div class="grid grid-cols-2 gap-4 text-[11px]">
+      <div class="grid grid-cols-2 gap-4 text-xs">
         <div v-for="m in [
           { name: 'CPU', reading: cpuReading, values: cpu, max: app.cpu_millis / 1000, color: 'var(--chart-1)', format: formatCPU },
           { name: 'Memory', reading: memoryReading, values: memory, max: app.memory_mb, color: 'var(--chart-2)', format: formatMB },
         ]" :key="m.name" class="min-w-0">
           <p class="flex min-w-0 flex-col gap-x-2 @xs:flex-row @xs:items-baseline @xs:justify-between">
             <span class="text-muted-foreground">{{ m.name }}</span>
-            <span :class="cn('truncate', running ? 'font-mono tabular-nums' : 'text-muted-foreground')">{{ m.reading }}</span>
+            <span :class="cn('truncate tabular-nums', running ? 'font-medium text-foreground' : 'text-muted-foreground')">{{ m.reading }}</span>
           </p>
           <Sparkline
             class="mt-1 hidden @xs:block"
@@ -151,21 +151,21 @@ const panelOf = (a: App) => projectRoute(projectIdOf(a), { app: a.slug })
       </div>
     </div>
 
-    <div class="mt-auto grid gap-1.5 border-t pt-3 text-xs text-muted-foreground">
+    <div class="-mx-4 -mb-4 mt-auto grid gap-1.5 rounded-b-xl border-t bg-muted/30 px-4 py-2.5 text-xs text-muted-foreground dark:bg-white/[0.015]">
       <p v-for="row in [{ label: 'Talks to', apps: talksTo }, { label: 'Used by', apps: usedBy }].filter((r) => r.apps.length)" :key="row.label" class="flex min-w-0 flex-wrap items-center gap-1.5">
         <Cable class="size-3 shrink-0" /> <span>{{ row.label }}</span>
         <RouterLink
           v-for="t in row.apps"
           :key="t.id"
           :to="appRoute(t)"
-          class="relative z-10 rounded-md border bg-muted/50 px-1.5 py-0.5 font-mono text-[11px] text-foreground/85 hover:border-foreground/30"
+          class="relative z-10 rounded-md border bg-card px-1.5 py-0.5 text-xs text-foreground/85 hover:border-foreground/25 hover:text-foreground"
         >{{ aliasOf(t) }}</RouterLink>
       </p>
       <p class="flex min-w-0 items-center gap-1.5">
         <span class="truncate">{{ source }}</span>
-        <span v-if="templateUpdate(app)" class="relative z-10 shrink-0 rounded border px-1 text-[10.5px]" :title="templateUpdate(app)!.title">{{ templateUpdate(app)!.text }}</span>
+        <span v-if="templateUpdate(app)" class="relative z-10 shrink-0 rounded-md border border-brand/30 bg-brand/10 px-1.5 text-[11px] font-medium text-primary-text" :title="templateUpdate(app)!.title">{{ templateUpdate(app)!.text }}</span>
         <span v-if="app.volumes.length && role.lane === 'data'" class="ml-auto inline-flex shrink-0 items-center gap-1" :title="app.backups_supported ? 'Saved files, kept between deploys and backed up' : 'Saved files, kept between deploys. Not backed up.'">
-          <HardDrive class="size-3" /> {{ formatMB(storedMB) }}
+          <HardDrive class="size-3" /> <span class="tabular-nums">{{ formatMB(storedMB) }}</span>
         </span>
       </p>
     </div>

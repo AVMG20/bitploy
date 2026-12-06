@@ -272,7 +272,7 @@ function download() {
 </script>
 
 <template>
-  <div class="grid grid-cols-[minmax(0,1fr)] gap-3">
+  <div class="grid grid-cols-[minmax(0,1fr)] gap-4">
     <Toolbar>
       <Tabs v-model="kind">
         <TabsList>
@@ -300,14 +300,17 @@ function download() {
       <ListSearch v-model="filter" class="min-w-0 flex-[1_1_10rem] sm:max-w-xs" placeholder="Filter lines" label="Filter log lines" />
 
       <div class="ml-auto flex flex-wrap items-center justify-end gap-2">
-        <span class="text-xs text-muted-foreground" aria-live="polite">
-          <span v-if="status === 'live'" class="mr-1 inline-block size-1.5 animate-pulse rounded-full bg-success align-middle" />{{ statusText }}
+        <span :class="cn('inline-flex items-center gap-1.5 text-xs', status === 'live' ? 'font-medium text-foreground' : status === 'failed' ? 'text-destructive' : 'text-muted-foreground')" aria-live="polite">
+          <span v-if="status === 'live'" class="relative flex size-2" aria-hidden="true">
+            <span class="absolute inset-0 rounded-full bg-success opacity-40 motion-safe:animate-ping" />
+            <span class="relative size-2 rounded-full bg-success" />
+          </span>{{ statusText }}
         </span>
         <Button
           v-if="hasTimes"
           variant="outline"
           :aria-pressed="showTime"
-          :class="showTime && 'bg-accent'"
+          :class="showTime && 'border-foreground/25 bg-muted text-foreground dark:bg-accent'"
           title="Show when each line was written"
           @click="toggleTime"
         >
@@ -324,14 +327,14 @@ function download() {
     <div
       ref="scroller"
       :class="cn('min-h-64 overflow-auto', embedded ? 'h-[calc(100vh-22rem)]' : 'h-[60vh]')"
-      class="rounded-xl border bg-card p-3 font-mono text-xs leading-relaxed text-card-foreground"
+      class="rounded-xl border bg-card px-4 py-3 font-mono text-xs leading-relaxed text-card-foreground shadow-card outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       role="log"
       tabindex="0"
       :aria-label="kind === 'build' ? 'Build log' : logService ? `Log of ${logService}` : 'App log'"
       @scroll.passive="onScroll"
     >
-      <p v-if="noBuildYet" class="text-muted-foreground">There is no build log yet. It appears after the first deploy.</p>
-      <p v-else-if="!visible.length" class="text-muted-foreground">
+      <p v-if="noBuildYet" class="py-8 text-center font-sans text-[13px] text-muted-foreground">There is no build log yet. It appears after the first deploy.</p>
+      <p v-else-if="!visible.length" class="py-8 text-center font-sans text-[13px] text-muted-foreground">
         {{ filter ? 'No lines match your filter.' : status === 'connecting' ? 'Connecting...' : 'Nothing logged yet.' }}
       </p>
       <!-- Keyed by the line itself and memoised: a new batch of lines renders only the new ones. -->
@@ -348,7 +351,7 @@ function download() {
     <Button
       v-if="!atBottom && visible.length"
       size="sm"
-      class="absolute right-4 bottom-4 shadow-lg"
+      class="absolute right-4 bottom-4 rounded-full px-3 shadow-raised"
       @click="scrollDown"
     >
       <ArrowDown /> Jump to latest

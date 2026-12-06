@@ -70,7 +70,7 @@ function submit() {
           <Select v-model="column">
             <SelectTrigger class="w-full" aria-label="Column"><SelectValue placeholder="Column" /></SelectTrigger>
             <SelectContent>
-              <SelectItem v-for="c in columns" :key="c.name" :value="c.name" class="font-mono text-[13px]">{{ c.name }}</SelectItem>
+              <SelectItem v-for="c in columns" :key="c.name" :value="c.name" class="text-[13px]">{{ c.name }}</SelectItem>
             </SelectContent>
           </Select>
           <div class="flex items-center gap-2">
@@ -79,13 +79,13 @@ function submit() {
           </div>
           <div v-if="aff === 'blob' && !isNull" class="flex items-center gap-2 text-xs text-muted-foreground" role="group" aria-label="Kind of value">
             <span>Store as</span>
-            <div class="inline-flex rounded-md border p-px">
+            <div class="inline-flex rounded-lg bg-muted p-0.5">
               <button
                 v-for="k in ['text', 'number'] as const"
                 :key="k"
                 type="button"
-                class="rounded px-2 py-0.5 text-xs font-medium capitalize transition-colors"
-                :class="kind === k ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground'"
+                class="rounded-md px-2 py-0.5 text-xs font-medium capitalize transition-all"
+                :class="kind === k ? 'bg-card text-foreground shadow-card dark:bg-accent' : 'text-muted-foreground hover:text-foreground'"
                 :aria-pressed="kind === k"
                 @click="((kind = k), (problem = ''))"
               >
@@ -93,7 +93,7 @@ function submit() {
               </button>
             </div>
           </div>
-          <p v-if="problem" class="text-[0.8rem] font-medium text-destructive">{{ problem }}</p>
+          <p v-if="problem" class="text-xs font-medium text-destructive">{{ problem }}</p>
         </div>
 
         <DialogFooter>

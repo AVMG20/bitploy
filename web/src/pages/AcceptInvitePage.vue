@@ -77,8 +77,8 @@ const submit = handleSubmit(async (values) => {
 <template>
   <AuthShell title="Create your account" :description="description">
     <div v-if="waiting" class="grid gap-3">
-      <Skeleton class="h-10 w-full" />
-      <Skeleton class="h-10 w-full" />
+      <Skeleton class="h-9 w-full" />
+      <Skeleton class="h-9 w-full" />
     </div>
     <div v-else-if="closed" class="grid gap-4">
       <Alert>
@@ -121,8 +121,8 @@ const submit = handleSubmit(async (values) => {
           <FormMessage />
         </FormItem>
       </FormField>
-      <Button type="submit" :disabled="busy" class="w-full">{{ busy ? 'Creating...' : 'Create account' }}</Button>
-      <p v-if="open" class="text-center text-xs text-muted-foreground">Have an account? <RouterLink to="/login" class="text-foreground underline underline-offset-4">Log in</RouterLink>.</p>
+      <Button type="submit" size="lg" :disabled="busy" class="mt-1 w-full">{{ busy ? 'Creating...' : 'Create account' }}</Button>
+      <p v-if="open" class="mt-1 border-t pt-4 text-center text-xs text-muted-foreground">Have an account? <RouterLink to="/login" class="font-medium text-foreground underline-offset-4 hover:underline">Log in</RouterLink>.</p>
     </form>
   </AuthShell>
 </template>

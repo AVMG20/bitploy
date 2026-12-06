@@ -140,11 +140,11 @@ const takesFile = (f: Field) => f.aff === 'blob' && f.col.type.toUpperCase().inc
     <SheetContent class="w-full sm:max-w-lg" :show-close-button="!saving">
       <form class="flex min-h-0 flex-1 flex-col" @submit.prevent="submit" @keydown.ctrl.enter.prevent="submit" @keydown.meta.enter.prevent="submit">
         <SheetHeader class="border-b">
-          <SheetTitle class="pr-8 font-mono text-sm">New row in {{ table.name }}</SheetTitle>
+          <SheetTitle class="pr-8 text-base font-semibold tracking-tight">New row in {{ table.name }}</SheetTitle>
           <SheetDescription>Leave a column on Default to let the database fill it in.</SheetDescription>
         </SheetHeader>
 
-        <div class="grid flex-1 content-start gap-4 overflow-y-auto px-4 py-1">
+        <div class="grid flex-1 content-start gap-5 overflow-y-auto px-4 py-4">
           <Alert v-if="apiError" variant="destructive">
             <AlertTitle>{{ apiError.message }}</AlertTitle>
             <AlertDescription v-if="apiError.hint">{{ apiError.hint }}</AlertDescription>
@@ -153,19 +153,19 @@ const takesFile = (f: Field) => f.aff === 'blob' && f.col.type.toUpperCase().inc
           <div v-for="f in fields" :key="f.col.name" class="grid gap-1.5">
             <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
               <label :for="`f-${f.col.name}`" class="flex min-w-0 items-center gap-1.5 text-[13px] font-medium">
-                <span class="truncate font-mono">{{ f.col.name }}</span>
-                <span class="shrink-0 text-xs font-normal text-muted-foreground">{{ f.col.type || 'any' }}</span>
+                <span class="truncate">{{ f.col.name }}</span>
+                <span class="shrink-0 font-mono text-[11px] font-normal text-muted-foreground">{{ f.col.type || 'any' }}</span>
                 <Badge v-if="f.col.pk > 0" variant="secondary">key</Badge>
                 <Badge v-if="f.required" variant="outline">required</Badge>
                 <Badge v-else-if="f.col.notnull" variant="outline">not null</Badge>
               </label>
-              <div class="inline-flex rounded-md border p-px" role="group" :aria-label="`Value of ${f.col.name}`">
+              <div class="inline-flex rounded-lg bg-muted p-0.5" role="group" :aria-label="`Value of ${f.col.name}`">
                 <button
                   v-for="o in modes(f)"
                   :key="o.mode"
                   type="button"
-                  class="rounded px-2 py-0.5 text-xs font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-40"
-                  :class="f.mode === o.mode ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground'"
+                  class="rounded-md px-2 py-0.5 text-xs font-medium transition-all focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-40"
+                  :class="f.mode === o.mode ? 'bg-card text-foreground shadow-card dark:bg-accent' : 'text-muted-foreground hover:text-foreground'"
                   :disabled="o.disabled"
                   :aria-pressed="f.mode === o.mode"
                   @click="setMode(f, o.mode)"
@@ -175,7 +175,7 @@ const takesFile = (f: Field) => f.aff === 'blob' && f.col.type.toUpperCase().inc
               </div>
             </div>
 
-            <p v-if="f.blob" class="rounded-lg border bg-muted/50 px-2.5 py-2 text-xs text-muted-foreground">New BLOB from {{ f.fileName }} ({{ sizeLabel(Math.floor((f.blob.length * 3) / 4)) }}).</p>
+            <p v-if="f.blob" class="rounded-lg border border-dashed bg-muted/40 px-2.5 py-2 text-xs text-muted-foreground">New BLOB from {{ f.fileName }} ({{ sizeLabel(Math.floor((f.blob.length * 3) / 4)) }}).</p>
             <Textarea
               v-else-if="f.aff === 'text' || f.aff === 'blob'"
               :id="`f-${f.col.name}`"
@@ -205,13 +205,13 @@ const takesFile = (f: Field) => f.aff === 'blob' && f.col.type.toUpperCase().inc
             <div v-if="takesKind(f) || takesFile(f)" class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
               <div v-if="takesKind(f)" class="flex items-center gap-2" role="group" :aria-label="`Kind of value for ${f.col.name}`">
                 <span>Store as</span>
-                <div class="inline-flex rounded-md border p-px">
+                <div class="inline-flex rounded-lg bg-muted p-0.5">
                   <button
                     v-for="k in ['text', 'number'] as const"
                     :key="k"
                     type="button"
-                    class="rounded px-2 py-0.5 text-xs font-medium capitalize transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-                    :class="f.kind === k ? 'bg-muted text-foreground' : 'text-muted-foreground hover:text-foreground'"
+                    class="rounded-md px-2 py-0.5 text-xs font-medium capitalize transition-all focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                    :class="f.kind === k ? 'bg-card text-foreground shadow-card dark:bg-accent' : 'text-muted-foreground hover:text-foreground'"
                     :aria-pressed="f.kind === k"
                     @click="((f.kind = k), (f.error = ''))"
                   >
@@ -220,15 +220,15 @@ const takesFile = (f: Field) => f.aff === 'blob' && f.col.type.toUpperCase().inc
                 </div>
               </div>
               <template v-if="takesFile(f)">
-                <label class="inline-flex cursor-pointer items-center gap-1 rounded-md border px-2 py-1 font-medium text-foreground hover:bg-muted">
+                <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-md border bg-card px-2 py-1 font-medium text-foreground shadow-card transition-colors hover:bg-muted">
                   <Paperclip class="size-3" /> Pick a file
                   <input type="file" class="sr-only" @change="pickFile(f, $event)" />
                 </label>
-                <button v-if="f.blob" type="button" class="underline hover:text-foreground" @click="clearFile(f), (f.mode = 'default')">Remove</button>
+                <button v-if="f.blob" type="button" class="underline underline-offset-2 hover:text-foreground" @click="clearFile(f), (f.mode = 'default')">Remove</button>
               </template>
             </div>
 
-            <p v-if="f.error" class="text-[0.8rem] font-medium text-destructive">
+            <p v-if="f.error" class="text-xs font-medium text-destructive">
               {{ f.error }}
               <button v-if="f.required && f.error.startsWith('Required') && f.aff !== 'integer' && f.aff !== 'real'" type="button" class="ml-1 font-normal underline" @click="((f.allowEmpty = true), (f.error = ''))">Use empty text instead</button>
             </p>
@@ -236,7 +236,7 @@ const takesFile = (f: Field) => f.aff === 'blob' && f.col.type.toUpperCase().inc
           </div>
         </div>
 
-        <SheetFooter class="flex-row justify-end border-t">
+        <SheetFooter class="flex-row justify-end border-t bg-muted/40 dark:bg-white/[0.015]">
           <Button type="button" variant="outline" :disabled="saving" @click="open = false">Cancel</Button>
           <Button type="submit" :disabled="saving">{{ saving ? 'Saving...' : 'Insert row' }}</Button>
         </SheetFooter>

@@ -159,7 +159,9 @@ function subApps(p: (typeof list.value)[number]) {
         <SidebarMenuItem>
           <SidebarMenuButton size="lg" as-child tooltip="bitploy" class="hover:bg-transparent active:bg-transparent">
             <RouterLink to="/" @click="setOpenMobile(false)">
-              <BrandMark class="size-8!" />
+              <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-foreground text-background shadow-card">
+                <BrandMark class="size-5! text-background" />
+              </span>
               <span class="text-[15px] font-semibold tracking-tight text-sidebar-accent-foreground">bitploy</span>
             </RouterLink>
           </SidebarMenuButton>
@@ -169,13 +171,13 @@ function subApps(p: (typeof list.value)[number]) {
         <SidebarMenuItem>
           <SidebarMenuButton
             tooltip="Search or jump to…"
-            class="border bg-card text-muted-foreground shadow-card hover:bg-card hover:text-foreground"
+            class="mt-1 rounded-lg border border-sidebar-border bg-background/70 text-muted-foreground shadow-card hover:bg-background hover:text-foreground dark:bg-white/[0.03] dark:hover:bg-white/[0.06]"
             aria-keyshortcuts="Meta+K Control+K"
             @click="paletteOpen = true"
           >
             <Search />
             <span class="flex-1 text-left">Search or jump to…</span>
-            <Kbd class="group-data-[collapsible=icon]:hidden">{{ modKey }} K</Kbd>
+            <Kbd class="h-4.5 bg-transparent text-[10px] group-data-[collapsible=icon]:hidden">{{ modKey }} K</Kbd>
           </SidebarMenuButton>
         </SidebarMenuItem>
       </SidebarMenu>
@@ -197,7 +199,7 @@ function subApps(p: (typeof list.value)[number]) {
       </SidebarGroup>
 
       <SidebarGroup v-if="list.length" class="flex-none group-data-[collapsible=icon]:hidden">
-        <SidebarGroupLabel>Your projects</SidebarGroupLabel>
+        <SidebarGroupLabel>Projects</SidebarGroupLabel>
         <SidebarGroupAction as-child title="New project">
           <RouterLink :to="{ name: 'new-app' }" @click="setOpenMobile(false)"><Plus /><span class="sr-only">New project</span></RouterLink>
         </SidebarGroupAction>
@@ -237,7 +239,7 @@ function subApps(p: (typeof list.value)[number]) {
                 <SidebarMenuSubItem v-for="a in subApps(p).shown" :key="a.id">
                   <SidebarMenuSubButton as-child :is-active="a.slug === currentSlug">
                     <RouterLink :to="appRoute(a)" @click="setOpenMobile(false)">
-                      <span class="truncate font-mono text-xs">{{ aliasOf(a) }}</span>
+                      <span class="truncate text-[13px]">{{ aliasOf(a) }}</span>
                       <template v-if="buildOf(a.id)">
                         <Clock v-if="buildOf(a.id)!.state === 'queued'" class="ml-auto size-3! shrink-0 text-muted-foreground" aria-label="A new version waits to build" />
                         <LoaderCircle v-else class="ml-auto size-3! shrink-0 animate-spin text-muted-foreground motion-reduce:animate-none" aria-label="Building a new version" />
@@ -265,7 +267,7 @@ function subApps(p: (typeof list.value)[number]) {
       <StatusDock />
       <SidebarMenu v-if="aiConnected === false">
         <SidebarMenuItem>
-          <SidebarMenuButton as-child :is-active="route.path.startsWith('/connect')" tooltip="Connect AI" class="bg-primary/10 font-medium text-primary-text hover:bg-primary/15 hover:text-primary-text data-[active=true]:bg-primary/15 data-[active=true]:text-primary-text">
+          <SidebarMenuButton as-child :is-active="route.path.startsWith('/connect')" tooltip="Connect AI" class="bg-brand/10 font-medium text-primary-text hover:bg-brand/15 hover:text-primary-text data-[active=true]:bg-brand/15 data-[active=true]:text-primary-text">
             <RouterLink to="/connect" @click="setOpenMobile(false)"><Sparkles /><span>Connect AI</span></RouterLink>
           </SidebarMenuButton>
         </SidebarMenuItem>

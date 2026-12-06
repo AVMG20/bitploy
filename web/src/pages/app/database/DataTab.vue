@@ -483,13 +483,13 @@ const remove = useMutation({
   <div class="grid min-w-0 gap-3">
     <Toolbar class="gap-x-3">
       <form class="relative min-w-48 flex-1 sm:max-w-xl" role="search" @submit.prevent="applySearch">
-        <Search class="pointer-events-none absolute top-2 left-2.5 size-4 text-muted-foreground" />
+        <Search class="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
         <Input
           ref="searchInput"
           v-model="searchText"
           type="search"
           maxlength="200"
-          class="pr-8 pl-8 [&::-webkit-search-cancel-button]:hidden"
+          class="pr-8 pl-8 text-[13px] [&::-webkit-search-cancel-button]:hidden"
           :placeholder="narrowScreen ? 'Search…' : 'Search all columns'"
           aria-label="Search all columns"
           title="Text columns: contains. Numbers: starts with. BLOBs are not searched."
@@ -500,7 +500,7 @@ const remove = useMutation({
         <button
           v-if="searchText"
           type="button"
-          class="absolute top-1.5 right-1.5 inline-flex size-5 items-center justify-center rounded text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+          class="absolute top-1/2 right-1.5 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
           aria-label="Clear search"
           @click="clearSearch"
         >
@@ -512,56 +512,61 @@ const remove = useMutation({
           <Button variant="outline" @click="openBulk"><Pencil /> Edit {{ selected.size }}</Button>
           <Button variant="destructive" :disabled="remove.isPending.value" @click="confirmDelete = true"><Trash2 /> Delete {{ selected.size }}</Button>
         </template>
-        <Button variant="ghost" class="text-muted-foreground" :aria-expanded="showFilters" @click="drafts.length ? (showFilters = !showFilters) : addFilter()">
+        <Button
+          variant="outline"
+          :class="showFilters || applied.length ? 'text-foreground' : 'text-muted-foreground'"
+          :aria-expanded="showFilters"
+          @click="drafts.length ? (showFilters = !showFilters) : addFilter()"
+        >
           <ListFilter /> Filters
-          <span v-if="applied.length" class="ml-0.5 rounded-full bg-primary px-1.5 text-[11px] leading-4 font-medium text-primary-foreground">{{ applied.length }}</span>
+          <span v-if="applied.length" class="ml-0.5 rounded-full bg-primary px-1.5 text-[11px] leading-4 font-medium text-primary-foreground tabular-nums">{{ applied.length }}</span>
         </Button>
         <Button v-if="canWrite" @click="openInsert"><Plus /> New row</Button>
       </div>
     </Toolbar>
 
-    <p v-if="data" class="-mt-1 flex items-center gap-2 text-[0.8rem] text-muted-foreground tabular-nums">
+    <p v-if="data" class="-mt-1 flex items-center gap-2 px-0.5 text-xs text-muted-foreground tabular-nums">
       <span v-if="data.total !== null">{{ rowsLabel(data.total, narrowed) }}</span>
       <span v-else>Count not available</span>
       <Loader2 v-if="loading" class="size-3.5 animate-spin" />
       <span v-if="canWrite && !hintDismissed && data.rows.length" class="ml-auto inline-flex items-center gap-1">
         {{ touch ? 'Tick rows, then Edit' : 'Double-click a cell to edit' }}
-        <button type="button" class="inline-flex size-4 items-center justify-center rounded hover:text-foreground" aria-label="Dismiss" @click="dismissHint"><X class="size-3" /></button>
+        <button type="button" class="inline-flex size-4 items-center justify-center rounded-md hover:bg-muted hover:text-foreground" aria-label="Dismiss" @click="dismissHint"><X class="size-3" /></button>
       </span>
     </p>
 
-    <form v-if="showFilters" class="grid gap-2 rounded-lg border bg-card p-2.5" @submit.prevent="(apply(), (showFilters = false))">
+    <form v-if="showFilters" class="grid gap-2 rounded-xl border bg-muted/30 p-3 dark:bg-white/[0.02]" @submit.prevent="(apply(), (showFilters = false))">
       <Toolbar v-for="d in drafts" :key="d.id">
         <Select v-model="d.column">
-          <SelectTrigger class="w-40" aria-label="Column"><SelectValue /></SelectTrigger>
+          <SelectTrigger class="w-40 bg-card text-[13px]" aria-label="Column"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem v-for="c in filterColumns" :key="c" :value="c" class="font-mono text-[13px]">{{ c }}</SelectItem>
+            <SelectItem v-for="c in filterColumns" :key="c" :value="c" class="text-[13px]">{{ c }}</SelectItem>
           </SelectContent>
         </Select>
         <Select v-model="d.op">
-          <SelectTrigger class="w-40" aria-label="Condition"><SelectValue /></SelectTrigger>
+          <SelectTrigger class="w-40 bg-card text-[13px]" aria-label="Condition"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem v-for="o in OPS" :key="o.value" :value="o.value">{{ o.label }}</SelectItem>
           </SelectContent>
         </Select>
-        <Input v-if="!noValue(d.op)" v-model="d.value" class="min-w-32 flex-1 font-mono text-[13px] sm:max-w-xs" :placeholder="d.op === 'like' || d.op === 'not like' ? 'Use % as wildcard' : 'Value'" aria-label="Value" autocomplete="off" spellcheck="false" />
-        <Button type="button" variant="ghost" size="icon" title="Remove filter" aria-label="Remove filter" @click="removeFilter(d.id)"><X /></Button>
+        <Input v-if="!noValue(d.op)" v-model="d.value" class="min-w-32 flex-1 bg-card font-mono text-[13px] sm:max-w-xs" :placeholder="d.op === 'like' || d.op === 'not like' ? 'Use % as wildcard' : 'Value'" aria-label="Value" autocomplete="off" spellcheck="false" />
+        <Button type="button" variant="ghost" size="icon" class="text-muted-foreground hover:text-foreground" title="Remove filter" aria-label="Remove filter" @click="removeFilter(d.id)"><X /></Button>
       </Toolbar>
       <Toolbar>
-        <Button type="button" variant="ghost" @click="addFilter"><Plus /> Add filter</Button>
+        <Button type="button" variant="ghost" class="-ml-1 text-muted-foreground hover:text-foreground" @click="addFilter"><Plus /> Add filter</Button>
         <span class="flex-1" />
-        <Button type="button" variant="ghost" @click="clearFilters">Clear</Button>
+        <Button type="button" variant="ghost" class="text-muted-foreground hover:text-foreground" @click="clearFilters">Clear</Button>
         <Button type="submit" :disabled="!dirtyFilters">Apply</Button>
       </Toolbar>
     </form>
 
-    <p v-if="readOnlyReason && data" class="flex items-start gap-1.5 text-[0.8rem] text-muted-foreground">
+    <p v-if="readOnlyReason && data" class="flex items-start gap-1.5 px-0.5 text-xs text-muted-foreground">
       <Info class="mt-0.5 size-3.5 shrink-0" /> {{ readOnlyReason }}
     </p>
 
     <InlineError v-if="rows.isError.value && data" :error="rows.error.value" @retry="rows.refetch()" />
     <DbError v-if="rows.isError.value && !data" :error="rows.error.value" @retry="rows.refetch()" />
-    <Skeleton v-else-if="!data" class="h-64 w-full" />
+    <Skeleton v-else-if="!data" class="h-72 w-full rounded-xl" />
     <template v-else>
       <EmptyState
         v-if="!data.rows.length"
@@ -606,10 +611,10 @@ const remove = useMutation({
         </template>
       </DataGrid>
 
-      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm text-muted-foreground">
+      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[13px] text-muted-foreground">
         <div class="flex items-center gap-2">
           <Select :model-value="String(limit)" @update:model-value="setLimit">
-            <SelectTrigger class="w-[4.5rem] border-transparent bg-transparent shadow-none dark:bg-transparent" size="sm" aria-label="Rows per page"><SelectValue /></SelectTrigger>
+            <SelectTrigger class="w-[4.5rem] border-transparent bg-transparent text-[13px] tabular-nums shadow-none hover:bg-muted dark:bg-transparent dark:hover:bg-muted" size="sm" aria-label="Rows per page"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem v-for="n in PAGE_SIZES" :key="n" :value="String(n)">{{ n }}</SelectItem>
             </SelectContent>
@@ -617,7 +622,7 @@ const remove = useMutation({
           <span class="-ml-1.5">per page</span>
         </div>
         <div class="flex items-center gap-2">
-          <span class="tabular-nums">
+          <span class="mr-1 tabular-nums">
             {{ formatCount(first) }}-{{ formatCount(last) }}<template v-if="data.total !== null"> of {{ formatCount(data.total) }}</template>
           </span>
           <Button variant="outline" size="icon-sm" :disabled="!hasPrev || loading" aria-label="Previous page" @click="offset = Math.max(0, offset - limit)"><ChevronLeft /></Button>

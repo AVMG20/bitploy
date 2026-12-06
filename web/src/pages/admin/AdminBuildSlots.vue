@@ -120,7 +120,7 @@ function submit() {
         <div class="grid gap-2">
           <Label for="max-parallel-builds">Builds at the same time</Label>
           <div class="flex flex-wrap items-center gap-4">
-            <div class="inline-flex items-center rounded-md border shadow-xs" role="group" aria-label="Builds at the same time">
+            <div class="inline-flex items-center overflow-hidden rounded-lg border bg-card shadow-xs dark:bg-input/30" role="group" aria-label="Builds at the same time">
               <Button variant="ghost" size="icon" class="rounded-r-none" :disabled="value <= MIN" aria-label="One fewer" @click="step(-1)"><Minus /></Button>
               <input
                 id="max-parallel-builds"
@@ -142,12 +142,12 @@ function submit() {
               <span
                 v-for="i in MAX"
                 :key="i"
-                :class="cn('h-4 w-1.5 rounded-full transition-colors', slotsValid && i <= value ? 'bg-primary' : 'bg-muted-foreground/20')"
+                :class="cn('h-4 w-1.5 rounded-full transition-colors', slotsValid && i <= value ? 'bg-brand' : 'bg-muted-foreground/15')"
               />
             </div>
             <Badge v-if="slotsValid && value === st.default_max_parallel_builds" variant="secondary">Default</Badge>
           </div>
-          <p v-if="!slotsValid" class="text-sm text-destructive">Use a whole number from {{ MIN }} to {{ MAX }}.</p>
+          <p v-if="!slotsValid" class="text-xs text-destructive">Use a whole number from {{ MIN }} to {{ MAX }}.</p>
         </div>
 
         <div class="grid gap-4 sm:grid-cols-2">
@@ -168,7 +168,7 @@ function submit() {
               :aria-invalid="!cpuValid"
               @keydown.enter.prevent="submit"
             />
-            <p v-if="!cpuValid" class="text-sm text-destructive">Use {{ MIN_CPUS }} to {{ maxCPUs }} cores.</p>
+            <p v-if="!cpuValid" class="text-xs text-destructive">Use {{ MIN_CPUS }} to {{ maxCPUs }} cores.</p>
             <p v-else class="text-xs text-muted-foreground">
               <template v-if="st.server.cpu_millis">This server has {{ st.server.cpu_millis / 1000 }} cores. </template>Default {{ st.default_builder_cpu_millis / 1000 }}.
             </p>
@@ -190,7 +190,7 @@ function submit() {
               :aria-invalid="!memoryValid"
               @keydown.enter.prevent="submit"
             />
-            <p v-if="!memoryValid" class="text-sm text-destructive">Use {{ MIN_MEMORY_GB }} to {{ maxMemoryGB }} GB.</p>
+            <p v-if="!memoryValid" class="text-xs text-destructive">Use {{ MIN_MEMORY_GB }} to {{ maxMemoryGB }} GB.</p>
             <p v-else class="text-xs text-muted-foreground">
               <template v-if="st.server.memory_mb">This server has {{ formatMB(st.server.memory_mb) }}. </template>Default {{ formatMB(st.default_builder_memory_mb) }}. A build
               that needs more fails with out of memory.
@@ -198,7 +198,7 @@ function submit() {
           </div>
         </div>
 
-        <p class="text-sm text-muted-foreground">
+        <p class="text-[13px] text-muted-foreground">
           <template v-if="share">{{ share }} </template>New CPU and memory apply to the next build that starts while no other build runs; the build cache is kept.
         </p>
       </div>

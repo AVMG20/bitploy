@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
-import { ArrowLeft, Database, Download, Lock, RefreshCw } from 'lucide-vue-next'
+import { ArrowLeft, Database, Download, Eye, Lock, RefreshCw, Table2 } from 'lucide-vue-next'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import PageHeader from '@/components/PageHeader.vue'
@@ -142,7 +142,7 @@ const hasRedacted = computed(() => tables.value.some((t) => t.columns.some((c) =
 </script>
 
 <template>
-  <div class="grid min-w-0 gap-4">
+  <div class="grid min-w-0 gap-5">
     <!-- bitploy's own database is a page of its own (the crumbs lead back to Admin); a file in /data sits in its app's page. -->
     <PageHeader v-if="admin" title="bitploy database" class="mb-1">
       <template #meta>
@@ -151,37 +151,43 @@ const hasRedacted = computed(() => tables.value.some((t) => t.columns.some((c) =
       </template>
       <Button v-if="db" variant="outline" size="sm" @click="refresh"><RefreshCw :class="schema.isFetching.value && 'animate-spin'" /> Refresh</Button>
     </PageHeader>
-    <div v-else class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-      <div class="min-w-0">
-        <RouterLink v-if="back" :to="back.to" class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-          <ArrowLeft class="size-4" /> {{ back.label }}
+    <div v-else class="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+      <div class="grid min-w-0 gap-2">
+        <RouterLink v-if="back" :to="back.to" class="inline-flex w-fit items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground">
+          <ArrowLeft class="size-3.5" /> {{ back.label }}
         </RouterLink>
-        <div class="flex min-w-0 items-center gap-2">
-          <Database class="size-5 shrink-0 text-muted-foreground" />
-          <h2 v-if="server" class="min-w-0 truncate font-mono text-lg font-semibold tracking-tight">{{ db?.database || path || 'Database' }}</h2>
-          <h2 v-else class="min-w-0 truncate font-mono text-lg font-semibold tracking-tight" :title="`/data/${path}`">{{ fileName || 'Database' }}</h2>
+        <div class="flex min-w-0 items-center gap-3">
+          <span class="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground">
+            <Database class="size-4" />
+          </span>
+          <div class="grid min-w-0 gap-0.5">
+            <h2 v-if="server" class="min-w-0 truncate text-lg leading-tight font-semibold tracking-tight">{{ db?.database || path || 'Database' }}</h2>
+            <h2 v-else class="min-w-0 truncate text-lg leading-tight font-semibold tracking-tight" :title="`/data/${path}`">{{ fileName || 'Database' }}</h2>
+            <p v-if="meta || (!server && path && path !== fileName)" class="flex min-w-0 flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+              <span v-if="!server && path && path !== fileName" class="truncate font-mono">/data/{{ path }}</span>
+              <span v-if="meta" class="tabular-nums">{{ meta }}</span>
+            </p>
+          </div>
         </div>
-        <p v-if="!server && path && path !== fileName" class="mt-0.5 truncate font-mono text-xs text-muted-foreground">/data/{{ path }}</p>
-        <p v-if="meta" class="mt-0.5 text-xs text-muted-foreground">{{ meta }}</p>
-        <p v-if="isTab && rootDatabases.length > 1" class="mt-0.5 text-xs text-muted-foreground">
-          Other databases are in <RouterLink :to="toStorage" class="underline hover:text-foreground">Storage</RouterLink>.
+        <p v-if="isTab && rootDatabases.length > 1" class="text-xs text-muted-foreground">
+          Other databases are in <RouterLink :to="toStorage" class="font-medium text-foreground underline underline-offset-4">Storage</RouterLink>.
         </p>
       </div>
-      <div v-if="db" class="flex flex-wrap items-center gap-3">
+      <div v-if="db" class="flex flex-wrap items-center gap-2">
         <Select v-if="server && (db.databases?.length ?? 0) > 1" :model-value="db.database" @update:model-value="(v) => pickDb(String(v))">
-          <SelectTrigger size="sm" class="font-mono text-[13px]" aria-label="Database on this server"><SelectValue /></SelectTrigger>
+          <SelectTrigger size="sm" class="h-8 text-[13px]" aria-label="Database on this server"><SelectValue /></SelectTrigger>
           <SelectContent>
-            <SelectItem v-for="name in db.databases" :key="name" :value="name" class="font-mono text-[13px]">{{ name }}</SelectItem>
+            <SelectItem v-for="name in db.databases" :key="name" :value="name" class="text-[13px]">{{ name }}</SelectItem>
           </SelectContent>
         </Select>
         <label
           v-if="!fixedReadOnly"
-          class="inline-flex cursor-pointer items-center gap-1.5 text-sm"
-          :class="readOnly ? 'text-muted-foreground' : 'font-medium text-foreground'"
+          class="inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border px-2.5 text-[13px] font-medium transition-colors"
+          :class="readOnly ? 'bg-card text-muted-foreground hover:text-foreground' : 'border-warning/35 bg-warning/8 text-warning-text'"
           :title="readOnly ? 'Read-only now. Turn on to edit cells, add and delete rows, and run INSERT, UPDATE or DELETE in SQL.' : 'Changes are saved to the database at once. Turn off to make it read-only again.'"
           data-testid="db-allow-changes"
         >
-          <Lock v-if="readOnly" class="size-3.5" /> Allow changes
+          <Lock v-if="readOnly" class="size-3.5" /><span v-else class="size-1.5 rounded-full bg-warning" aria-hidden="true" /> Allow changes
           <Switch size="sm" :model-value="!readOnly" aria-label="Allow changes" @update:model-value="(v) => setAllow(v === true)" />
         </label>
         <Button variant="outline" size="sm" @click="refresh"><RefreshCw :class="schema.isFetching.value && 'animate-spin'" /> Refresh</Button>
@@ -194,21 +200,21 @@ const hasRedacted = computed(() => tables.value.some((t) => t.columns.some((c) =
       </div>
     </div>
 
-    <div v-if="resolving" class="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)]">
-      <Skeleton class="h-48 w-full" />
-      <Skeleton class="h-80 w-full" />
+    <div v-if="resolving" class="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)]">
+      <Skeleton class="h-64 w-full rounded-xl" />
+      <Skeleton class="h-96 w-full rounded-xl" />
     </div>
     <EmptyState v-else-if="!admin && !server && (!path || !isDbFileName(fileName))" title="No database chosen." description="Open a SQLite file from the Storage tab.">
       <Button as-child variant="outline"><RouterLink :to="toStorage">Back to Storage</RouterLink></Button>
     </EmptyState>
     <DbError v-else-if="volumeOff" :error="null" code="volume_off" :back-to="toStorage" />
     <DbError v-else-if="schema.isError.value && !db" :server="server" :error="schema.error.value" :back-to="back?.to ?? toStorage" :back-label="back?.label" :download-href="admin ? undefined : api.dataFileDownloadUrl(slug, path)" @retry="schema.refetch()" />
-    <div v-else-if="!db" class="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)]">
-      <Skeleton class="h-48 w-full" />
-      <Skeleton class="h-80 w-full" />
+    <div v-else-if="!db" class="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)]">
+      <Skeleton class="h-64 w-full rounded-xl" />
+      <Skeleton class="h-96 w-full rounded-xl" />
     </div>
 
-    <div v-else class="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-4 md:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[15rem_minmax(0,1fr)]">
+    <div v-else class="grid min-w-0 grid-cols-[minmax(0,1fr)] items-start gap-5 md:grid-cols-[14rem_minmax(0,1fr)] xl:grid-cols-[16rem_minmax(0,1fr)]">
       <InlineError v-if="schema.isError.value" class="md:col-span-2" :error="schema.error.value" @retry="schema.refetch()" />
       <div class="hidden md:sticky md:top-16 md:block">
         <TableSidebar :tables="tables" :selected="tab === 'sql' ? undefined : table?.name" @select="selectTable" />
@@ -217,18 +223,21 @@ const hasRedacted = computed(() => tables.value.some((t) => t.columns.some((c) =
       <div class="grid min-w-0 gap-4">
         <!-- Below md the list of tables is a plain select. -->
         <Select v-if="tables.length" :model-value="tab === 'sql' ? undefined : table?.name" @update:model-value="(v) => selectTable(String(v))">
-          <SelectTrigger class="w-full font-mono text-[13px] md:hidden" aria-label="Table"><SelectValue placeholder="Pick a table" /></SelectTrigger>
+          <SelectTrigger class="w-full text-[13px] md:hidden" aria-label="Table"><SelectValue placeholder="Pick a table" /></SelectTrigger>
           <SelectContent>
-            <SelectItem v-for="t in tables" :key="t.name" :value="t.name" class="font-mono text-[13px]">{{ t.name }}<span v-if="t.type === 'view'" class="ml-1 font-sans text-xs text-muted-foreground">view</span></SelectItem>
+            <SelectItem v-for="t in tables" :key="t.name" :value="t.name" class="text-[13px]">{{ t.name }}<span v-if="t.type === 'view'" class="ml-1 text-xs text-muted-foreground">view</span></SelectItem>
           </SelectContent>
         </Select>
 
         <Tabs :model-value="tab" @update:model-value="(v) => go({ tab: v as Tab })">
           <div class="flex items-center justify-between gap-3 overflow-x-auto overflow-y-hidden border-b">
-            <TabsList variant="line" class="-ml-1.5">
-              <TabsTrigger v-for="t in TABS" :key="t.value" :value="t.value">{{ t.label }}</TabsTrigger>
+            <TabsList variant="line" class="-ml-1.5 gap-4">
+              <TabsTrigger v-for="t in TABS" :key="t.value" :value="t.value" class="px-1.5">{{ t.label }}</TabsTrigger>
             </TabsList>
-            <p v-if="table && tab !== 'sql'" class="truncate pr-1 font-mono text-xs text-muted-foreground">{{ table.name }}</p>
+            <p v-if="table && tab !== 'sql'" class="flex min-w-0 items-center gap-1.5 truncate pr-1 text-xs text-muted-foreground">
+              <component :is="table.type === 'view' ? Eye : Table2" class="size-3.5 shrink-0" aria-hidden="true" />
+              <span class="truncate font-medium text-foreground">{{ table.name }}</span>
+            </p>
           </div>
         </Tabs>
 

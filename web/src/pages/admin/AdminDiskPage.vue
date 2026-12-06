@@ -110,18 +110,18 @@ const pausedNow = computed(() => !!r.value && r.value.filesystem.total_bytes > 0
 </script>
 
 <template>
-  <div class="grid min-w-0 gap-5">
+  <div class="grid min-w-0 gap-6">
     <PageHeader title="Admin" />
     <AdminTabBar tab="server" page />
 
-    <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+    <div class="-mt-1 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2">
-        <Button as-child variant="ghost" size="icon" class="size-8" aria-label="Back to Server">
+        <Button as-child variant="ghost" size="icon" class="-ml-1.5 size-8 text-muted-foreground hover:text-foreground" aria-label="Back to Server">
           <RouterLink :to="{ name: 'admin', query: { tab: 'server' } }"><ArrowLeft /></RouterLink>
         </Button>
         <h2 class="text-lg font-semibold tracking-tight">Disk</h2>
       </div>
-      <div class="flex items-center gap-3 text-xs text-muted-foreground">
+      <div class="flex items-center gap-3 text-[13px] text-muted-foreground">
         <span v-if="r">Measured <RelativeTime :date="r.measured_at" /></span>
         <Button variant="outline" size="sm" :disabled="report.isFetching.value || cleanup.isPending.value" data-testid="disk-refresh" @click="refresh">
           <RefreshCw :class="report.isFetching.value && 'animate-spin'" /> {{ report.isFetching.value ? 'Measuring...' : 'Refresh' }}
@@ -132,7 +132,7 @@ const pausedNow = computed(() => !!r.value && r.value.filesystem.total_bytes > 0
     <QueryError v-if="report.isError.value && !r" :error="report.error.value" @retry="refresh" />
 
     <template v-else-if="!r">
-      <Card><CardContent class="grid gap-5"><Skeleton class="h-10 w-56" /><Skeleton class="h-3.5 w-full" /><Skeleton class="h-16 w-full" /></CardContent></Card>
+      <Card><CardContent class="grid gap-5"><Skeleton class="h-10 w-56" /><Skeleton class="h-3 w-full" /><Skeleton class="h-16 w-full" /></CardContent></Card>
       <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3"><Skeleton v-for="i in 3" :key="i" class="h-40 rounded-xl" /></div>
     </template>
 
@@ -162,33 +162,33 @@ const pausedNow = computed(() => !!r.value && r.value.filesystem.total_bytes > 0
 
       <section v-if="r.cleanups.length" class="grid gap-3">
         <div class="flex items-baseline justify-between gap-3">
-          <h3 class="text-sm font-semibold">Free up space</h3>
-          <span v-if="reclaimable > 0" class="text-xs text-muted-foreground">up to <span class="font-medium text-foreground tabular-nums">{{ formatBytes(reclaimable) }}</span></span>
+          <h3 class="text-[15px] font-semibold tracking-tight">Free up space</h3>
+          <span v-if="reclaimable > 0" class="text-[13px] text-muted-foreground">up to <span class="font-medium text-foreground tabular-nums">{{ formatBytes(reclaimable) }}</span></span>
         </div>
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <Card
             v-for="o in r.cleanups"
             :key="o.kind"
-            :class="cn('gap-3 transition-colors', !blockedReason(o) && 'hover:border-primary/40', done?.kind === o.kind && 'border-success/50')"
+            :class="cn('gap-3 transition-[border-color,box-shadow]', !blockedReason(o) && 'hover:border-foreground/20 hover:shadow-raised', done?.kind === o.kind && 'border-success/40')"
             :data-testid="`disk-cleanup-${o.kind}`"
           >
             <CardContent class="flex h-full flex-col gap-3">
               <div class="flex items-center gap-2.5">
                 <span
-                  class="grid size-8 place-items-center rounded-lg"
-                  :class="CLEANUPS[o.kind].destructive ? 'bg-destructive/10 text-destructive' : 'bg-primary/10 text-primary'"
+                  class="grid size-8 shrink-0 place-items-center rounded-lg border"
+                  :class="CLEANUPS[o.kind].destructive ? 'border-destructive/25 bg-destructive/8 text-destructive' : 'bg-muted/50 text-muted-foreground'"
                 >
-                  <component :is="ICONS[o.kind]" class="size-4" />
+                  <component :is="ICONS[o.kind]" class="size-4" aria-hidden="true" />
                 </span>
-                <span class="font-medium">{{ CLEANUPS[o.kind].title }}</span>
+                <span class="text-sm font-medium">{{ CLEANUPS[o.kind].title }}</span>
               </div>
               <div>
-                <p class="text-2xl font-semibold tracking-tight tabular-nums" :class="blockedReason(o) && 'text-muted-foreground'">{{ formatBytes(Math.max(0, o.bytes)) }}</p>
+                <p class="text-2xl leading-tight font-semibold tracking-[-0.02em] tabular-nums" :class="blockedReason(o) && 'text-muted-foreground'">{{ formatBytes(Math.max(0, o.bytes)) }}</p>
                 <p v-if="CLEANUPS[o.kind].unit(o.count)" class="text-xs text-muted-foreground">{{ CLEANUPS[o.kind].unit(o.count) }}</p>
               </div>
-              <p class="flex-1 text-xs text-muted-foreground">{{ CLEANUPS[o.kind].description }}</p>
+              <p class="flex-1 text-xs leading-relaxed text-muted-foreground">{{ CLEANUPS[o.kind].description }}</p>
               <p v-if="done?.kind === o.kind" class="inline-flex h-8 items-center gap-1.5 text-sm font-medium text-success" role="status">
-                <Check class="size-4" /> Freed {{ formatBytes(done.bytes) }}
+                <Check class="size-4" aria-hidden="true" /> Freed {{ formatBytes(done.bytes) }}
               </p>
               <p v-else-if="blockedReason(o)" class="inline-flex h-8 items-center text-sm text-muted-foreground">{{ blockedReason(o) }}</p>
               <Button
@@ -208,7 +208,7 @@ const pausedNow = computed(() => !!r.value && r.value.filesystem.total_bytes > 0
 
       <DiskApps v-if="r.docker_available" :apps="r.apps" />
 
-      <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <DiskAutoCleanup :auto="r.auto" :cleanups="r.cleanups" :free-percent="freePercent" />
         <DiskSettings :auto="r.auto" />
       </div>
@@ -226,7 +226,7 @@ const pausedNow = computed(() => !!r.value && r.value.filesystem.total_bytes > 0
       :type-to-confirm="pending.kind === 'orphan_volumes' ? 'delete volumes' : undefined"
       @confirm="cleanup.mutate(pending)"
     >
-      <ul v-if="pending.kind === 'orphan_volumes' && pending.volumes?.length" class="max-h-40 overflow-y-auto rounded-md border bg-muted/30 px-3 py-2 font-mono text-xs">
+      <ul v-if="pending.kind === 'orphan_volumes' && pending.volumes?.length" class="max-h-40 overflow-y-auto rounded-lg border bg-muted/40 px-3 py-2 font-mono text-xs">
         <li v-for="v in pending.volumes" :key="v" class="truncate py-0.5">{{ v }}</li>
       </ul>
     </ConfirmDialog>

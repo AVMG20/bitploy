@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useForm } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
 import { z } from 'zod'
-import { Plus, RefreshCw, Trash2 } from 'lucide-vue-next'
+import { ArrowUpRight, Globe, Plus, RefreshCw, Trash2, TriangleAlert } from 'lucide-vue-next'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import CopyButton from '@/components/CopyButton.vue'
 import QueryError from '@/components/QueryError.vue'
@@ -96,19 +96,21 @@ const remove = useMutation({
 </script>
 
 <template>
-  <div class="grid gap-4">
+  <div class="grid gap-6">
     <Card>
       <CardHeader>
         <CardTitle>Address</CardTitle>
         <CardDescription>
           Keeps working when you add your own domain. Change it in
-          <RouterLink :to="{ name: 'app-settings', params: { slug }, hash: '#general' }" class="underline">Settings</RouterLink>.
+          <RouterLink :to="{ name: 'app-settings', params: { slug }, hash: '#general' }" class="font-medium text-foreground underline-offset-4 hover:underline">Settings</RouterLink>.
         </CardDescription>
       </CardHeader>
       <CardContent v-if="app.data.value">
-        <div class="flex items-center gap-1 rounded-lg border bg-muted/40 py-1 pr-1 pl-3">
-          <a :href="app.data.value.url" target="_blank" rel="noopener noreferrer" class="min-w-0 flex-1 truncate font-mono text-sm hover:underline">
-            {{ hostOf(app.data.value.url) }}
+        <div class="flex items-center gap-2 rounded-lg border bg-muted/40 py-1 pr-1 pl-3 dark:bg-white/[0.02]">
+          <Globe class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <a :href="app.data.value.url" target="_blank" rel="noopener noreferrer" class="inline-flex min-w-0 flex-1 items-center gap-1 text-sm font-medium hover:underline hover:underline-offset-4">
+            <span class="truncate">{{ hostOf(app.data.value.url) }}</span>
+            <ArrowUpRight class="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
           </a>
           <CopyButton :value="app.data.value.url" what="Link copied" label="Copy link" />
         </div>
@@ -126,7 +128,7 @@ const remove = useMutation({
           <FormField v-slot="{ componentField }" name="hostname">
             <FormItem class="flex-1">
               <FormControl><Input placeholder="www.example.com" autocapitalize="off" spellcheck="false" aria-label="Domain name" v-bind="componentField" /></FormControl>
-              <FormDescription>Only the address, without https://</FormDescription>
+              <FormDescription class="text-xs">Only the address, without https://</FormDescription>
               <FormMessage />
             </FormItem>
           </FormField>
@@ -136,47 +138,63 @@ const remove = useMutation({
     </Card>
 
     <QueryError v-if="domains.isError.value" :error="domains.error.value" @retry="domains.refetch()" />
-    <Skeleton v-else-if="domains.isPending.value" class="h-32 w-full" />
+    <Skeleton v-else-if="domains.isPending.value" class="h-32 w-full rounded-xl" />
 
     <Card v-for="d in domains.data.value ?? []" :key="d.id">
       <CardHeader>
-        <div class="flex flex-wrap items-center gap-2">
-          <CardTitle class="font-mono text-base break-all">{{ d.hostname }}</CardTitle>
-          <StatusBadge v-bind="domainStatusInfo(d.status)" />
-          <div class="ml-auto flex gap-2">
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground" aria-hidden="true">
+            <Globe class="size-4" />
+          </span>
+          <div class="grid min-w-0 flex-1 gap-0.5">
+            <div class="flex min-w-0 flex-wrap items-center gap-2">
+              <CardTitle class="min-w-0 break-all">{{ d.hostname }}</CardTitle>
+              <StatusBadge v-bind="domainStatusInfo(d.status)" />
+            </div>
+            <CardDescription class="text-xs">
+              Last checked <RelativeTime :date="d.last_checked_at" empty="not yet" />
+            </CardDescription>
+          </div>
+          <div class="flex gap-2">
             <Button size="sm" variant="outline" :disabled="check.isPending.value" :aria-label="`Check ${d.hostname} now`" @click="check.mutate(d.hostname)">
               <RefreshCw :class="checking === d.hostname && 'animate-spin'" /> Check now
             </Button>
             <Button size="sm" variant="destructive" :aria-label="`Remove ${d.hostname}`" @click="toRemove = d"><Trash2 /> Remove</Button>
           </div>
         </div>
-        <CardDescription>
-          Last checked <RelativeTime :date="d.last_checked_at" empty="not yet" />
-        </CardDescription>
       </CardHeader>
-      <CardContent class="grid gap-3">
-        <p v-if="d.last_error" class="rounded-lg bg-destructive/10 p-3 text-sm text-destructive">{{ d.last_error }}</p>
+      <CardContent v-if="d.last_error || (d.status !== 'active' && d.records?.length) || d.notes?.length || d.status === 'active'" class="grid gap-4">
+        <div v-if="d.last_error" class="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/6 px-4 py-3">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-destructive/15 text-destructive" aria-hidden="true">
+            <TriangleAlert class="size-4" />
+          </span>
+          <p class="min-w-0 self-center text-[13px] text-destructive">{{ d.last_error }}</p>
+        </div>
         <template v-if="d.status !== 'active' && d.records?.length">
-          <p class="text-sm">Add these records where you bought the domain. bitploy checks every 5 minutes; DNS changes can take a few hours to show up.</p>
-          <div class="overflow-x-auto rounded-lg border bg-card">
+          <p class="text-[13px] text-muted-foreground">Add these records where you bought the domain. bitploy checks every 5 minutes; DNS changes can take a few hours to show up.</p>
+          <div class="overflow-x-auto rounded-xl border bg-card">
             <table class="w-full text-sm">
-              <thead class="bg-muted/50 text-left text-xs text-muted-foreground">
-                <tr><th class="px-3 py-2">Type</th><th class="px-3 py-2">Name</th><th class="px-3 py-2">Value</th></tr>
+              <thead class="bg-muted/40 text-left text-xs text-muted-foreground dark:bg-white/[0.015]">
+                <tr><th class="px-4 py-2.5 font-medium">Type</th><th class="px-4 py-2.5 font-medium">Name</th><th class="px-4 py-2.5 font-medium">Value</th></tr>
               </thead>
               <tbody>
                 <tr v-for="(r, i) in d.records" :key="i" class="border-t align-top">
-                  <td class="px-3 py-2 font-mono">{{ r.type }}</td>
-                  <td class="px-3 py-2"><div class="flex items-center gap-1"><span class="font-mono break-all">{{ r.name }}</span><CopyButton :value="r.name" what="Name copied" :label="`Copy the name of the ${r.type} record`" icon /></div></td>
-                  <td class="px-3 py-2"><div class="flex items-center gap-1"><span class="font-mono break-all">{{ r.value }}</span><CopyButton :value="r.value" what="Value copied" :label="`Copy the value of the ${r.type} record`" icon /></div></td>
+                  <td class="px-4 py-3 font-mono text-[13px]">{{ r.type }}</td>
+                  <td class="px-4 py-3"><div class="flex items-center gap-1"><span class="font-mono text-[13px] break-all">{{ r.name }}</span><CopyButton :value="r.name" what="Name copied" :label="`Copy the name of the ${r.type} record`" icon /></div></td>
+                  <td class="px-4 py-3"><div class="flex items-center gap-1"><span class="font-mono text-[13px] break-all">{{ r.value }}</span><CopyButton :value="r.value" what="Value copied" :label="`Copy the value of the ${r.type} record`" icon /></div></td>
                 </tr>
               </tbody>
             </table>
           </div>
         </template>
-        <ul v-if="d.notes?.length" class="list-disc pl-5 text-sm text-muted-foreground">
+        <ul v-if="d.notes?.length" class="grid list-disc gap-1 pl-5 text-[13px] text-muted-foreground">
           <li v-for="(n, i) in d.notes" :key="i">{{ n }}</li>
         </ul>
-        <p v-if="d.status === 'active'" class="text-sm text-muted-foreground"><a :href="`https://${d.hostname}`" target="_blank" rel="noopener noreferrer" class="underline">Open {{ d.hostname }}</a></p>
+        <p v-if="d.status === 'active'" class="text-[13px]">
+          <a :href="`https://${d.hostname}`" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-medium text-primary-text underline-offset-4 hover:underline">
+            Open {{ d.hostname }} <ArrowUpRight class="size-3.5" aria-hidden="true" />
+          </a>
+        </p>
       </CardContent>
     </Card>
 

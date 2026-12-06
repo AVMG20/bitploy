@@ -52,7 +52,7 @@ function setOpen(v: boolean) {
     <Collapsible :open="open" @update:open="setOpen">
       <CardHeader>
         <CollapsibleTrigger as-child>
-          <button type="button" class="flex w-fit items-center gap-1 text-left">
+          <button type="button" class="-ml-1 flex w-fit items-center gap-1.5 rounded-md px-1 text-left focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
             <ChevronRight :class="['size-4 text-muted-foreground transition-transform', open && 'rotate-90']" />
             <CardTitle>First steps</CardTitle>
           </button>
@@ -60,14 +60,14 @@ function setOpen(v: boolean) {
       </CardHeader>
       <CollapsibleContent>
         <CardContent class="pt-4">
-          <ol class="grid gap-2 text-sm">
+          <ol class="grid gap-3 text-[13px] leading-6">
             <li v-for="(s, i) in steps" :key="i" class="flex gap-3">
-              <span class="w-4 shrink-0 text-right font-mono text-xs leading-5 text-muted-foreground">{{ i + 1 }}</span>
+              <span class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border bg-muted/50 text-[11px] font-medium text-muted-foreground tabular-nums">{{ i + 1 }}</span>
               <span class="min-w-0 break-words">
                 <template v-for="(part, j) in s" :key="j">
                   <span v-if="part.url" class="inline-flex max-w-full items-center gap-0.5 align-middle">
-                    <a :href="part.text" target="_blank" rel="noopener noreferrer" class="truncate font-mono text-[13px] underline underline-offset-2 hover:text-primary-text">{{ part.text }}</a>
-                    <CopyButton :value="part.text" what="Link copied" label="Copy link" icon class="size-6 text-muted-foreground" />
+                    <a :href="part.text" target="_blank" rel="noopener noreferrer" class="truncate font-medium text-primary-text underline-offset-4 hover:underline">{{ part.text }}</a>
+                    <CopyButton :value="part.text" what="Link copied" label="Copy link" icon class="size-6 text-muted-foreground hover:text-foreground" />
                   </span>
                   <template v-else>{{ part.text }}</template>
                 </template>

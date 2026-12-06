@@ -4,6 +4,7 @@ import type { Component } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import type { RouteLocationRaw } from 'vue-router'
 import { Bell, Box, Boxes, CornerDownLeft, Github, History, KeyRound, Monitor, Moon, Plus, Search, Settings, ShieldCheck, Sparkles, Sun } from 'lucide-vue-next'
+import BrandMark from '@/components/BrandMark.vue'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import { Kbd } from '@/components/ui/kbd'
 import { useProjects } from '@/composables/queries'
@@ -229,19 +230,19 @@ function choose(item: Item | undefined) {
 <template>
   <Dialog v-model:open="paletteOpen">
     <DialogContent
-      class="top-[15%] max-h-[70vh] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-lg"
+      class="top-[12vh] max-h-[76vh] translate-y-0 gap-0 overflow-hidden rounded-xl p-0 sm:max-w-[600px]"
       :show-close-button="false"
       @open-auto-focus.prevent="inputEl?.focus()"
       @close-auto-focus="restoreFocus"
     >
       <DialogTitle class="sr-only">Go to</DialogTitle>
       <DialogDescription class="sr-only">Type the name of a project, an app or a page, then press Enter.</DialogDescription>
-      <div class="flex items-center gap-2 border-b px-3">
-        <Search class="size-4 shrink-0 text-muted-foreground" />
+      <div class="flex items-center gap-3 border-b px-4">
+        <Search class="size-[18px] shrink-0 text-muted-foreground" aria-hidden="true" />
         <input
           ref="inputEl"
           v-model="query"
-          class="h-12 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground"
+          class="h-14 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted-foreground/80"
           placeholder="Find a project, an app or a page..."
           role="combobox"
           aria-expanded="true"
@@ -253,12 +254,15 @@ function choose(item: Item | undefined) {
           @keydown.up.prevent="move(-1)"
           @keydown.enter.prevent="choose(results[active])"
         />
-        <Kbd>Esc</Kbd>
+        <Kbd class="h-5.5 px-1.5">Esc</Kbd>
       </div>
-      <div id="palette-list" ref="listEl" role="listbox" aria-label="Results" class="max-h-[min(26rem,55vh)] overflow-y-auto p-1.5">
-        <p v-if="!results.length" class="px-3 py-8 text-center text-sm text-muted-foreground">Nothing matches "{{ query.trim() }}".</p>
-        <div v-for="g in grouped" :key="`${g.key}:${g.items[0]!.index}`" role="group" :aria-label="g.group" class="pb-1">
-          <p class="truncate px-2 pt-2 pb-1 text-xs font-medium text-muted-foreground">{{ g.group }}</p>
+      <div id="palette-list" ref="listEl" role="listbox" aria-label="Results" class="max-h-[min(28rem,58vh)] scroll-py-2 overflow-y-auto p-2">
+        <div v-if="!results.length" class="flex flex-col items-center gap-2 px-3 py-10 text-center">
+          <span class="flex size-9 items-center justify-center rounded-full border bg-muted/50 text-muted-foreground"><Search class="size-4" aria-hidden="true" /></span>
+          <p class="text-sm text-muted-foreground">Nothing matches &ldquo;<span class="text-foreground">{{ query.trim() }}</span>&rdquo;.</p>
+        </div>
+        <div v-for="g in grouped" :key="`${g.key}:${g.items[0]!.index}`" role="group" :aria-label="g.group" class="pb-1.5 last:pb-0">
+          <p class="truncate px-2.5 pt-2 pb-1.5 text-xs font-medium text-muted-foreground">{{ g.group }}</p>
           <div
             v-for="{ item, index } in g.items"
             :id="`palette-${index}`"
@@ -266,23 +270,40 @@ function choose(item: Item | undefined) {
             role="option"
             :aria-selected="index === active"
             :data-index="index"
-            :class="cn('flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 text-sm', index === active && 'bg-accent text-accent-foreground')"
+            :class="cn(
+              'relative flex h-10 cursor-pointer items-center gap-3 rounded-lg px-2.5 text-sm text-foreground/90 select-none',
+              index === active && 'bg-accent text-foreground dark:bg-white/[0.06]',
+            )"
             @mousemove="active = index"
             @click="choose(item)"
           >
-            <span v-if="item.dot" class="flex size-4 shrink-0 items-center justify-center"><span :class="cn('size-2 rounded-full', item.dot)" /></span>
-            <component :is="item.icon" v-else-if="item.icon" class="size-4 shrink-0 text-muted-foreground" />
-            <span v-else class="size-4 shrink-0" />
+            <span
+              :class="cn(
+                'flex size-6 shrink-0 items-center justify-center rounded-md border bg-card text-muted-foreground shadow-card',
+                index === active && 'text-foreground',
+              )"
+              aria-hidden="true"
+            >
+              <span v-if="item.dot" :class="cn('size-2 rounded-full', item.dot)" />
+              <component :is="item.icon" v-else-if="item.icon" class="size-3.5" />
+              <span v-else class="size-1 rounded-full bg-muted-foreground/50" />
+            </span>
             <span class="min-w-0 flex-1 truncate">{{ item.label }}</span>
-            <span v-if="item.hint" class="hidden max-w-[45%] truncate font-mono text-xs text-muted-foreground sm:inline">{{ item.hint }}</span>
-            <CornerDownLeft v-if="index === active" class="size-3.5 shrink-0 text-muted-foreground" />
+            <span v-if="item.hint" class="hidden max-w-[45%] truncate text-xs text-muted-foreground sm:inline">{{ item.hint }}</span>
+            <Kbd v-if="index === active" class="hidden bg-card sm:inline-flex"><CornerDownLeft class="size-3" aria-hidden="true" /></Kbd>
           </div>
         </div>
       </div>
-      <div class="hidden items-center gap-3 border-t px-3 py-2 text-xs text-muted-foreground sm:flex">
-        <span class="inline-flex items-center gap-1"><Kbd>↑</Kbd><Kbd>↓</Kbd> to move</span>
-        <span class="inline-flex items-center gap-1"><Kbd>Enter</Kbd> to open</span>
-        <span class="inline-flex items-center gap-1"><Kbd>Esc</Kbd> to close</span>
+      <div class="hidden items-center justify-between gap-3 border-t bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground sm:flex dark:bg-white/[0.02]">
+        <span class="inline-flex items-center gap-2 font-medium text-foreground/80">
+          <span class="flex size-4.5 items-center justify-center rounded bg-foreground text-background"><BrandMark class="size-3 text-background" /></span>
+          Go to
+        </span>
+        <span class="flex items-center gap-4">
+          <span class="inline-flex items-center gap-1.5"><span class="inline-flex gap-0.5"><Kbd>↑</Kbd><Kbd>↓</Kbd></span> to move</span>
+          <span class="inline-flex items-center gap-1.5"><Kbd>Enter</Kbd> to open</span>
+          <span class="inline-flex items-center gap-1.5"><Kbd>Esc</Kbd> to close</span>
+        </span>
       </div>
     </DialogContent>
   </Dialog>

@@ -8,12 +8,12 @@ const emit = defineEmits<{ toggle: [type: string, on: boolean] }>()
 
 <template>
   <div class="grid gap-1">
-    <p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">{{ group.label }}</p>
+    <p class="px-2 text-xs font-medium text-muted-foreground">{{ group.label }}</p>
     <label
       v-for="e in group.events"
       :key="e.type"
       :for="`${idPrefix}-${e.type}`"
-      class="flex cursor-pointer items-start gap-3 rounded-md px-2 py-1.5 hover:bg-muted/50"
+      class="flex cursor-pointer items-start gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-muted/50"
     >
       <Checkbox
         :id="`${idPrefix}-${e.type}`"
@@ -22,9 +22,9 @@ const emit = defineEmits<{ toggle: [type: string, on: boolean] }>()
         @update:model-value="(v) => emit('toggle', e.type, v === true)"
       />
       <span class="grid min-w-0 gap-0.5">
-        <span class="flex flex-wrap items-center gap-2 text-sm">
+        <span class="flex flex-wrap items-center gap-2 text-[13px] font-medium">
           {{ e.label }}
-          <span v-if="e.emergency" class="rounded-md border border-destructive/30 bg-destructive/10 px-1.5 text-xs text-destructive">{{ mark }}</span>
+          <span v-if="e.emergency" class="inline-flex h-5 items-center rounded-full border border-destructive/30 bg-destructive/8 px-2 text-[11px] font-medium text-destructive">{{ mark }}</span>
         </span>
         <span v-if="e.description" class="text-xs text-muted-foreground">{{ e.description }}</span>
       </span>

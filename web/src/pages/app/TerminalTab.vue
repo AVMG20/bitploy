@@ -75,14 +75,14 @@ let ws: WebSocket | null = null
 let unmounted = false
 const encoder = new TextEncoder()
 
-const FONT = "'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
+const FONT = "'Geist Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace"
 
 async function setup() {
   let mods
   try {
     mods = await Promise.all([import('@xterm/xterm'), import('@xterm/addon-fit'), import('@xterm/xterm/css/xterm.css')])
     // xterm.js measures the font once; it has to be there first.
-    await document.fonts?.load(`13px 'JetBrains Mono Variable'`).catch(() => undefined)
+    await document.fonts?.load(`13px 'Geist Mono Variable'`).catch(() => undefined)
   } catch {
     loadError.value = 'The terminal could not load. Reload the page to try again.'
     return
@@ -193,7 +193,7 @@ watch(
 </script>
 
 <template>
-  <div class="grid grid-cols-[minmax(0,1fr)] gap-3">
+  <div class="grid grid-cols-[minmax(0,1fr)] gap-4">
     <EmptyState
       v-if="data && !offered"
       :icon="SquareTerminal"
@@ -210,10 +210,10 @@ watch(
             </SelectItem>
           </SelectContent>
         </Select>
-        <p class="min-w-0 flex-[1_1_16rem] text-sm text-muted-foreground">{{ about }}</p>
+        <p class="min-w-0 flex-[1_1_16rem] text-[13px] text-muted-foreground">{{ about }}</p>
         <div v-if="phase !== 'not_running'" class="ml-auto flex min-h-8 flex-wrap items-center justify-end gap-2">
-          <span class="text-xs text-muted-foreground" aria-live="polite" data-testid="terminal-status">
-            <span v-if="phase === 'open'" class="mr-1 inline-block size-1.5 rounded-full bg-success align-middle" />{{ statusText }}
+          <span :class="['inline-flex items-center gap-1.5 text-xs', phase === 'open' ? 'font-medium text-foreground' : phase === 'failed' ? 'text-destructive' : 'text-muted-foreground']" aria-live="polite" data-testid="terminal-status">
+            <span v-if="phase === 'open'" class="size-2 rounded-full bg-success" aria-hidden="true" />{{ statusText }}
           </span>
           <Button v-if="phase === 'closed' || phase === 'exited' || phase === 'failed'" variant="outline" @click="connect">
             <RotateCw /> {{ phase === 'exited' ? 'Open a new shell' : 'Reconnect' }}
@@ -230,7 +230,7 @@ watch(
 
       <div
         v-show="phase !== 'not_running'"
-        class="relative h-[60vh] min-h-64 overflow-hidden rounded-xl border p-2"
+        class="relative h-[60vh] min-h-64 overflow-hidden rounded-xl border border-black/10 p-3 shadow-raised dark:border-white/10"
         :style="{ background: TERMINAL_THEME.background }"
         data-testid="terminal"
       >

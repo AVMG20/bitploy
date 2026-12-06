@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useForm } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
 import { z } from 'zod'
-import { KeyRound, Plus, Trash2 } from 'lucide-vue-next'
+import { KeyRound, Plus, Sparkles, Trash2 } from 'lucide-vue-next'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import CopyButton from '@/components/CopyButton.vue'
 import EmptyState from '@/components/EmptyState.vue'
@@ -115,10 +115,10 @@ function expiryState(t: Token): 'never' | 'expired' | 'date' {
       <Button @click="createOpen = true"><Plus /> New token</Button>
       <Button as-child variant="outline"><RouterLink to="/connect">Open Connect AI</RouterLink></Button>
     </EmptyState>
-    <div v-else class="overflow-hidden rounded-xl border bg-card shadow-card">
+    <div v-else class="overflow-x-auto rounded-xl border bg-card shadow-card">
       <Table>
-        <TableHeader>
-          <TableRow>
+        <TableHeader class="bg-muted/40">
+          <TableRow class="hover:bg-transparent">
             <TableHead>Name</TableHead>
             <TableHead>Can</TableHead>
             <TableHead class="hidden 2xl:table-cell">Created</TableHead>
@@ -136,8 +136,8 @@ function expiryState(t: Token): 'never' | 'expired' | 'date' {
             <TableCell>
               <Badge :variant="t.scope === 'deploy' ? 'outline' : 'secondary'">{{ t.scope === 'deploy' ? 'Deploy' : 'Read only' }}</Badge>
             </TableCell>
-            <TableCell class="hidden 2xl:table-cell"><RelativeTime :date="t.created_at" /></TableCell>
-            <TableCell class="hidden sm:table-cell"><RelativeTime :date="t.last_used_at" empty="Never used" /></TableCell>
+            <TableCell class="hidden text-muted-foreground 2xl:table-cell"><RelativeTime :date="t.created_at" /></TableCell>
+            <TableCell class="hidden text-muted-foreground sm:table-cell"><RelativeTime :date="t.last_used_at" empty="Never used" /></TableCell>
             <TableCell class="hidden md:table-cell">
               <span v-if="t.revoked_at" class="text-muted-foreground">Revoked</span>
               <span v-else-if="expiryState(t) === 'never'" class="text-muted-foreground">Never</span>
@@ -209,10 +209,11 @@ function expiryState(t: Token): 'never' | 'expired' | 'date' {
         </DialogHeader>
         <template v-if="created">
           <div class="flex items-center gap-1 rounded-lg border bg-muted/40 py-1 pr-1 pl-3">
-            <code class="min-w-0 flex-1 font-mono text-sm break-all">{{ created.value }}</code>
+            <code class="min-w-0 flex-1 font-mono text-[13px] break-all">{{ created.value }}</code>
             <CopyButton :value="created.value" what="Token copied" label="Copy" variant="secondary" />
           </div>
-          <Alert>
+          <Alert class="border-brand/30 bg-brand/6">
+            <Sparkles class="text-primary-text!" />
             <AlertTitle>Add it to your AI assistant</AlertTitle>
             <AlertDescription>The snippets below already contain your token. Pick your tool and copy.</AlertDescription>
           </Alert>

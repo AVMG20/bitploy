@@ -137,9 +137,9 @@ const linkErrorHint = computed(() => (linkError.value instanceof ApiError ? link
             <CardDescription>bitploy can only read the repositories you choose on GitHub.</CardDescription>
           </CardHeader>
           <CardContent class="grid gap-3">
-            <ul v-if="installations.length" class="divide-y rounded-lg border">
-              <li v-for="i in installations" :key="i.id" class="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
-                <div class="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-muted/50">
+            <ul v-if="installations.length" class="divide-y overflow-hidden rounded-lg border">
+              <li v-for="i in installations" :key="i.id" class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+                <div class="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground">
                   <component :is="i.account_type === 'Organization' ? Building2 : Github" class="size-4" />
                 </div>
                 <div class="min-w-0 text-sm">
@@ -156,7 +156,7 @@ const linkErrorHint = computed(() => (linkError.value instanceof ApiError ? link
                 </div>
               </li>
             </ul>
-            <p v-else class="text-sm text-muted-foreground">No account connected yet. Connect one and pick the repositories bitploy may read.</p>
+            <p v-else class="rounded-lg border border-dashed px-4 py-6 text-center text-[13px] text-muted-foreground">No account connected yet. Connect one and pick the repositories bitploy may read.</p>
             <p v-if="installations.some((i) => i.status === 'deleted')" class="text-xs text-muted-foreground">
               bitploy was removed on GitHub for some accounts. Connect them again, or disconnect them here.
             </p>

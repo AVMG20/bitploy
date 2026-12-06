@@ -12,8 +12,8 @@ const logo = computed(() => (props.id ? logoFor(props.id) : null))
   <span
     aria-hidden="true"
     :class="[
-      'flex shrink-0 items-center justify-center rounded-lg border bg-muted font-semibold text-foreground shadow-card',
-      size === 'lg' ? 'size-12 text-xl' : size === 'xs' ? 'size-6 rounded-md text-xs shadow-none' : 'size-9 text-base',
+      'flex shrink-0 items-center justify-center border bg-linear-to-b from-background to-muted font-semibold text-foreground/85 dark:from-white/[0.06] dark:to-white/[0.02]',
+      size === 'lg' ? 'size-12 rounded-xl text-xl shadow-card' : size === 'xs' ? 'size-6 rounded-md text-xs' : 'size-10 rounded-lg text-base shadow-card',
     ]"
   >
     <svg v-if="logo" viewBox="0 0 24 24" :class="size === 'lg' ? 'size-6' : size === 'xs' ? 'size-3.5' : 'size-5'" :fill="logo.color ?? 'currentColor'"><path :d="logo.path" /></svg>

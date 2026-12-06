@@ -88,22 +88,22 @@ const activityLink = computed(() => ({ name: 'admin', query: { tab: 'audit', q: 
 </script>
 
 <template>
-  <div class="grid min-w-0 grid-cols-1 gap-5">
+  <div class="grid min-w-0 grid-cols-1 gap-6">
     <PageHeader title="Admin" />
     <AdminTabBar tab="users" page />
 
-    <div class="flex flex-wrap items-start justify-between gap-3 pt-1">
+    <div class="flex flex-wrap items-start justify-between gap-3">
       <div class="flex min-w-0 items-start gap-2">
-        <Button as-child variant="ghost" size="icon" class="size-8 shrink-0" aria-label="Back to People">
+        <Button as-child variant="ghost" size="icon" class="size-8 shrink-0 text-muted-foreground" aria-label="Back to People">
           <RouterLink :to="{ name: 'admin' }"><ArrowLeft /></RouterLink>
         </Button>
         <div v-if="person" class="min-w-0">
-          <h2 class="flex flex-wrap items-center gap-1.5 text-lg font-semibold tracking-tight">
+          <h2 class="flex flex-wrap items-center gap-2 text-xl leading-tight font-semibold tracking-[-0.01em]">
             <span class="break-words">{{ person.name }}</span>
             <Badge v-if="person.role === 'admin'" variant="secondary">Admin</Badge>
             <Badge v-if="person.status === 'suspended'" variant="destructive">Suspended</Badge>
           </h2>
-          <p class="text-sm break-all text-muted-foreground">{{ person.email }}</p>
+          <p class="mt-0.5 text-sm break-all text-muted-foreground">{{ person.email }}</p>
           <p class="text-xs text-muted-foreground">
             <template v-if="joinedText(person.joined)">{{ joinedText(person.joined) }} &middot; </template>account made <RelativeTime :date="person.created_at" />
           </p>
@@ -127,7 +127,7 @@ const activityLink = computed(() => ({ name: 'admin', query: { tab: 'audit', q: 
     <template v-else>
       <!-- Limits and what they use -->
       <section class="grid grid-cols-1 gap-3">
-        <h3 class="text-sm font-semibold">Limits and use</h3>
+        <h3 class="text-[15px] font-semibold tracking-tight">Limits and use</h3>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <UsageCard
             title="Memory"
@@ -194,10 +194,10 @@ const activityLink = computed(() => ({ name: 'admin', query: { tab: 'audit', q: 
           <QueryError v-if="apps.isError.value" :error="apps.error.value" @retry="apps.refetch()" />
           <Skeleton v-else-if="apps.isPending.value" class="h-24 w-full" />
           <p v-else-if="!theirApps.length" class="py-6 text-center text-sm text-muted-foreground">No apps of their own.</p>
-          <div v-else class="overflow-x-auto rounded-xl border">
+          <div v-else class="overflow-x-auto rounded-lg border">
             <Table>
               <TableHeader>
-                <TableRow class="hover:bg-transparent">
+                <TableRow class="bg-muted/40 hover:bg-muted/40">
                   <TableHead>App</TableHead>
                   <TableHead class="hidden sm:table-cell">Project</TableHead>
                   <TableHead>Status</TableHead>
@@ -208,11 +208,11 @@ const activityLink = computed(() => ({ name: 'admin', query: { tab: 'audit', q: 
                 <TableRow v-for="a in theirApps" :key="a.id">
                   <TableCell>
                     <RouterLink :to="appPath(a.slug)" class="font-medium hover:underline">{{ a.name }}</RouterLink>
-                    <span class="block font-mono text-xs text-muted-foreground">{{ a.slug }}</span>
+                    <span class="block text-xs text-muted-foreground">{{ a.slug }}</span>
                   </TableCell>
-                  <TableCell class="hidden text-sm sm:table-cell">{{ a.project?.name ?? '-' }}</TableCell>
+                  <TableCell class="hidden text-muted-foreground sm:table-cell">{{ a.project?.name ?? '-' }}</TableCell>
                   <TableCell><AppStatusBadge :status="a.status" /></TableCell>
-                  <TableCell class="text-right text-sm whitespace-nowrap tabular-nums">
+                  <TableCell class="text-right whitespace-nowrap tabular-nums">
                     <template v-if="a.live">{{ formatMB(a.live.memory_mb) }} / </template>{{ formatMB(a.memory_mb) }}
                   </TableCell>
                 </TableRow>
@@ -287,7 +287,7 @@ const activityLink = computed(() => ({ name: 'admin', query: { tab: 'audit', q: 
           <Skeleton v-else-if="activity.isPending.value" class="h-24 w-full" />
           <p v-else-if="!activity.data.value?.length" class="py-6 text-center text-sm text-muted-foreground">Nothing in the last 90 days.</p>
           <ul v-else class="divide-y">
-            <li v-for="e in activity.data.value" :key="e.id" class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-2 text-sm">
+            <li v-for="e in activity.data.value" :key="e.id" class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 py-2.5 text-sm first:pt-0 last:pb-0">
               <span class="min-w-0">
                 <span :title="e.action">{{ auditLabel(e.action) }}</span>
                 <template v-if="entryApp(e)">

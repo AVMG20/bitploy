@@ -92,7 +92,7 @@ const submitUrl = urlForm.handleSubmit((v) =>
           <FormItem>
             <FormLabel>Repository address</FormLabel>
             <FormControl><Input :placeholder="urlPlaceholder" autocapitalize="off" autocomplete="off" spellcheck="false" class="font-mono" v-bind="componentField" /></FormControl>
-            <FormDescription>Public repositories on any host work as they are. Private ones need GitHub connected first.</FormDescription>
+            <FormDescription class="text-xs">Public repositories on any host work as they are. Private ones need GitHub connected first.</FormDescription>
             <FormMessage />
           </FormItem>
         </FormField>
@@ -112,8 +112,8 @@ const submitUrl = urlForm.handleSubmit((v) =>
             </FormItem>
           </FormField>
         </div>
-        <div v-if="urlIsGitHub" class="flex items-center justify-between gap-4 text-sm">
-          <Label for="url-auto" class="font-medium">Deploy on every push</Label>
+        <div v-if="urlIsGitHub" class="flex items-center justify-between gap-4 rounded-lg border bg-muted/30 px-4 py-3 dark:bg-white/[0.02]">
+          <Label for="url-auto" class="text-[13px] font-medium">Deploy on every push</Label>
           <Switch id="url-auto" v-model="urlAuto" />
         </div>
         <div>

@@ -38,19 +38,19 @@ const to = computed(() => ({ query: { ...route.query, service: props.service.nam
 </script>
 
 <template>
-  <article class="group relative flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-4 shadow-card transition-colors hover:border-foreground/20">
+  <article class="group relative flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-4 shadow-card transition-[border-color,box-shadow,translate] duration-200 hover:-translate-y-0.5 hover:border-foreground/15 hover:shadow-raised motion-reduce:hover:translate-y-0">
     <div class="flex min-w-0 items-start gap-3">
       <ServiceIcon :role="role.key" />
       <div class="min-w-0 flex-1">
         <h3 class="flex min-w-0 items-baseline gap-2">
           <!-- The link covers the card, so the whole card opens the panel. -->
           <!-- Its name, then what it is: the same order as on the project canvas (web Website). -->
-          <RouterLink :to="to" class="truncate font-mono font-medium after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none" :aria-label="`${service.name} (${role.label}): open its logs, usage and settings`">
+          <RouterLink :to="to" class="truncate text-[15px] font-semibold tracking-tight after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none" :aria-label="`${service.name} (${role.label}): open its logs, usage and settings`">
             {{ service.name }}
           </RouterLink>
           <span class="truncate text-xs text-muted-foreground">{{ role.label }}</span>
         </h3>
-        <p class="truncate text-xs text-muted-foreground" :title="service.image || undefined">
+        <p class="mt-0.5 truncate text-xs text-muted-foreground" :title="service.image || undefined">
           {{ detail }}<template v-if="service.kind === 'image' && role.product"> · <span class="font-mono">{{ service.image }}</span></template>
         </p>
       </div>
@@ -64,9 +64,9 @@ const to = computed(() => ({ query: { ...route.query, service: props.service.nam
         :href="app.url"
         target="_blank"
         rel="noopener noreferrer"
-        class="inline-flex max-w-full items-center gap-1 font-mono text-foreground hover:underline"
+        class="inline-flex max-w-full items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground"
       >
-        <span class="truncate">{{ hostOf(app.url) }}</span><ExternalLink class="size-3 shrink-0 text-muted-foreground" />
+        <span class="truncate">{{ hostOf(app.url) }}</span><ExternalLink class="size-3 shrink-0 opacity-60" />
       </a>
       <span v-else-if="service.port" class="inline-flex max-w-full items-center gap-1.5 text-muted-foreground" :title="`The other services of this app reach it at ${service.name}:${service.port}. Visitors cannot.`">
         <Lock class="size-3 shrink-0" /> Private, at <span class="truncate font-mono text-foreground/80">{{ service.name }}:{{ service.port }}</span>
@@ -78,25 +78,25 @@ const to = computed(() => ({ query: { ...route.query, service: props.service.nam
       <div class="min-w-0">
         <p class="flex items-baseline justify-between gap-2 text-xs">
           <span class="text-muted-foreground">CPU</span>
-          <span class="font-mono whitespace-nowrap tabular-nums">{{ latest ? formatCPU(cpuFromPercent(latest.cpu)) : '-' }}</span>
+          <span class="font-medium whitespace-nowrap tabular-nums">{{ latest ? formatCPU(cpuFromPercent(latest.cpu)) : '-' }}</span>
         </p>
         <Sparkline class="mt-1.5" :values="points.map((p) => cpuFromPercent(p.cpu))" :max="cpuLimit" color="var(--chart-1)" :format="(v) => formatCPU(v)" :label="`CPU of ${service.name} in the last hour`" />
       </div>
       <div class="min-w-0">
         <p class="flex items-baseline justify-between gap-2 text-xs">
           <span class="text-muted-foreground">Memory</span>
-          <span class="font-mono whitespace-nowrap tabular-nums">{{ latest ? memNow(latest.memory_mb) : '-' }}<span class="text-muted-foreground"> / {{ formatMB(service.memory_mb) }}</span></span>
+          <span class="font-medium whitespace-nowrap tabular-nums">{{ latest ? memNow(latest.memory_mb) : '-' }}<span class="font-normal text-muted-foreground"> / {{ formatMB(service.memory_mb) }}</span></span>
         </p>
         <Sparkline class="mt-1.5" :values="points.map((p) => p.memory_mb)" :max="service.memory_mb" color="var(--chart-2)" :format="(v) => formatMB(v)" :label="`Memory of ${service.name} in the last hour`" />
       </div>
     </div>
 
-    <div class="mt-auto flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 border-t pt-3 text-xs text-muted-foreground">
+    <div class="-mx-4 -mb-4 mt-auto flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 rounded-b-xl border-t bg-muted/30 px-4 py-2.5 text-xs text-muted-foreground dark:bg-white/[0.015]">
       <span v-if="service.depends_on?.length" class="inline-flex min-w-0 items-center gap-1.5" :title="`${service.name} starts after ${listWords(service.depends_on)} and reaches them by name.`">
-        <ArrowRight class="size-3 shrink-0" /> Talks to <span class="truncate font-mono text-foreground/80">{{ service.depends_on.join(', ') }}</span>
+        <ArrowRight class="size-3 shrink-0" /> Talks to <span class="truncate text-foreground/80">{{ service.depends_on.join(', ') }}</span>
       </span>
       <span v-for="v in volumes" :key="v.name" class="inline-flex items-center gap-1.5" :title="`Saved files in ${v.mount_path}, kept between deploys.`">
-        <HardDrive class="size-3 shrink-0" /> <span class="font-mono text-foreground/80">{{ v.name }}</span>
+        <HardDrive class="size-3 shrink-0" /> <span class="text-foreground/80">{{ v.name }}</span>
         {{ v.used_mb !== null ? `${formatMB(v.used_mb)} of ${formatMB(v.size_mb)}` : formatMB(v.size_mb) }}
       </span>
       <span v-if="!service.depends_on?.length && !volumes.length">Needs no other service, saves no files</span>

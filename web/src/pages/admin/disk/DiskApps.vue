@@ -43,11 +43,11 @@ function detail(a: DiskAppUsage): string {
       <ul v-else class="grid gap-3.5">
         <li v-for="a in rows" :key="a.app.id" class="grid gap-1.5" :data-testid="`disk-app-${a.app.slug}`">
           <div class="flex items-baseline gap-3">
-            <RouterLink :to="appPath(a.app.slug)" class="min-w-0 truncate text-sm font-medium hover:underline">{{ a.app.name || a.app.slug }}</RouterLink>
+            <RouterLink :to="appPath(a.app.slug)" class="min-w-0 truncate text-sm font-medium underline-offset-4 hover:underline">{{ a.app.name || a.app.slug }}</RouterLink>
             <span class="min-w-0 flex-1 truncate text-xs text-muted-foreground">{{ detail(a) }}</span>
             <span class="text-sm font-medium tabular-nums">{{ formatBytes(a.total_bytes) }}</span>
           </div>
-          <div class="flex h-2 overflow-hidden rounded-full bg-muted">
+          <div class="flex h-1.5 overflow-hidden rounded-full bg-muted">
             <div class="flex h-full gap-px" :style="{ width: `${(a.total_bytes / max) * 100}%` }">
               <div
                 v-for="p in PARTS"
@@ -61,10 +61,10 @@ function detail(a: DiskAppUsage): string {
           </div>
         </li>
       </ul>
-      <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
         <p class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
           <span v-for="p in PARTS" :key="p.key" class="inline-flex items-center gap-1.5">
-            <span class="size-2 rounded-[3px]" :style="{ background: p.color }" />{{ p.label }}
+            <span class="size-2 rounded-[2px]" :style="{ background: p.color }" aria-hidden="true" />{{ p.label }}
           </span>
         </p>
         <Button v-if="apps.length > LIMIT" variant="ghost" size="sm" @click="all = !all">{{ all ? 'Show fewer' : `Show all ${apps.length}` }}</Button>

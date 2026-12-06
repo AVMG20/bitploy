@@ -55,11 +55,11 @@ async function logout() {
         aria-label="Account menu"
       >
         <Avatar class="size-7">
-          <AvatarFallback class="bg-primary text-[11px] font-semibold text-primary-foreground">{{ initials }}</AvatarFallback>
+          <AvatarFallback class="bg-linear-to-br from-brand to-chart-5 text-[11px] font-semibold text-brand-foreground">{{ initials }}</AvatarFallback>
         </Avatar>
         <span class="grid min-w-0 flex-1 leading-tight group-data-[collapsible=icon]:hidden">
           <span class="truncate text-sm font-medium text-sidebar-accent-foreground">{{ user?.name || user?.email }}</span>
-          <span v-if="user?.name" class="truncate text-xs font-normal text-muted-foreground">{{ user?.email }}</span>
+          <span v-if="user?.name" class="truncate text-xs font-normal text-sidebar-foreground/70">{{ user?.email }}</span>
         </span>
         <ChevronsUpDown class="size-3.5 opacity-50 group-data-[collapsible=icon]:hidden" />
       </Button>

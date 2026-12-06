@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
-import { ArrowUpRight, Moon, Play, Plus, Settings2, Square, Users } from 'lucide-vue-next'
+import { ArrowUpRight, Moon, Network, Play, Plus, Settings, Settings2, Square, Users, Variable } from 'lucide-vue-next'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import CopyForAiButton from '@/components/CopyForAiButton.vue'
 import EmptyState from '@/components/EmptyState.vue'
@@ -42,10 +42,10 @@ watch(
 )
 
 const TABS = [
-  { name: 'project', label: 'Map' },
-  { name: 'project-variables', label: 'Shared variables' },
-  { name: 'project-members', label: 'People' },
-  { name: 'project-settings', label: 'Settings' },
+  { name: 'project', label: 'Map', icon: Network },
+  { name: 'project-variables', label: 'Shared variables', icon: Variable },
+  { name: 'project-members', label: 'People', icon: Users },
+  { name: 'project-settings', label: 'Settings', icon: Settings },
 ]
 
 // Start all / stop all. Stop all asks first (visitors see the stopped page);
@@ -116,33 +116,40 @@ const projectForAi = computed(() => {
           <StatusBadge :label="projectHealthText(apps)" :tone="appStatusInfo(health.status).tone" :pulse="phaseOf(apps) ? true : undefined" />
         </template>
         <template v-if="apps.length" #meta>
-          <a v-if="main && isPublicApp(main)" :href="main.url" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-mono text-[13px] text-foreground hover:underline">
-            {{ hostOf(main.url) }} <ArrowUpRight class="size-3 text-muted-foreground" />
+          <a v-if="main && isPublicApp(main)" :href="main.url" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-medium text-foreground hover:underline">
+            {{ hostOf(main.url) }} <ArrowUpRight class="size-3.5 text-muted-foreground" />
           </a>
           <span v-else>No web address yet</span>
-          <span>{{ apps.length === 1 ? '1 app' : `${apps.length} apps` }}<template v-if="usage.memoryMB">, {{ formatMB(usage.memoryMB) }} reserved</template></span>
+          <span class="tabular-nums">{{ apps.length === 1 ? '1 app' : `${apps.length} apps` }}<template v-if="usage.memoryMB">, {{ formatMB(usage.memoryMB) }} reserved</template></span>
           <span v-if="project.shared" class="inline-flex items-center gap-1"><Users class="size-3.5" aria-hidden="true" /> Shared by {{ ownerName(project) }}</span>
           <span v-else-if="project.member_count" class="inline-flex items-center gap-1"><Users class="size-3.5" aria-hidden="true" /> You and {{ project.member_count === 1 ? '1 other' : `${project.member_count} others` }}</span>
           <span v-if="project.sleep_after_hours && !project.asleep" class="inline-flex items-center gap-1" data-testid="project-sleep-note"><Moon class="size-3.5" aria-hidden="true" /> Sleeps after {{ project.sleep_after_hours }} {{ project.sleep_after_hours === 1 ? 'hour' : 'hours' }} unused</span>
         </template>
         <template v-if="canPower">
-          <Button v-if="startableCount" variant="outline" :disabled="power.isPending.value" data-testid="project-start-all" @click="power.mutate(true)">
+          <Button v-if="startableCount" variant="outline" size="lg" class="px-3" :disabled="power.isPending.value" data-testid="project-start-all" @click="power.mutate(true)">
             <Play /> {{ power.isPending.value && power.variables.value ? 'Starting...' : 'Start all' }}
           </Button>
-          <Button v-if="runningCount" variant="outline" :disabled="power.isPending.value" data-testid="project-stop-all" @click="confirmStop = true">
+          <Button v-if="runningCount" variant="outline" size="lg" class="px-3" :disabled="power.isPending.value" data-testid="project-stop-all" @click="confirmStop = true">
             <Square /> {{ power.isPending.value && !power.variables.value ? 'Stopping...' : 'Stop all' }}
           </Button>
         </template>
-        <CopyForAiButton v-if="apps.length" :text="projectForAi" />
-        <Button v-if="fallback && main" variant="outline" as-child><RouterLink :to="appRoute(main, 'app-settings')"><Settings2 /> Settings</RouterLink></Button>
-        <Button :disabled="fallback" :title="fallback ? 'This server keeps one app per project.' : undefined" @click="openAdd(project.id)"><Plus /> Add</Button>
+        <CopyForAiButton v-if="apps.length" :text="projectForAi" size="lg" class="px-3" />
+        <Button v-if="fallback && main" variant="outline" size="lg" class="px-3" as-child><RouterLink :to="appRoute(main, 'app-settings')"><Settings2 /> Settings</RouterLink></Button>
+        <Button size="lg" class="px-3" :disabled="fallback" :title="fallback ? 'This server keeps one app per project.' : undefined" @click="openAdd(project.id)"><Plus /> Add</Button>
       </PageHeader>
 
       <Tabs v-if="!fallback" :model-value="String(route.name)" class="min-w-0">
         <div class="overflow-x-auto overflow-y-hidden border-b [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <TabsList variant="line" class="-ml-1.5">
-            <TabsTrigger v-for="t in TABS" :key="t.name" :value="t.name" as-child>
-              <RouterLink :to="{ name: t.name, params: { projectId: project.id } }">{{ t.label }}</RouterLink>
+          <!-- Underline tabs: the active one gets a 2px bar of ink on the border. -->
+          <TabsList variant="line" class="h-auto gap-6 p-0 group-data-horizontal/tabs:h-auto data-[variant=line]:group-data-horizontal/tabs:h-auto">
+            <TabsTrigger
+              v-for="t in TABS"
+              :key="t.name"
+              :value="t.name"
+              as-child
+              class="h-auto flex-none gap-2 rounded-none border-0 px-1 pt-1 pb-3 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:rounded-md focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none data-active:text-foreground dark:text-muted-foreground group-data-horizontal/tabs:after:bottom-0 group-data-horizontal/tabs:after:h-0.5 [&_svg]:text-muted-foreground data-active:[&_svg]:text-foreground"
+            >
+              <RouterLink :to="{ name: t.name, params: { projectId: project.id } }"><component :is="t.icon" class="size-4" aria-hidden="true" /> {{ t.label }}</RouterLink>
             </TabsTrigger>
           </TabsList>
         </div>

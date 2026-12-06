@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { AxisType } from '@unovis/ts'
+import { AxisType, CurveType } from '@unovis/ts'
 import { VisArea, VisAxis, VisLine, VisPlotband, VisXYContainer } from '@unovis/vue'
 import {
   ChartContainer,
@@ -24,7 +24,8 @@ const props = defineProps<{
   limit?: number
   /** Multiplies the value, e.g. 0.01 to show CPU (sent as % of one core) in CPUs, or 1/1024 to show memory in GB. */
   scale?: number
-  color: string
+  /** Line colour; the brand chart colour by default. */
+  color?: string
   /** Builds to shade behind the line (Admin > Server); the crosshair tooltip names the builds at its time. */
   builds?: BuildRecord[] | null
 }>()
@@ -35,7 +36,7 @@ interface Datum {
 }
 
 const config = computed<ChartConfig>(() => ({
-  [props.field]: { label: `${props.label} (${props.unit})`, color: props.color },
+  [props.field]: { label: `${props.label} (${props.unit})`, color: props.color ?? 'var(--chart-1)' },
 }))
 
 const data = computed<Datum[]>(() =>
@@ -137,9 +138,9 @@ function template(d: Datum, x: number | Date): string {
         :color="b.failed ? 'var(--build-band-failed)' : 'var(--build-band)'"
         :duration="0"
       />
-      <VisArea :x="x" :y="y" :color="`var(--color-${field})`" :opacity="0.15" />
-      <VisLine :x="x" :y="y" :color="`var(--color-${field})`" />
-      <VisAxis type="x" :x="x" :num-ticks="4" :tick-values="xTicks" :tick-format="(t: number | Date) => fmtTime(t)" :grid-line="false" />
+      <VisArea :x="x" :y="y" :color="`var(--color-${field})`" :opacity="0.14" :curve-type="CurveType.MonotoneX" />
+      <VisLine :x="x" :y="y" :color="`var(--color-${field})`" :line-width="2" :curve-type="CurveType.MonotoneX" />
+      <VisAxis type="x" :x="x" :num-ticks="4" :tick-values="xTicks" :tick-format="(t: number | Date) => fmtTime(t)" :grid-line="false" :domain-line="false" />
       <VisAxis type="y" :num-ticks="4" :tick-format="(t: number) => `${field === 'cpu' ? Math.round(t * 100) / 100 : Math.round(t * 10) / 10}`" :domain-line="false" />
       <ChartCrosshair :x="x" :y="[y]" :template="template" :color="`var(--color-${field})`" />
       <ChartTooltip />

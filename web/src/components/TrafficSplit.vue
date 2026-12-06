@@ -39,14 +39,14 @@ const width = (p: SplitPart, whole: number) => (whole > 0 && p.count > 0 ? Math.
 </script>
 
 <template>
-  <ul class="grid gap-y-4 sm:grid-cols-[auto_minmax(4rem,1fr)_auto] sm:gap-x-5 sm:gap-y-3">
+  <ul class="grid gap-y-5 sm:grid-cols-[auto_minmax(4rem,1fr)_auto] sm:gap-x-6 sm:gap-y-4">
     <li v-for="s in rows" :key="s.label" class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3 gap-y-1.5 sm:col-span-3 sm:grid-cols-subgrid">
       <Tooltip :open="tips.open(`${s.label}:hint`)" disable-closing-trigger @update:open="tips.onOpen(`${s.label}:hint`, $event)">
         <TooltipTrigger as-child>
           <button
             type="button"
             :data-tap-tooltip="`${s.label}:hint`"
-            class="col-start-1 row-start-1 inline-flex cursor-help items-center gap-1 justify-self-start rounded-sm text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring sm:self-center"
+            class="col-start-1 row-start-1 inline-flex cursor-help items-center gap-1 justify-self-start rounded-sm text-[13px] font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring sm:self-center"
             @pointerup="tips.onTap(`${s.label}:hint`, $event)"
           >
             {{ s.label }}

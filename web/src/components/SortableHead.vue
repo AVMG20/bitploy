@@ -14,7 +14,7 @@ const emit = defineEmits<{ sort: [] }>()
     <button
       type="button"
       :class="cn(
-        'group/sort -mx-1.5 inline-flex h-7 items-center gap-1 rounded px-1.5 uppercase transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none',
+        'group/sort -mx-1.5 inline-flex h-7 items-center gap-1 rounded px-1.5 transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none',
         active && 'text-foreground',
         align === 'right' && 'flex-row-reverse',
       )"

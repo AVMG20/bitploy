@@ -142,18 +142,18 @@ const statusText = computed(() => props.source.push_message.replace(/\.$/, ''))
       </CardDescription>
     </CardHeader>
     <CardContent class="grid gap-4">
-      <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-muted/50"><Github class="size-4" /></div>
-        <div class="min-w-0 text-sm">
-          <a v-if="source.repo_html_url" :href="source.repo_html_url" target="_blank" rel="noopener noreferrer" class="inline-flex max-w-full items-center gap-1 font-medium hover:underline">
-            <span class="truncate">{{ repoName }}</span> <ExternalLink class="size-3.5 shrink-0" />
+      <div class="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border bg-muted/30 px-4 py-3 dark:bg-white/[0.02]">
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-card text-foreground/80 shadow-card" aria-hidden="true"><Github class="size-4" /></div>
+        <div class="min-w-0 flex-1 text-sm">
+          <a v-if="source.repo_html_url" :href="source.repo_html_url" target="_blank" rel="noopener noreferrer" class="inline-flex max-w-full items-center gap-1 font-medium hover:underline hover:underline-offset-4">
+            <span class="truncate">{{ repoName }}</span> <ExternalLink class="size-3.5 shrink-0 text-muted-foreground" />
           </a>
           <p v-else class="truncate font-medium">{{ repoName }}</p>
-          <p class="flex items-center gap-1 text-xs text-muted-foreground">
-            <GitBranch class="size-3" /> {{ source.branch }}<template v-if="source.subdir"> · folder {{ source.subdir }}</template>
+          <p class="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+            <GitBranch class="size-3" aria-hidden="true" /> {{ source.branch }}<template v-if="source.subdir"> · folder {{ source.subdir }}</template>
           </p>
         </div>
-        <Button class="ml-auto" size="sm" variant="outline" @click="disconnectOpen = true">Disconnect repo</Button>
+        <Button size="sm" variant="outline" @click="disconnectOpen = true">Disconnect repo</Button>
       </div>
 
       <form class="grid gap-4" novalidate @submit.prevent>
@@ -186,8 +186,8 @@ const statusText = computed(() => props.source.push_message.replace(/\.$/, ''))
       <div class="flex items-start justify-between gap-4">
         <div class="min-w-0 text-sm">
           <p class="font-medium">Deploy on every push</p>
-          <p class="mt-0.5 text-muted-foreground">
-            <RouterLink v-if="fixTo" :to="fixTo" class="font-medium text-foreground underline-offset-2 hover:underline">{{ statusText }}</RouterLink>
+          <p class="mt-0.5 text-xs text-muted-foreground">
+            <RouterLink v-if="fixTo" :to="fixTo" class="font-medium text-primary-text underline-offset-4 hover:underline">{{ statusText }}</RouterLink>
             <template v-else>{{ statusText }}</template>
             <template v-if="source.last_push_at"> · last push <RelativeTime :date="source.last_push_at" /></template>
           </p>

@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { useForm } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
 import { z } from 'zod'
-import { ArrowRight, Boxes, Container, FileCode, FolderPlus, Github, KeyRound, LayoutGrid, LoaderCircle, Lock, MousePointerClick, Sparkles, TriangleAlert } from 'lucide-vue-next'
+import { ArrowLeft, ArrowRight, Boxes, Check, ChevronRight, Container, FileCode, FolderPlus, FolderUp, Github, KeyRound, LayoutGrid, LoaderCircle, Lock, MousePointerClick, Sparkles, TriangleAlert } from 'lucide-vue-next'
 import PageHeader from '@/components/PageHeader.vue'
 import BuildTypeFields from '@/components/BuildTypeFields.vue'
 import CatalogPicker from '@/components/CatalogPicker.vue'
@@ -19,7 +19,7 @@ import ComposePreview from '@/components/ComposePreview.vue'
 import type { UploadChoice } from '@/components/SourceDropZone.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -387,6 +387,14 @@ const SOURCE_LABEL: Record<Source, string> = {
   image: 'Docker image',
   'ready-made': 'Ready-made',
 }
+const SOURCE_ICON: Record<Source, typeof Github> = {
+  github: Github,
+  upload: FolderUp,
+  dockerfile: FileCode,
+  compose: Boxes,
+  image: Container,
+  'ready-made': LayoutGrid,
+}
 
 // "Start empty": a project with nothing in it yet, then the Add menu.
 const emptyOpen = ref(false)
@@ -548,16 +556,27 @@ const submit = form.handleSubmit(run)
           role="radio"
           :aria-checked="road === r.id"
           :data-testid="`road-${r.id}`"
-          class="flex gap-3.5 rounded-xl border bg-card p-4 text-left shadow-card transition-[border-color,box-shadow] hover:border-foreground/25 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-checked:border-primary aria-checked:ring-3 aria-checked:ring-primary/20"
+          class="group relative flex gap-3.5 rounded-xl border bg-card px-4 py-4 text-left shadow-card transition-[border-color,box-shadow,background-color] hover:border-foreground/20 hover:shadow-raised focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-checked:border-foreground/60 aria-checked:bg-muted/50 aria-checked:ring-1 aria-checked:ring-foreground/50 dark:aria-checked:bg-white/[0.04]"
           @click="chooseRoad(r.id)"
         >
-          <span class="flex size-9 shrink-0 items-center justify-center rounded-lg border" :class="road === r.id ? 'border-primary/30 bg-primary/10 text-primary-text' : 'bg-muted/60 text-muted-foreground'"><component :is="r.icon" class="size-4" /></span>
-          <span class="grid min-w-0 gap-1">
-            <span class="flex flex-wrap items-center gap-2 font-medium">
+          <span
+            class="flex size-9 shrink-0 items-center justify-center rounded-lg border"
+            :class="r.id === 'ai' ? 'border-brand/30 bg-brand/10 text-primary-text' : 'bg-muted/50 text-muted-foreground group-aria-checked:text-foreground'"
+          >
+            <component :is="r.icon" class="size-4" />
+          </span>
+          <span class="grid min-w-0 flex-1 gap-1 pr-6">
+            <span class="flex flex-wrap items-center gap-2 text-sm font-semibold tracking-tight">
               {{ r.title }}
-              <span v-if="r.id === 'ai'" class="rounded-md border border-primary/30 bg-primary/10 px-1.5 text-[11px] leading-5 text-primary-text">Easiest</span>
+              <span v-if="r.id === 'ai'" class="rounded-full border border-brand/30 bg-brand/10 px-2 text-[11px] leading-5 font-medium text-primary-text">Easiest</span>
             </span>
             <span class="text-[13px] text-muted-foreground">{{ r.text }}</span>
+          </span>
+          <span
+            class="absolute top-4 right-4 flex size-4 items-center justify-center rounded-full border transition-colors group-aria-checked:border-foreground group-aria-checked:bg-foreground"
+            aria-hidden="true"
+          >
+            <span class="size-1.5 rounded-full bg-background opacity-0 group-aria-checked:opacity-100" />
           </span>
         </button>
       </div>
@@ -565,15 +584,16 @@ const submit = form.handleSubmit(run)
       <!-- The AI road: three steps. -->
       <Card v-if="road === 'ai'" data-testid="road-ai-steps">
         <CardContent>
-          <ol class="grid gap-6">
-            <li class="flex gap-3.5">
-              <span class="grid size-6 shrink-0 place-items-center rounded-full bg-foreground text-xs font-semibold text-background">1</span>
+          <ol class="grid gap-7">
+            <li class="relative flex gap-4">
+              <span class="absolute top-8 bottom-[-1.75rem] left-[13px] w-px bg-border" aria-hidden="true" />
+              <span class="relative z-[1] grid size-7 shrink-0 place-items-center rounded-full bg-foreground text-xs font-semibold text-background tabular-nums">1</span>
               <div class="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3">
-                <div class="font-medium">Add bitploy to your assistant</div>
-                <div class="flex flex-wrap items-center gap-2 text-sm">
+                <div class="pt-1 text-sm font-semibold tracking-tight">Add bitploy to your assistant</div>
+                <div class="flex flex-wrap items-center gap-2 text-[13px]">
                   <template v-if="connectToken">
-                    <KeyRound class="size-4 text-success" /> <span>A token is filled in below.</span>
-                    <Button type="button" size="sm" variant="ghost" @click="rememberToken('')">Forget it</Button>
+                    <span class="inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success/8 px-2 py-0.5 text-xs font-medium text-success"><KeyRound class="size-3.5" /> A token is filled in below.</span>
+                    <Button type="button" size="sm" variant="ghost" class="text-muted-foreground" @click="rememberToken('')">Forget it</Button>
                   </template>
                   <template v-else>
                     <Button type="button" size="sm" variant="outline" :disabled="makeToken.isPending.value" @click="makeToken.mutate()">
@@ -585,22 +605,28 @@ const submit = form.handleSubmit(run)
                 <McpSnippets :mcp-url="mcpUrl" :token="connectToken" />
               </div>
             </li>
-            <li class="flex gap-3.5">
-              <span class="grid size-6 shrink-0 place-items-center rounded-full border bg-muted text-xs font-semibold">2</span>
+            <li class="relative flex gap-4">
+              <span class="absolute top-8 bottom-[-1.75rem] left-[13px] w-px bg-border" aria-hidden="true" />
+              <span class="relative z-[1] grid size-7 shrink-0 place-items-center rounded-full border bg-card text-xs font-medium text-muted-foreground tabular-nums">2</span>
               <div class="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-2">
-                <div class="font-medium">Ask it to deploy</div>
+                <div class="pt-1 text-sm font-semibold tracking-tight">Ask it to deploy</div>
                 <p class="text-[13px] text-muted-foreground">In your project folder, say this. It picks a name, writes a Dockerfile if needed and gives you the link.</p>
                 <CodeBlock code="Deploy this to bitploy." what="Prompt copied" wrap />
               </div>
             </li>
-            <li class="flex gap-3.5">
-              <span class="grid size-6 shrink-0 place-items-center rounded-full border bg-muted text-xs font-semibold">3</span>
+            <li class="relative flex gap-4">
+              <span
+                :class="['relative z-[1] grid size-7 shrink-0 place-items-center rounded-full text-xs font-medium tabular-nums', arrived ? 'border border-success/30 bg-success/8 text-success' : 'border bg-card text-muted-foreground']"
+              >
+                <Check v-if="arrived" class="size-3.5" />
+                <template v-else>3</template>
+              </span>
               <div class="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-2">
-                <div class="font-medium">Watch it arrive here</div>
+                <div class="pt-1 text-sm font-semibold tracking-tight">Watch it arrive here</div>
                 <RouterLink
                   v-if="arrived"
                   :to="arrived.p.apps.length > 1 ? projectRoute(arrived.p.id) : appRoute(arrived.a)"
-                  class="flex items-center gap-2.5 rounded-lg border border-success/30 bg-success/10 px-3 py-2.5 text-[13px] hover:bg-success/15"
+                  class="flex items-center gap-2.5 rounded-lg border border-success/30 bg-success/8 px-3 py-2.5 text-[13px] transition-colors hover:bg-success/12"
                   role="status"
                   data-testid="road-ai-arrived"
                 >
@@ -608,10 +634,10 @@ const submit = form.handleSubmit(run)
                   <span class="min-w-0 flex-1 truncate"><span class="font-medium">{{ arrived.a.name }}</span> arrived. Open it.</span>
                   <ArrowRight class="size-4 shrink-0" />
                 </RouterLink>
-                <p v-else class="flex items-center gap-2.5 rounded-lg bg-muted/50 px-3 py-2.5 text-[13px] text-muted-foreground" role="status">
-                  <LoaderCircle class="size-4 shrink-0 animate-spin" /> Waiting for your assistant to put something online...
+                <p v-else class="flex items-center gap-2.5 rounded-lg border border-dashed bg-muted/40 px-3 py-2.5 text-[13px] text-muted-foreground" role="status">
+                  <LoaderCircle class="size-4 shrink-0 animate-spin motion-reduce:animate-none" /> Waiting for your assistant to put something online...
                 </p>
-                <p class="text-xs text-muted-foreground">More about this on the <RouterLink :to="{ name: 'connect' }" class="underline underline-offset-2 hover:text-foreground">Connect page</RouterLink>.</p>
+                <p class="text-xs text-muted-foreground">More about this on the <RouterLink :to="{ name: 'connect' }" class="font-medium text-foreground underline-offset-4 hover:underline">Connect page</RouterLink>.</p>
               </div>
             </li>
           </ol>
@@ -622,27 +648,27 @@ const submit = form.handleSubmit(run)
       <div v-else class="grid gap-3" data-testid="road-self">
         <RouterLink
           :to="readyMadeTo"
-          class="group flex items-center gap-3.5 rounded-xl border bg-card p-4 shadow-card transition-colors hover:border-foreground/25"
+          class="group flex items-center gap-3.5 rounded-xl border bg-card px-4 py-3.5 shadow-card transition-[border-color,box-shadow] hover:border-foreground/20 hover:shadow-raised focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           data-testid="start-ready-made"
         >
-          <span class="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-muted/60 text-muted-foreground"><LayoutGrid class="size-4" /></span>
-          <span class="grid min-w-0 flex-1">
+          <span class="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground group-hover:text-foreground"><LayoutGrid class="size-4" /></span>
+          <span class="grid min-w-0 flex-1 gap-0.5">
             <span class="text-sm font-medium">A ready-made app</span>
             <span class="text-[13px] text-muted-foreground">Uptime Kuma, Vaultwarden, n8n, Ghost and more, with their database.</span>
           </span>
-          <ArrowRight class="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+          <ChevronRight class="size-4 shrink-0 text-muted-foreground/60 transition-[translate,color] group-hover:translate-x-0.5 group-hover:text-foreground" />
         </RouterLink>
         <!-- GitHub connected: the repositories, right here. -->
         <Card v-if="canPick" data-testid="start-github">
           <CardContent class="grid gap-4">
             <div class="flex items-start gap-3">
-              <span class="flex size-10 shrink-0 items-center justify-center rounded-lg border bg-background"><Github class="size-5" /></span>
+              <span class="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-muted/50"><Github class="size-4" /></span>
               <span class="grid gap-0.5">
-                <span class="flex items-center gap-2 text-base font-semibold">
+                <span class="flex flex-wrap items-center gap-2 text-sm font-semibold tracking-tight">
                   A GitHub repository
-                  <span class="inline-flex items-center gap-1.5 rounded bg-success/10 px-1.5 py-0.5 text-[11px] font-medium text-success"><span class="size-1.5 rounded-full bg-success" aria-hidden="true" />Connected</span>
+                  <span class="inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success/8 px-2 py-px text-[11px] font-medium text-success"><span class="size-1.5 rounded-full bg-success" aria-hidden="true" />Connected</span>
                 </span>
-                <span class="text-sm text-muted-foreground">Pick a repository. It goes live again on every push. bitploy finds out how to build it.</span>
+                <span class="text-[13px] text-muted-foreground">Pick a repository. It goes live again on every push. bitploy finds out how to build it.</span>
               </span>
             </div>
             <RepoPicker compact :show-folder="false" id-prefix="start" @picked="startFromRepo" />
@@ -651,42 +677,47 @@ const submit = form.handleSubmit(run)
         <button
           v-else
           type="button"
-          class="group flex items-center gap-3.5 rounded-xl border bg-card p-4 text-left shadow-card transition-colors hover:border-foreground/25"
+          class="group flex items-center gap-3.5 rounded-xl border bg-card px-4 py-3.5 text-left shadow-card transition-[border-color,box-shadow] hover:border-foreground/20 hover:shadow-raised focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
           @click="pick('github')"
         >
-          <span class="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-muted/60 text-muted-foreground"><Github class="size-4" /></span>
-          <span class="grid min-w-0 flex-1">
+          <span class="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground group-hover:text-foreground"><Github class="size-4" /></span>
+          <span class="grid min-w-0 flex-1 gap-0.5">
             <span class="text-sm font-medium">A GitHub repository</span>
             <span class="text-[13px] text-muted-foreground">Goes live again on every push. bitploy finds out how to build it. You connect GitHub on the next step.</span>
           </span>
-          <ArrowRight class="size-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+          <ChevronRight class="size-4 shrink-0 text-muted-foreground/60 transition-[translate,color] group-hover:translate-x-0.5 group-hover:text-foreground" />
         </button>
 
         <SourceDropZone v-model="dropped" />
 
         <details class="group/more mt-1 text-sm">
-          <summary class="cursor-pointer text-muted-foreground select-none hover:text-foreground">More ways: a Dockerfile, a compose file, a Docker image{{ !intoProject && !fallback ? ', an empty project' : '' }}</summary>
+          <summary class="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md text-[13px] font-medium text-muted-foreground select-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+            <ChevronRight class="size-4 shrink-0 transition-transform group-open/more:rotate-90" aria-hidden="true" />
+            More ways: a Dockerfile, a compose file, a Docker image{{ !intoProject && !fallback ? ', an empty project' : '' }}
+          </summary>
           <div class="mt-3 grid gap-3">
             <div class="grid gap-3 sm:grid-cols-2">
               <button
                 v-for="t in TILES"
                 :key="t.id"
                 type="button"
-                class="group grid content-start gap-2 rounded-xl border bg-card p-4 text-left transition-colors hover:border-foreground/25"
+                class="group flex items-start gap-3 rounded-xl border bg-card px-4 py-3.5 text-left shadow-card transition-[border-color,box-shadow] hover:border-foreground/20 hover:shadow-raised focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
                 @click="pick(t.id)"
               >
-                <component :is="t.icon" class="size-4.5 text-muted-foreground group-hover:text-foreground" />
-                <span class="text-sm font-medium">{{ t.title }}</span>
-                <span class="text-xs text-muted-foreground">{{ t.text }}</span>
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground group-hover:text-foreground"><component :is="t.icon" class="size-4" /></span>
+                <span class="grid min-w-0 gap-0.5">
+                  <span class="text-sm font-medium">{{ t.title }}</span>
+                  <span class="text-[13px] text-muted-foreground">{{ t.text }}</span>
+                </span>
               </button>
             </div>
-            <div v-if="!intoProject && !fallback && projects.data.value" class="rounded-xl border border-dashed p-4">
+            <div v-if="!intoProject && !fallback && projects.data.value" class="rounded-xl border border-dashed bg-card/50 px-4 py-3.5">
               <div v-if="!emptyOpen" class="flex flex-wrap items-center justify-between gap-3">
                 <span class="flex items-center gap-3">
-                  <FolderPlus class="size-4.5 text-muted-foreground" />
-                  <span class="grid">
+                  <span class="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground"><FolderPlus class="size-4" /></span>
+                  <span class="grid gap-0.5">
                     <span class="text-sm font-medium">Empty project</span>
-                    <span class="text-xs text-muted-foreground">Add a database, a cache or an app to it after creating it.</span>
+                    <span class="text-[13px] text-muted-foreground">Add a database, a cache or an app to it after creating it.</span>
                   </span>
                 </span>
                 <Button variant="outline" size="sm" @click="emptyOpen = true">Create empty project</Button>
@@ -710,8 +741,11 @@ const submit = form.handleSubmit(run)
       <Card>
         <CardContent class="grid gap-4">
           <div class="flex items-center justify-between gap-3">
-            <Label class="text-sm">{{ SOURCE_LABEL[source] }}</Label>
-            <Button type="button" variant="ghost" size="sm" class="-my-1 h-7 px-2 text-xs" :disabled="busy" @click="pickAnother">Pick another source</Button>
+            <span class="flex min-w-0 items-center gap-2.5">
+              <span class="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground"><component :is="SOURCE_ICON[source]" class="size-4" /></span>
+              <Label class="text-[15px] font-semibold tracking-tight">{{ SOURCE_LABEL[source] }}</Label>
+            </span>
+            <Button type="button" variant="ghost" size="sm" class="-my-1 h-7 px-2 text-xs text-muted-foreground" :disabled="busy" @click="pickAnother"><ArrowLeft /> Pick another source</Button>
           </div>
 
           <RepoPicker v-show="source === 'github'" v-model="repo" compact :show-folder="false" id-prefix="new" :start="startRepo" />
@@ -736,16 +770,16 @@ const submit = form.handleSubmit(run)
                 role="radio"
                 :aria-checked="useUploadCompose === o.value"
                 :disabled="busy"
-                class="grid gap-0.5 rounded-lg border p-3 text-left transition-colors hover:bg-accent/50 aria-checked:border-primary/50 aria-checked:bg-primary/5"
+                class="group grid gap-1 rounded-lg border bg-card px-3.5 py-3 text-left transition-[border-color,background-color] hover:border-foreground/20 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-60 aria-checked:border-foreground/60 aria-checked:bg-muted/50 aria-checked:ring-1 aria-checked:ring-foreground/50 dark:aria-checked:bg-white/[0.04]"
                 @click="useUploadCompose = o.value"
               >
                 <span class="flex items-center gap-2 text-sm font-medium">
-                  <span class="flex size-3.5 items-center justify-center rounded-full border" :class="useUploadCompose === o.value && 'border-primary'" aria-hidden="true">
-                    <span v-if="useUploadCompose === o.value" class="size-1.5 rounded-full bg-primary" />
+                  <span class="flex size-3.5 shrink-0 items-center justify-center rounded-full border transition-colors" :class="useUploadCompose === o.value && 'border-foreground bg-foreground'" aria-hidden="true">
+                    <span v-if="useUploadCompose === o.value" class="size-1.5 rounded-full bg-background" />
                   </span>
                   {{ o.title }}
                 </span>
-                <span class="pl-5.5 text-xs text-muted-foreground">{{ o.text }}</span>
+                <span class="pl-5.5 text-[13px] text-muted-foreground">{{ o.text }}</span>
               </button>
             </div>
             <ComposePreview v-if="useUploadCompose" v-model:check="composeCheck" :text="uploadCompose.text" :from="previewFrom" :address="previewAddress" />
@@ -755,7 +789,7 @@ const submit = form.handleSubmit(run)
             <div class="grid gap-1.5">
               <div class="flex items-center justify-between gap-3">
                 <Label for="new-docker">Paste it here</Label>
-                <span v-if="pasted.trim()" class="inline-flex items-center gap-1.5 text-xs text-muted-foreground" data-testid="pasted-kind">
+                <span v-if="pasted.trim()" class="inline-flex items-center gap-1.5 rounded-full border bg-muted/50 px-2 py-0.5 text-[11px] font-medium text-muted-foreground" data-testid="pasted-kind">
                   <component :is="source === 'compose' ? Boxes : FileCode" class="size-3.5" />
                   {{ source === 'compose' ? 'Compose file: several services' : 'Dockerfile: one container' }}
                 </span>
@@ -769,24 +803,24 @@ const submit = form.handleSubmit(run)
                 :invalid="source === 'dockerfile' && findings.some((f) => f.severity === 'error')"
                 @blur="checkDockerfile"
               />
-              <p v-if="!pasted.trim()" class="text-[0.8rem] text-muted-foreground">
+              <p v-if="!pasted.trim()" class="text-xs text-muted-foreground">
                 A Dockerfile runs one container. A compose file runs several services, like an app with its database.
               </p>
-              <p v-else-if="source === 'compose'" class="text-[0.8rem] text-muted-foreground">
+              <p v-else-if="source === 'compose'" class="text-xs text-muted-foreground">
                 Every service needs a published image, like <span class="font-mono">postgres</span> or <span class="font-mono">redis</span>. If a service builds your own code, upload the folder or pick the GitHub repository instead.
               </p>
-              <p v-else class="text-[0.8rem] text-muted-foreground">
+              <p v-else class="text-xs text-muted-foreground">
                 Only for a Dockerfile that needs no other files. Without an <span class="font-mono">EXPOSE</span> line, bitploy uses the port the image declares. Files are kept between deploys only in <span class="font-mono">/data</span>, with Keep saved files turned on below.
               </p>
               <ul v-if="findings.length" class="grid gap-1.5" data-testid="dockerfile-findings">
                 <li
                   v-for="(f, i) in findings"
                   :key="i"
-                  :class="['flex items-start gap-2 rounded-lg border px-3 py-2 text-xs', f.severity === 'error' ? 'border-destructive/40 text-destructive' : 'border-warning/40 text-warning-text']"
+                  :class="['flex items-start gap-2 rounded-lg border px-3 py-2 text-xs', f.severity === 'error' ? 'border-destructive/30 bg-destructive/6 text-destructive' : 'border-warning/35 bg-warning/6 text-warning-text']"
                 >
                   <TriangleAlert class="mt-0.5 size-3.5 shrink-0" />
                   <span class="min-w-0">
-                    <span v-if="f.line" class="font-mono">Line {{ f.line }}: </span>{{ f.message }}
+                    <span v-if="f.line" class="font-medium tabular-nums">Line {{ f.line }}: </span>{{ f.message }}
                     <span v-if="f.hint && !/\b[a-z]+(?:_[a-z]+)+\b/.test(f.hint)" class="block text-muted-foreground">{{ f.hint }}</span>
                   </span>
                 </li>
@@ -799,8 +833,8 @@ const submit = form.handleSubmit(run)
             <div class="grid gap-1.5">
               <Label for="new-image">Image</Label>
               <Input id="new-image" v-model="image" class="font-mono" placeholder="ghcr.io/owner/app:1.0" autocapitalize="off" autocomplete="off" spellcheck="false" :disabled="busy" :aria-invalid="!!imageError || undefined" />
-              <p v-if="imageError" class="text-[0.8rem] text-destructive">{{ imageError }}</p>
-              <p v-else class="text-[0.8rem] text-muted-foreground">From Docker Hub, GitHub (ghcr.io) or another public registry. Add a version after the colon, like :1.27, to keep that version.</p>
+              <p v-if="imageError" class="text-xs text-destructive">{{ imageError }}</p>
+              <p v-else class="text-xs text-muted-foreground">From Docker Hub, GitHub (ghcr.io) or another public registry. Add a version after the colon, like :1.27, to keep that version.</p>
             </div>
             <div v-if="intoProject" class="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Who reaches it">
               <button
@@ -813,17 +847,17 @@ const submit = form.handleSubmit(run)
                 role="radio"
                 :aria-checked="imagePrivate === o.value"
                 :disabled="busy"
-                class="grid gap-0.5 rounded-lg border p-3 text-left transition-colors hover:bg-accent/50 aria-checked:border-primary/50 aria-checked:bg-primary/5"
+                class="group grid gap-1 rounded-lg border bg-card px-3.5 py-3 text-left transition-[border-color,background-color] hover:border-foreground/20 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-60 aria-checked:border-foreground/60 aria-checked:bg-muted/50 aria-checked:ring-1 aria-checked:ring-foreground/50 dark:aria-checked:bg-white/[0.04]"
                 @click="imagePrivate = o.value"
               >
                 <span class="flex items-center gap-2 text-sm font-medium">
-                  <span class="flex size-3.5 items-center justify-center rounded-full border" :class="imagePrivate === o.value && 'border-primary'" aria-hidden="true">
-                    <span v-if="imagePrivate === o.value" class="size-1.5 rounded-full bg-primary" />
+                  <span class="flex size-3.5 shrink-0 items-center justify-center rounded-full border transition-colors" :class="imagePrivate === o.value && 'border-foreground bg-foreground'" aria-hidden="true">
+                    <span v-if="imagePrivate === o.value" class="size-1.5 rounded-full bg-background" />
                   </span>
                   <Lock v-if="o.value" class="size-3.5 text-muted-foreground" />
                   {{ o.title }}
                 </span>
-                <span class="pl-5.5 text-xs text-muted-foreground">{{ o.text }}</span>
+                <span class="pl-5.5 text-[13px] text-muted-foreground">{{ o.text }}</span>
               </button>
             </div>
           </div>
@@ -831,9 +865,9 @@ const submit = form.handleSubmit(run)
           <div v-if="source === 'dockerfile' || source === 'image'" class="grid max-w-56 gap-1.5">
             <Label for="new-port">Port</Label>
             <Input id="new-port" v-model="port" type="text" inputmode="numeric" autocomplete="off" :placeholder="privateApp ? '5432' : 'Image default'" :disabled="busy" :aria-invalid="!!portError || undefined" @blur="checkDockerfile" />
-            <p v-if="portError" class="text-[0.8rem] text-destructive">{{ portError }}</p>
-            <p v-else-if="privateApp" class="text-[0.8rem] text-muted-foreground">The port the other apps connect to.</p>
-            <p v-else class="text-[0.8rem] text-muted-foreground">Leave empty to use the port the image declares.</p>
+            <p v-if="portError" class="text-xs text-destructive">{{ portError }}</p>
+            <p v-else-if="privateApp" class="text-xs text-muted-foreground">The port the other apps connect to.</p>
+            <p v-else class="text-xs text-muted-foreground">Leave empty to use the port the image declares.</p>
           </div>
 
           <BuildTypeFields v-if="showType" v-model:mode="mode" v-model:output-dir="outputDir" :detected="detected" :later="typeLater" :disabled="busy" :compose="source === 'github'" id-prefix="new" />
@@ -841,13 +875,17 @@ const submit = form.handleSubmit(run)
       </Card>
 
       <Card v-if="source !== 'ready-made'">
+        <CardHeader>
+          <CardTitle>Name and address</CardTitle>
+          <CardDescription>{{ privateApp ? 'What it is called in the dashboard.' : 'What it is called, and where people open it.' }}</CardDescription>
+        </CardHeader>
         <CardContent class="grid items-start gap-5 lg:grid-cols-2">
           <FormField v-slot="{ componentField }" name="name">
             <FormItem>
               <FormLabel>Name</FormLabel>
               <FormControl><Input :placeholder="intoProject ? 'api' : 'My website'" autocomplete="off" :disabled="busy" v-bind="componentField" /></FormControl>
               <FormDescription v-if="intoProject">Also its short name in {{ project?.name ?? 'the project' }}: the other apps reach it at this name.</FormDescription>
-              <p v-else-if="sameNameProject" class="text-[0.8rem] text-warning-text" data-testid="same-name-project">
+              <p v-else-if="sameNameProject" class="text-xs text-warning-text" data-testid="same-name-project">
                 You already have a project called {{ sameNameProject.name }}. Deploying makes a second one; give this one another name to tell them apart.
               </p>
               <FormMessage />
@@ -861,16 +899,16 @@ const submit = form.handleSubmit(run)
                 <Button v-if="!editingAddress" type="button" variant="ghost" size="sm" class="-my-1 h-6 px-2 text-xs" :disabled="busy" @click="editAddress">Change</Button>
               </div>
               <div v-if="editingAddress" class="flex min-w-0 items-center gap-2">
-                <FormControl><Input autocapitalize="off" autocomplete="off" spellcheck="false" class="min-w-0 font-mono" :disabled="busy" v-bind="componentField" /></FormControl>
+                <FormControl><Input autocapitalize="off" autocomplete="off" spellcheck="false" class="min-w-0" :disabled="busy" v-bind="componentField" /></FormControl>
                 <DomainSelect v-if="!privateApp" v-model="domain" :disabled="busy" />
               </div>
-              <p v-if="privateApp" class="truncate rounded-lg border bg-muted/30 px-3 py-2 font-mono text-[13px] text-muted-foreground">
-                <Lock class="mr-1 inline size-3" /> Private, at <span class="font-medium text-foreground">{{ slugify(form.values.name ?? '') || 'name' }}</span>{{ port.trim() ? `:${port.trim()}` : '' }}
+              <p v-if="privateApp" class="truncate rounded-lg border bg-muted/40 px-3 py-2 text-[13px] text-muted-foreground dark:bg-white/[0.03]">
+                <Lock class="mr-1 inline size-3 align-[-1px]" /> Private, at <span class="font-mono text-xs"><span class="font-medium text-foreground">{{ slugify(form.values.name ?? '') || 'name' }}</span>{{ port.trim() ? `:${port.trim()}` : '' }}</span>
               </p>
-              <p v-else class="truncate rounded-lg border bg-muted/30 px-3 py-2 font-mono text-[13px] text-muted-foreground" data-testid="address-preview">
+              <p v-else class="truncate rounded-lg border bg-muted/40 px-3 py-2 text-[13px] text-muted-foreground dark:bg-white/[0.03]" data-testid="address-preview">
                 {{ addressParts.before }}<span class="font-medium text-foreground">{{ form.values.slug || 'your-app' }}</span>{{ addressParts.after }}
               </p>
-              <p v-if="slugClash" class="text-[0.8rem] text-destructive" data-testid="slug-clash">
+              <p v-if="slugClash" class="text-xs text-destructive" data-testid="slug-clash">
                 Your app {{ slugClash.app?.name ?? form.values.slug }} has this {{ privateApp ? 'ID' : 'address' }}.
                 <button v-if="slugClash.free" type="button" class="font-medium underline underline-offset-2" :disabled="busy" @click="form.setFieldValue('slug', slugClash.free)">
                   Use {{ slugClash.free }}
@@ -889,10 +927,10 @@ const submit = form.handleSubmit(run)
 
       <Card v-if="source !== 'ready-made' && !composeMode">
         <CardContent>
-          <div class="flex items-center justify-between gap-4">
+          <div class="flex items-center justify-between gap-6">
             <div class="grid gap-1">
-              <Label for="new-volume">Keep saved files <span class="font-mono text-xs font-normal text-muted-foreground">/data</span></Label>
-              <p class="text-[0.8rem] text-muted-foreground">
+              <Label for="new-volume" class="text-sm font-semibold tracking-tight">Keep saved files <code class="rounded bg-muted px-1 py-0.5 text-[11px] font-normal text-muted-foreground">/data</code></Label>
+              <p class="text-xs text-muted-foreground">
                 For an app with a database or uploads. Files in <span class="font-mono">/data</span>, like a SQLite database, are kept between deploys. Each deploy then takes the app offline for a few seconds.
               </p>
             </div>
@@ -912,8 +950,10 @@ const submit = form.handleSubmit(run)
       </Alert>
 
       <div v-if="source !== 'ready-made'" class="flex flex-wrap items-center gap-3">
-        <Button type="submit" :disabled="busy || !sourceReady || !!slugClash">{{ buttonLabel }}</Button>
-        <Button as-child variant="ghost" :disabled="busy"><RouterLink :to="backTo">Cancel</RouterLink></Button>
+        <Button type="submit" size="lg" class="px-4" :disabled="busy || !sourceReady || !!slugClash">
+          <LoaderCircle v-if="busy" class="animate-spin motion-reduce:animate-none" />{{ buttonLabel }}
+        </Button>
+        <Button as-child variant="ghost" size="lg" :disabled="busy"><RouterLink :to="backTo">Cancel</RouterLink></Button>
         <p v-if="!sourceReady && !busy && waitingFor" class="text-xs text-muted-foreground">{{ waitingFor }}</p>
       </div>
     </form>

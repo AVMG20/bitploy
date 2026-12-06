@@ -61,9 +61,9 @@ const proxyDown = computed(() => system.value.some((c) => c.name === 'proxy' && 
 </script>
 
 <template>
-  <div>
+  <div class="grid gap-6">
     <QueryError v-if="server.isError.value" :error="server.error.value" @retry="server.refetch()" />
-    <Alert v-if="s && diskLow" variant="destructive" class="mb-4" data-testid="disk-low">
+    <Alert v-if="s && diskLow" variant="destructive" data-testid="disk-low">
       <AlertTitle>{{ diskFull ? 'The server disk is full' : 'The server disk is almost full' }}</AlertTitle>
       <AlertDescription>
         <p>
@@ -117,7 +117,7 @@ const proxyDown = computed(() => system.value.some((c) => c.name === 'proxy' && 
       />
     </div>
 
-    <Card class="mt-6">
+    <Card>
       <CardHeader class="flex flex-row flex-wrap items-center justify-between gap-2">
         <CardTitle>Usage over time</CardTitle>
         <div class="flex flex-wrap items-center gap-2">
@@ -132,27 +132,27 @@ const proxyDown = computed(() => system.value.some((c) => c.name === 'proxy' && 
       <CardContent>
         <QueryError v-if="history.isError.value && !history.data.value" :error="history.error.value" @retry="history.refetch()" />
         <Skeleton v-else-if="history.isPending.value" class="h-48 w-full" />
-        <p v-else-if="points.length < 2" class="py-12 text-center text-sm text-muted-foreground">
+        <p v-else-if="points.length < 2" class="rounded-lg border border-dashed py-12 text-center text-sm text-muted-foreground">
           No data yet. The charts fill in about a minute after bitploy starts.
         </p>
         <div v-else class="grid gap-6 md:grid-cols-2">
           <div class="min-w-0">
-            <p class="mb-2 flex items-baseline justify-between gap-2 text-sm">
+            <p class="mb-2 flex items-baseline justify-between gap-2 text-[13px]">
               <span class="font-medium">CPU</span>
               <span class="text-xs text-muted-foreground">% of the whole server</span>
             </p>
             <MetricChart :points="points" field="cpu" label="CPU" unit="%" :window="windowSel" :limit="100" color="var(--chart-1)" :builds="builds" />
           </div>
           <div class="min-w-0">
-            <p class="mb-2 flex items-baseline justify-between gap-2 text-sm">
+            <p class="mb-2 flex items-baseline justify-between gap-2 text-[13px]">
               <span class="font-medium">Memory</span>
               <span class="text-xs text-muted-foreground">GB in use, of {{ formatMB(memTotalMB) }}</span>
             </p>
-            <MetricChart :points="points" field="memory_mb" label="Memory" unit="GB" :scale="1 / 1024" :window="windowSel" :limit="memTotalMB / 1024" color="var(--chart-2)" :builds="builds" />
+            <MetricChart :points="points" field="memory_mb" label="Memory" unit="GB" :scale="1 / 1024" :window="windowSel" :limit="memTotalMB / 1024" :builds="builds" />
           </div>
           <p v-if="windowSel !== '7d'" class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground md:col-span-2" data-testid="builds-legend">
-            <span class="inline-flex items-center gap-1.5"><span class="size-3 rounded-xs border bg-(--build-band)" aria-hidden="true" />Shaded: builds</span>
-            <span class="inline-flex items-center gap-1.5"><span class="size-3 rounded-xs border bg-(--build-band-failed)" aria-hidden="true" />failed builds</span>
+            <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-[3px] border bg-(--build-band)" aria-hidden="true" />Shaded: builds</span>
+            <span class="inline-flex items-center gap-1.5"><span class="size-2.5 rounded-[3px] border bg-(--build-band-failed)" aria-hidden="true" />failed builds</span>
           </p>
         </div>
       </CardContent>
@@ -160,11 +160,11 @@ const proxyDown = computed(() => system.value.some((c) => c.name === 'proxy' && 
 
     <AdminBuildsDialog v-model:open="buildsOpen" />
 
-    <AdminBuildSlots class="mt-6" />
+    <AdminBuildSlots />
 
-    <AdminPublicPorts class="mt-6" />
+    <AdminPublicPorts />
 
-    <p v-if="s" class="mt-6 text-xs text-muted-foreground" data-testid="bitploy-version">
+    <p v-if="s" class="text-xs text-muted-foreground" data-testid="bitploy-version">
       bitploy version <span class="font-mono">{{ s.version }}</span>
     </p>
   </div>

@@ -129,8 +129,8 @@ const deleteText = computed(() => {
             <div class="grid gap-2">
               <Label for="project-name" class="sr-only">Project name</Label>
               <Input id="project-name" v-model="name" class="max-w-sm" autocomplete="off" :disabled="!isOwner" :aria-invalid="!!renameError || undefined" />
-              <p v-if="renameError" class="text-[0.8rem] text-destructive">{{ renameError }}</p>
-              <p v-if="!isOwner" class="text-sm text-muted-foreground">Only {{ ownerName(project) }}, who owns the project, can rename it.</p>
+              <p v-if="renameError" class="text-xs text-destructive">{{ renameError }}</p>
+              <p v-if="!isOwner" class="text-[13px] text-muted-foreground">Only {{ ownerName(project) }}, who owns the project, can rename it.</p>
             </div>
             <template #hint>Up to 80 characters.</template>
             <template v-if="isOwner" #actions>
@@ -144,10 +144,10 @@ const deleteText = computed(() => {
             <div class="grid gap-4">
               <div class="flex items-center gap-3">
                 <Switch id="project-sleep" v-model="sleepOn" :disabled="!isOwner" data-testid="project-sleep-switch" />
-                <Label for="project-sleep">Put this project to sleep when nobody uses it</Label>
+                <Label for="project-sleep" class="text-[13px] font-medium">Put this project to sleep when nobody uses it</Label>
               </div>
               <div v-if="sleepOn" class="grid gap-2">
-                <Label for="project-sleep-hours">Hours without requests</Label>
+                <Label for="project-sleep-hours" class="text-[13px] font-medium">Hours without requests</Label>
                 <div class="flex items-center gap-2">
                   <Input
                     id="project-sleep-hours"
@@ -157,18 +157,18 @@ const deleteText = computed(() => {
                     min="1"
                     :max="MAX_SLEEP_HOURS"
                     step="1"
-                    class="w-28"
+                    class="w-28 tabular-nums"
                     :disabled="!isOwner"
                     :aria-invalid="!!sleepError || undefined"
                     data-testid="project-sleep-hours"
                   />
                   <span class="text-sm text-muted-foreground">hours</span>
                 </div>
-                <p v-if="sleepError" class="text-[0.8rem] text-destructive">{{ sleepError }}</p>
+                <p v-if="sleepError" class="text-xs text-destructive">{{ sleepError }}</p>
               </div>
-              <p v-if="project.asleep" class="text-sm text-muted-foreground">Asleep now. The next request to one of its apps wakes it up.</p>
-              <p v-if="sleepOn && hasPublicPort" class="text-sm text-muted-foreground">An app here has a public port, so the project stays awake until that port is closed.</p>
-              <p v-if="!isOwner" class="text-sm text-muted-foreground">Only {{ ownerName(project) }}, who owns the project, can change this.</p>
+              <p v-if="project.asleep" class="inline-flex w-fit items-center gap-2 rounded-full border bg-muted/60 px-2.5 py-1 text-xs font-medium text-muted-foreground">Asleep now. The next request to one of its apps wakes it up.</p>
+              <p v-if="sleepOn && hasPublicPort" class="rounded-xl border border-warning/30 bg-warning/6 px-3.5 py-2.5 text-[13px] text-muted-foreground">An app here has a public port, so the project stays awake until that port is closed.</p>
+              <p v-if="!isOwner" class="text-[13px] text-muted-foreground">Only {{ ownerName(project) }}, who owns the project, can change this.</p>
             </div>
             <template #hint>Browsers, API calls and webhooks wake it; crawlers and scanners do not. Scheduled jobs do not run while it sleeps.</template>
             <template v-if="isOwner" #actions>

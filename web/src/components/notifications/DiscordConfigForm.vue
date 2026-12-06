@@ -21,9 +21,9 @@ const config = defineModel<Record<string, unknown>>({ required: true })
       :aria-invalid="error ? true : undefined"
       @update:model-value="(v) => (config = { ...config, webhook_url: String(v) })"
     />
-    <p v-if="error" class="text-sm text-destructive">{{ error }}</p>
-    <p v-else-if="existing?.webhook_id" class="text-sm text-muted-foreground">Sends to webhook <span class="font-mono">{{ existing.webhook_id }}</span>.</p>
-    <p class="text-sm text-muted-foreground">
+    <p v-if="error" class="text-xs text-destructive">{{ error }}</p>
+    <p v-else-if="existing?.webhook_id" class="text-xs text-muted-foreground">Sends to webhook <span class="font-mono text-foreground">{{ existing.webhook_id }}</span>.</p>
+    <p class="text-xs text-muted-foreground">
       In Discord: Server settings → Integrations → Webhooks → New webhook, pick the channel, then Copy webhook URL.
     </p>
   </div>

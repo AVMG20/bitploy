@@ -101,10 +101,10 @@ function onRow(e: MouseEvent, p: BuildPersonStats) {
           <QueryError v-if="stats.isError.value && !stats.data.value" :error="stats.error.value" @retry="stats.refetch()" />
           <Skeleton v-else-if="stats.isPending.value" class="h-32 w-full" />
           <p v-else-if="!people.length" class="py-8 text-center text-sm text-muted-foreground">No builds in the last {{ windowLabel }}.</p>
-          <div v-else class="overflow-x-auto rounded-xl border bg-card">
+          <div v-else class="overflow-x-auto rounded-lg border bg-card">
             <Table>
               <TableHeader>
-                <TableRow class="hover:bg-transparent">
+                <TableRow class="bg-muted/40 hover:bg-muted/40">
                   <TableHead>Person</TableHead>
                   <TableHead class="text-right">Builds</TableHead>
                   <TableHead class="text-right">Total</TableHead>
@@ -134,7 +134,7 @@ function onRow(e: MouseEvent, p: BuildPersonStats) {
                     {{ peakPercent(p.peak_cpu) }} CPU
                     <span class="block text-xs text-muted-foreground">{{ formatMB(p.peak_memory_mb) }} memory</span>
                   </TableCell>
-                  <TableCell class="hidden text-sm lg:table-cell"><RelativeTime :date="p.last_build_at" /></TableCell>
+                  <TableCell class="hidden text-muted-foreground lg:table-cell"><RelativeTime :date="p.last_build_at" /></TableCell>
                 </TableRow>
               </TableBody>
             </Table>

@@ -67,17 +67,17 @@ const connect = useMutation({
 <template>
   <Card>
     <CardHeader>
-      <CardTitle class="flex items-center gap-2"><Cable class="size-4 text-muted-foreground" /> Connect an app</CardTitle>
+      <CardTitle class="flex items-center gap-2.5"><span class="flex size-7 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground"><Cable class="size-3.5" /></span> Connect an app</CardTitle>
       <!-- Where it is reached (Private, at postgres:5432) is in the header above. -->
-      <CardDescription>
-        Other apps of {{ project?.name ?? 'this project' }} reach this {{ what }} through a variable like <span class="font-mono">{{ mainVar || 'DATABASE_URL' }}</span>.
+      <CardDescription class="text-[13px]">
+        Other apps of {{ project?.name ?? 'this project' }} reach this {{ what }} through a variable like <span class="font-mono text-xs text-foreground/85">{{ mainVar || 'DATABASE_URL' }}</span>.
       </CardDescription>
     </CardHeader>
     <CardContent class="grid gap-4">
-      <div class="grid gap-2 text-sm">
+      <div class="grid gap-2.5 text-sm">
         <p v-if="users.length" class="flex flex-wrap items-center gap-1.5">
           <span class="text-muted-foreground">Connected:</span>
-          <RouterLink v-for="u in users" :key="u.id" :to="appRoute(u, 'app-variables')" class="rounded-md border bg-muted/50 px-1.5 py-0.5 font-mono text-xs hover:border-foreground/30">{{ aliasOf(u) }}</RouterLink>
+          <RouterLink v-for="u in users" :key="u.id" :to="appRoute(u, 'app-variables')" class="rounded-md border bg-muted/50 px-1.5 py-0.5 text-xs font-medium hover:border-foreground/25">{{ aliasOf(u) }}</RouterLink>
         </p>
         <p v-else class="text-muted-foreground">No app is connected yet.</p>
 
@@ -96,14 +96,14 @@ const connect = useMutation({
           <span class="text-xs text-muted-foreground">Adds <span class="font-mono">{{ mainVar }}</span> to that app.</span>
         </div>
         <p v-for="e in elsewhere" :key="e.app.id" class="text-xs text-muted-foreground">
-          <RouterLink :to="appRoute(e.app, 'app-variables')" class="font-mono text-foreground/85 hover:underline">{{ aliasOf(e.app) }}</RouterLink>
+          <RouterLink :to="appRoute(e.app, 'app-variables')" class="font-medium text-foreground/85 hover:underline">{{ aliasOf(e.app) }}</RouterLink>
           already has <span class="font-mono">{{ mainVar }}</span>{{ e.from ? `, from ${e.from}` : '' }}. To switch it to {{ alias }}, set it to
           <span class="font-mono">{{ referenceText(alias, mainVar) }}</span> in its Variables.
         </p>
       </div>
 
       <!-- Shortcuts, not settings: a dashed box, and lines written as they go into the other app. -->
-      <div class="grid gap-2 rounded-lg border border-dashed p-3">
+      <div class="grid gap-3 rounded-xl border border-dashed p-4">
         <div class="flex flex-wrap items-start justify-between gap-2">
           <div class="grid gap-0.5">
             <p class="flex items-center gap-1.5 text-sm font-medium"><ClipboardCopy class="size-4 text-muted-foreground" /> Shortcuts to copy</p>
@@ -114,10 +114,10 @@ const connect = useMutation({
           </div>
           <CopyButton :value="asDotenv" label="Copy all as .env" variant="outline" what="Copied. Use Paste .env in the other app's Variables." />
         </div>
-        <ul class="divide-y rounded-md border bg-muted/30">
-          <li v-for="v in vars" :key="v.name" class="flex flex-wrap items-center gap-x-1 gap-y-1 px-3 py-1.5 font-mono text-sm">
+        <ul class="divide-y rounded-lg border bg-muted/40 dark:bg-white/[0.02]">
+          <li v-for="v in vars" :key="v.name" class="flex flex-wrap items-center gap-x-1 gap-y-1 px-3 py-2 font-mono text-[13px]">
             <span class="font-medium">{{ v.name }}</span><span class="text-muted-foreground">=</span><span class="min-w-0 truncate text-muted-foreground">{{ referenceText(alias, v.name) }}</span>
-            <span v-if="v.main" class="ml-1 rounded bg-primary/10 px-1.5 py-0.5 font-sans text-[11px] text-primary-text">most apps need this one</span>
+            <span v-if="v.main" class="ml-1.5 rounded-full border border-brand/30 bg-brand/10 px-2 py-0.5 font-sans text-[11px] font-medium text-primary-text">most apps need this one</span>
             <CopyButton class="ml-auto font-sans" :value="referenceText(alias, v.name)" label="Copy value" :what="`Copied. In the other app, add ${v.name} and paste this as its value.`" />
           </li>
         </ul>

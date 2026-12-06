@@ -73,8 +73,8 @@ const submit = handleSubmit(async (values) => {
   <AuthShell title="Pick a new password" :description="info.data.value ? `For ${info.data.value.name} (${info.data.value.email}).` : undefined">
     <div class="grid gap-4">
       <div v-if="info.isPending.value" class="grid gap-3">
-        <Skeleton class="h-10 w-full" />
-        <Skeleton class="h-10 w-full" />
+        <Skeleton class="h-9 w-full" />
+        <Skeleton class="h-9 w-full" />
       </div>
 
       <template v-else-if="info.isError.value">
@@ -108,7 +108,7 @@ const submit = handleSubmit(async (values) => {
             <FormMessage />
           </FormItem>
         </FormField>
-        <Button type="submit" :disabled="busy" class="w-full">{{ busy ? 'Saving...' : 'Set password and log in' }}</Button>
+        <Button type="submit" size="lg" :disabled="busy" class="mt-1 w-full">{{ busy ? 'Saving...' : 'Set password and log in' }}</Button>
       </form>
     </div>
   </AuthShell>

@@ -4,7 +4,7 @@ import type { UsageBar } from '@/lib/usage'
 
 // A thin bar for one limit: calm while there is room, amber near the limit, red over it.
 const props = defineProps<{ pct: number; level: UsageBar['level']; label: string }>()
-const tone = computed(() => (props.level === 'ok' ? 'bg-primary' : props.level === 'over' ? 'bg-destructive' : 'bg-warning'))
+const tone = computed(() => (props.level === 'ok' ? 'bg-brand' : props.level === 'over' ? 'bg-destructive' : 'bg-warning'))
 </script>
 
 <template>

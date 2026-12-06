@@ -118,7 +118,7 @@ function certInfo(d: AppDomain): { label: string; tone: string } {
     <div v-else class="overflow-x-auto rounded-xl border bg-card shadow-card">
       <Table>
         <TableHeader>
-          <TableRow>
+          <TableRow class="bg-muted/40 hover:bg-muted/40">
             <TableHead>Domain</TableHead>
             <TableHead>Apps</TableHead>
             <TableHead class="hidden sm:table-cell">Who can use it</TableHead>
@@ -129,17 +129,17 @@ function certInfo(d: AppDomain): { label: string; tone: string } {
         <TableBody>
           <TableRow v-for="d in list.data.value?.items" :key="d.id">
             <TableCell>
-              <span class="font-mono text-[13px]">{{ d.domain }}</span>
+              <span class="font-medium">{{ d.domain }}</span>
               <Badge v-if="d.default" variant="secondary" class="ml-1">Default</Badge>
               <p v-if="d.root_app" class="mt-0.5 text-xs text-muted-foreground" data-testid="root-app">
-                The address of <RouterLink :to="appPath(d.root_app.slug)" class="underline hover:text-foreground">{{ d.root_app.name }}</RouterLink>
+                The address of <RouterLink :to="appPath(d.root_app.slug)" class="underline underline-offset-4 hover:text-foreground">{{ d.root_app.name }}</RouterLink>
               </p>
             </TableCell>
             <TableCell class="tabular-nums">{{ d.app_count }}</TableCell>
-            <TableCell class="hidden text-sm sm:table-cell">{{ who(d) }}</TableCell>
-            <TableCell class="hidden text-sm md:table-cell" :class="certInfo(d).tone">{{ certInfo(d).label }}</TableCell>
+            <TableCell class="hidden text-muted-foreground sm:table-cell">{{ who(d) }}</TableCell>
+            <TableCell class="hidden md:table-cell" :class="certInfo(d).tone">{{ certInfo(d).label }}</TableCell>
             <TableCell>
-              <div v-if="!d.default" class="flex gap-1">
+              <div v-if="!d.default" class="flex justify-end gap-1">
                 <Button size="sm" variant="outline" :aria-label="`Certificate for ${d.domain}`" @click="openCert(d)">
                   {{ d.certificate === 'none' ? 'Add certificate' : 'Replace certificate' }}
                 </Button>
@@ -167,13 +167,13 @@ function certInfo(d: AppDomain): { label: string; tone: string } {
         <CardDescription>Apps on it get an address like <span class="font-mono">name.{{ example }}</span>. Cloudflare is optional.</CardDescription>
       </CardHeader>
       <CardContent class="grid gap-5">
-        <ol class="grid list-decimal gap-3 pl-5 text-sm">
+        <ol class="grid list-decimal gap-3 pl-5 text-sm marker:text-muted-foreground">
           <li>
             In the DNS settings of {{ example }}, add a record of type <b>A</b>, name <span class="font-mono">*</span> (the star means every name under the domain), pointing at
             this server. Every app address then gets its own Let's Encrypt certificate. On Cloudflare, leave the cloud grey (<b>DNS only</b>), or turn it orange
             (<b>Proxied</b>) and do step 2:
             <span v-if="ipv4" class="mt-1.5 flex items-center gap-1">
-              <code class="rounded bg-muted px-1.5 py-0.5 font-mono text-[13px]">{{ ipv4 }}</code>
+              <code class="rounded-md border bg-muted/50 px-1.5 py-0.5 font-mono text-[13px]">{{ ipv4 }}</code>
               <CopyButton :value="ipv4" what="IP address copied" />
             </span>
             <span v-else class="mt-1 block text-muted-foreground">
@@ -182,7 +182,7 @@ function certInfo(d: AppDomain): { label: string; tone: string } {
             <span v-if="ipv6" class="mt-2 block">
               The server also has an IPv6 address, so add a record of type <b>AAAA</b>, name <span class="font-mono">*</span>, the same way:
               <span class="mt-1.5 flex items-center gap-1">
-                <code class="rounded bg-muted px-1.5 py-0.5 font-mono text-[13px] break-all">{{ ipv6 }}</code>
+                <code class="rounded-md border bg-muted/50 px-1.5 py-0.5 font-mono text-[13px] break-all">{{ ipv6 }}</code>
                 <CopyButton :value="ipv6" what="IP address copied" />
               </span>
             </span>
@@ -197,11 +197,11 @@ function certInfo(d: AppDomain): { label: string; tone: string } {
         <form class="grid gap-4" novalidate @submit.prevent="add.mutate()">
           <div class="grid gap-1.5 sm:max-w-sm">
             <Label for="app-domain">Domain</Label>
-            <Input id="app-domain" v-model="domain" placeholder="example.com" autocapitalize="off" autocomplete="off" spellcheck="false" class="font-mono" />
+            <Input id="app-domain" v-model="domain" placeholder="example.com" autocapitalize="off" autocomplete="off" spellcheck="false" />
           </div>
           <Collapsible v-model:open="showCert">
             <CollapsibleTrigger as-child>
-              <button type="button" class="inline-flex items-center gap-1 text-sm font-medium hover:underline">
+              <button type="button" class="inline-flex items-center gap-1 rounded-md text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none">
                 <ChevronRight :class="['size-4 transition-transform', showCert && 'rotate-90']" /> Optional, only when Proxied: a certificate for Full (strict)
               </button>
             </CollapsibleTrigger>

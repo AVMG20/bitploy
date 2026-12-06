@@ -124,12 +124,12 @@ const description = computed(() => {
     :loading="del.isPending.value"
     @confirm="del.mutate(dependents)"
   >
-    <ul v-if="inUse" class="divide-y rounded-lg border text-sm" data-testid="app-dependents">
-      <li v-for="d in dependents" :key="d.slug" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2">
+    <ul v-if="inUse" class="divide-y rounded-xl border bg-card text-sm shadow-card" data-testid="app-dependents">
+      <li v-for="d in dependents" :key="d.slug" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3.5 py-2.5">
         <Cable class="size-3.5 shrink-0 text-muted-foreground" />
-        <span class="font-mono font-medium">{{ d.alias }}</span>
+        <span class="font-medium">{{ d.alias }}</span>
         <span class="min-w-0 flex-1 truncate font-mono text-xs text-muted-foreground">{{ d.vars.length ? d.vars.join(', ') : 'reads its variables' }}</span>
-        <RouterLink :to="linkTo(d)" class="text-xs font-medium underline-offset-4 hover:underline" @click="open = false">Open its variables</RouterLink>
+        <RouterLink :to="linkTo(d)" class="text-xs font-medium text-primary-text underline-offset-4 hover:underline" @click="open = false">Open its variables</RouterLink>
       </li>
     </ul>
   </ConfirmDialog>

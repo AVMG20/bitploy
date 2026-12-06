@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { Archive, Check, Loader2 } from 'lucide-vue-next'
+import { Archive, Check, Loader2, ShieldCheck } from 'lucide-vue-next'
 import RelativeTime from '@/components/RelativeTime.vue'
 import {
   AlertDialog,
@@ -86,9 +86,12 @@ const blocked = computed(() => update.isPending.value || deploying.value || back
         </AlertDialogDescription>
       </AlertDialogHeader>
 
-      <div v-if="app.volume" class="flex flex-wrap items-center gap-3 rounded-lg border bg-muted/30 p-3 text-sm">
+      <div v-if="app.volume" class="flex flex-wrap items-center gap-3 rounded-xl border bg-muted/40 px-3.5 py-3 text-sm dark:bg-white/[0.02]">
+        <span :class="['flex size-8 shrink-0 items-center justify-center rounded-full border', freshBackup && !backingUp ? 'border-success/30 bg-success/10 text-success' : 'bg-card text-muted-foreground']" aria-hidden="true">
+          <ShieldCheck class="size-4" />
+        </span>
         <div class="min-w-0 flex-1">
-          <p class="font-medium">{{ freshBackup ? 'Backup made' : 'Make a backup first' }}</p>
+          <p class="font-semibold">{{ freshBackup ? 'Backup made' : 'Make a backup first' }}</p>
           <p class="text-xs text-muted-foreground">
             <template v-if="backingUp">Backing up your saved files...</template>
             <template v-else-if="latestBackup">Latest backup: <RelativeTime :date="latestBackup.created_at" />. You can restore it in Storage.</template>
@@ -102,7 +105,7 @@ const blocked = computed(() => update.isPending.value || deploying.value || back
         </Button>
       </div>
 
-      <p v-if="deploying" class="text-sm text-muted-foreground">A deployment is in progress. You can update when it is done.</p>
+      <p v-if="deploying" class="text-[13px] text-muted-foreground">A deployment is in progress. You can update when it is done.</p>
 
       <AlertDialogFooter>
         <AlertDialogCancel :disabled="update.isPending.value">Cancel</AlertDialogCancel>

@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { Eye, EyeOff, Globe, TriangleAlert } from 'lucide-vue-next'
+import { cn } from '@/lib/utils'
 import CopyButton from '@/components/CopyButton.vue'
 import RelativeTime from '@/components/RelativeTime.vue'
 import { Button } from '@/components/ui/button'
@@ -165,26 +166,34 @@ const visible = computed(() => !!pp.value && (pp.value.enabled || pp.value.avail
 <template>
   <Card v-if="visible && pp" data-testid="public-port">
     <CardHeader>
-      <CardTitle class="flex items-center gap-2"><Globe class="size-4 text-muted-foreground" /> Public port</CardTitle>
+      <CardTitle class="flex items-center gap-2"><Globe class="size-4 text-muted-foreground" aria-hidden="true" /> Public port</CardTitle>
       <CardDescription>{{ description }}</CardDescription>
     </CardHeader>
     <CardContent class="grid gap-4">
-      <p v-if="!pp.available && !pp.enabled" class="text-sm text-muted-foreground">
+      <p v-if="!pp.available && !pp.enabled" class="text-[13px] text-muted-foreground">
         This server hands out no public ports. Your admin can turn them on.
       </p>
-      <p v-else-if="!pp.enabled && isMulti(app) && !candidates.length" class="text-sm text-muted-foreground">
+      <p v-else-if="!pp.enabled && isMulti(app) && !candidates.length" class="text-[13px] text-muted-foreground">
         None of its services has a known port. Add one with expose in the compose file and deploy.
       </p>
       <template v-else>
-        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2" data-testid="public-port-state">
-          <div class="min-w-0 text-sm">
-            <p class="font-medium">{{ isOpen ? 'Open' : formOpen ? 'Not open yet' : 'Closed' }}</p>
-            <p class="text-xs text-muted-foreground">
-              <template v-if="isOpen && pp.expires_at">Closes by itself <RelativeTime :date="pp.expires_at" />.</template>
-              <template v-else-if="isOpen">Stays open until you close it.</template>
-              <template v-else-if="formOpen">Pick who can connect, then press Open port. Until then only the apps of its project can reach it.</template>
-              <template v-else>Only the apps of its project can reach it.</template>
-            </p>
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-lg border bg-muted/30 px-4 py-3 dark:bg-white/[0.02]" data-testid="public-port-state">
+          <div class="flex min-w-0 flex-1 items-center gap-3">
+            <span
+              :class="cn('relative flex size-8 shrink-0 items-center justify-center rounded-full border', isOpen ? 'border-success/30 bg-success/8 text-success' : 'bg-card text-muted-foreground')"
+              aria-hidden="true"
+            >
+              <Globe class="size-4" />
+            </span>
+            <div class="min-w-0 text-sm">
+              <p class="font-medium">{{ isOpen ? 'Open' : formOpen ? 'Not open yet' : 'Closed' }}</p>
+              <p class="text-xs text-muted-foreground">
+                <template v-if="isOpen && pp.expires_at">Closes by itself <RelativeTime :date="pp.expires_at" />.</template>
+                <template v-else-if="isOpen">Stays open until you close it.</template>
+                <template v-else-if="formOpen">Pick who can connect, then press Open port. Until then only the apps of its project can reach it.</template>
+                <template v-else>Only the apps of its project can reach it.</template>
+              </p>
+            </div>
           </div>
           <Button v-if="!isOpen && formOpen" variant="ghost" size="sm" :disabled="busy" @click="toggle(false)">Cancel</Button>
           <Button v-else-if="!isOpen" variant="outline" size="sm" :disabled="busy" @click="toggle(true)">Open a port</Button>
@@ -193,9 +202,9 @@ const visible = computed(() => !!pp.value && (pp.value.enabled || pp.value.avail
         <!-- Open: where to connect. -->
         <div v-if="isOpen" class="grid gap-3">
           <div class="grid gap-1">
-            <Label class="text-xs text-muted-foreground">Address</Label>
-            <div class="flex min-w-0 items-center gap-1 rounded-md border bg-muted/30 px-2.5 py-1.5">
-              <span class="truncate font-mono text-sm" data-testid="public-port-address">{{ pp.address }}</span>
+            <Label class="text-[13px] text-muted-foreground">Address</Label>
+            <div class="flex min-w-0 items-center gap-1 rounded-lg border bg-muted/40 py-1 pr-1 pl-3 dark:bg-white/[0.02]">
+              <span class="truncate font-mono text-[13px]" data-testid="public-port-address">{{ pp.address }}</span>
               <CopyButton v-if="pp.address" :value="pp.address" label="Copy address" what="Address copied" icon class="ml-auto size-7 text-muted-foreground" />
             </div>
             <p class="text-xs">
@@ -208,8 +217,8 @@ const visible = computed(() => !!pp.value && (pp.value.enabled || pp.value.avail
           </div>
 
           <div v-if="shownURL" class="grid gap-1">
-            <Label class="text-xs text-muted-foreground">Connection string</Label>
-            <div class="flex min-w-0 items-center gap-1 rounded-md border bg-muted/30 px-2.5 py-1.5">
+            <Label class="text-[13px] text-muted-foreground">Connection string</Label>
+            <div class="flex min-w-0 items-center gap-1 rounded-lg border bg-muted/40 py-1 pr-1 pl-3 dark:bg-white/[0.02]">
               <span class="min-w-0 flex-1 font-mono text-xs break-all" data-testid="public-port-url">{{ shownURL }}</span>
               <Button
                 type="button"
@@ -229,7 +238,7 @@ const visible = computed(() => !!pp.value && (pp.value.enabled || pp.value.avail
             <p class="text-xs text-muted-foreground">{{ revealed ? 'It holds the password: do not paste it in a chat or a file in your code.' : 'Show the password to copy it.' }}</p>
           </div>
           <ul v-if="secrets.length" class="divide-y rounded-lg border text-xs">
-            <li v-for="[name, value] in secrets" :key="name" class="flex min-w-0 items-center gap-2 px-3 py-1.5">
+            <li v-for="[name, value] in secrets" :key="name" class="flex min-w-0 items-center gap-2 py-1 pr-1 pl-3">
               <span class="shrink-0 font-mono font-medium">{{ name }}</span>
               <span class="ml-auto truncate font-mono text-muted-foreground">{{ value }}</span>
               <CopyButton :value="value" :label="`Copy ${name}`" :what="`${name} copied`" icon class="size-7 text-muted-foreground" />
@@ -264,15 +273,15 @@ const visible = computed(() => !!pp.value && (pp.value.enabled || pp.value.avail
           </div>
 
           <fieldset class="grid gap-1.5">
-            <legend class="mb-1.5 text-sm font-medium">Close automatically after<span v-if="isOpen" class="font-normal text-muted-foreground"> (counted from now)</span></legend>
-            <div role="radiogroup" class="inline-flex w-fit rounded-md border bg-muted/30 p-0.5">
+            <legend class="mb-1.5 text-[13px] font-medium">Close automatically after<span v-if="isOpen" class="font-normal text-muted-foreground"> (counted from now)</span></legend>
+            <div role="radiogroup" class="inline-flex w-fit flex-wrap rounded-lg bg-muted p-0.5">
               <button
                 v-for="c in CLOSE_CHOICES"
                 :key="c.value"
                 type="button"
                 role="radio"
                 :aria-checked="closeAfter === c.value"
-                :class="['rounded px-2.5 py-1 text-xs font-medium transition-colors', closeAfter === c.value ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground']"
+                :class="['rounded-md px-2.5 py-1 text-xs font-medium transition-all', closeAfter === c.value ? 'bg-card text-foreground shadow-card dark:bg-accent' : 'text-muted-foreground hover:text-foreground']"
                 @click="closeAfter = c.value"
               >
 {{ c.label }}
@@ -281,15 +290,15 @@ const visible = computed(() => !!pp.value && (pp.value.enabled || pp.value.avail
           </fieldset>
 
           <fieldset class="grid gap-1.5">
-            <legend class="mb-1.5 text-sm font-medium">Who can connect</legend>
-            <div role="radiogroup" class="inline-flex w-fit flex-wrap rounded-md border bg-muted/30 p-0.5">
+            <legend class="mb-1.5 text-[13px] font-medium">Who can connect</legend>
+            <div role="radiogroup" class="inline-flex w-fit flex-wrap rounded-lg bg-muted p-0.5">
               <button
                 v-for="c in WHO_CHOICES"
                 :key="c.value"
                 type="button"
                 role="radio"
                 :aria-checked="who === c.value"
-                :class="['rounded px-2.5 py-1 text-xs font-medium transition-colors', who === c.value ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground']"
+                :class="['rounded-md px-2.5 py-1 text-xs font-medium transition-all', who === c.value ? 'bg-card text-foreground shadow-card dark:bg-accent' : 'text-muted-foreground hover:text-foreground']"
                 @click="who = c.value"
               >
 {{ c.label }}
@@ -302,9 +311,9 @@ const visible = computed(() => !!pp.value && (pp.value.enabled || pp.value.avail
             </template>
           </fieldset>
 
-          <div v-if="!isOpen" role="note" class="flex gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs">
-            <TriangleAlert class="mt-px size-3.5 shrink-0" aria-hidden="true" />
-            <span>The port is on the internet. Anyone who finds it can try passwords, so pick who can connect and close it when you are done.</span>
+          <div v-if="!isOpen" role="note" class="flex items-start gap-3 rounded-xl border border-warning/30 bg-warning/6 px-4 py-3 text-xs text-muted-foreground">
+            <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-warning/15 text-warning-text" aria-hidden="true"><TriangleAlert class="size-4" /></span>
+            <span class="self-center">The port is on the internet. Anyone who finds it can try passwords, so pick who can connect and close it when you are done.</span>
           </div>
 
           <div class="flex flex-wrap gap-2">

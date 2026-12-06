@@ -2,7 +2,6 @@
 import { computed, ref } from 'vue'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { History, Play, TriangleAlert } from 'lucide-vue-next'
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Textarea } from '@/components/ui/textarea'
@@ -134,17 +133,17 @@ const oneLine = (q: string) => q.replace(/\s+/g, ' ').trim()
 
 <template>
   <div class="grid min-w-0 gap-3">
-    <div class="grid gap-2">
+    <div class="overflow-hidden rounded-xl border bg-card shadow-card transition-[color,box-shadow] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
       <!-- The coloured copy sits under the textarea, which has transparent text: same font, padding, wrapping and scroll. -->
-      <div class="relative rounded-lg bg-card dark:bg-input/30">
+      <div class="relative dark:bg-input/20">
         <pre
           ref="underlay"
           aria-hidden="true"
-          class="pointer-events-none absolute inset-0 overflow-hidden rounded-lg border border-transparent px-2.5 py-2 font-mono text-[13px] leading-relaxed break-words whitespace-pre-wrap [font-variant-ligatures:none] [scrollbar-width:none]"
+          class="pointer-events-none absolute inset-0 overflow-hidden border border-transparent px-3.5 py-3 font-mono text-[13px] leading-relaxed break-words whitespace-pre-wrap [font-variant-ligatures:none] [scrollbar-width:none]"
         ><SqlText :sql="sql" />{{ sql.endsWith('\n') ? '\u200b' : '' }}</pre>
         <Textarea
           v-model="sql"
-          class="relative max-h-96 min-h-32 bg-transparent font-mono text-[13px] leading-relaxed break-words whitespace-pre-wrap text-transparent caret-foreground selection:bg-primary/25 selection:text-transparent md:text-[13px] dark:bg-transparent [font-variant-ligatures:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          class="relative max-h-96 min-h-36 rounded-none border-transparent bg-transparent px-3.5 py-3 font-mono text-[13px] leading-relaxed break-words whitespace-pre-wrap text-transparent caret-foreground shadow-none selection:bg-brand/25 selection:text-transparent focus-visible:border-transparent focus-visible:ring-0 md:text-[13px] dark:bg-transparent [font-variant-ligatures:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           placeholder="SELECT * FROM my_table LIMIT 100;"
           aria-label="SQL"
           autocapitalize="off"
@@ -155,15 +154,17 @@ const oneLine = (q: string) => q.replace(/\s+/g, ' ').trim()
           @keydown.meta.enter.prevent="execute"
         />
       </div>
-      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t bg-muted/40 px-3 py-2 dark:bg-white/[0.015]">
         <p v-if="!writable" class="text-xs text-muted-foreground">Read-only. Hidden (secret) columns come back as NULL here.</p>
         <p v-else-if="!write" class="text-xs text-muted-foreground">Runs read-only. Turn on Allow changes to run INSERT, UPDATE or DELETE.</p>
-        <Badge v-else variant="destructive">Changes are allowed and saved at once</Badge>
+        <span v-else class="inline-flex items-center gap-1.5 rounded-full border border-warning/35 bg-warning/8 px-2 py-0.5 text-xs font-medium text-warning-text">
+          <span class="size-1.5 rounded-full bg-warning" aria-hidden="true" />Changes are allowed and saved at once
+        </span>
         <div class="flex items-center gap-2">
           <span v-if="tooLong" class="text-xs text-destructive">Too long: SQL can be up to 64 KB.</span>
           <DropdownMenu>
             <DropdownMenuTrigger as-child>
-              <Button variant="outline" size="sm" :disabled="!history.length"><History /> History</Button>
+              <Button variant="outline" size="sm" class="bg-card" :disabled="!history.length"><History /> History</Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" class="w-[min(28rem,calc(100vw-2rem))]">
               <DropdownMenuItem v-for="q in history" :key="q" class="font-mono text-xs" @select="pickQuery(q)">
@@ -173,7 +174,7 @@ const oneLine = (q: string) => q.replace(/\s+/g, ' ').trim()
               <DropdownMenuItem @select="clearHistory">Clear history</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-          <Button :disabled="!canRun" @click="execute">
+          <Button size="sm" :disabled="!canRun" @click="execute">
             <Play /> {{ run.isPending.value ? 'Running...' : 'Run' }}
             <kbd class="ml-1 hidden rounded border border-primary-foreground/30 px-1 font-sans text-[10px] font-normal opacity-80 sm:inline">{{ shortcut }}</kbd>
           </Button>
@@ -182,19 +183,21 @@ const oneLine = (q: string) => q.replace(/\s+/g, ' ').trim()
     </div>
 
     <div v-for="(r, i) in results" :key="i" class="grid gap-2">
-      <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs">
+      <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-0.5 text-xs">
         <span class="max-w-full min-w-0 truncate font-mono text-foreground/80" :title="r.sql">{{ results.length > 1 ? `${i + 1}. ` : '' }}<SqlText :sql="oneLine(r.sql)" /></span>
         <span class="text-muted-foreground tabular-nums">{{ outcome(r) }}</span>
       </div>
-      <p v-if="r.truncated" class="text-[0.8rem] text-warning-text">Only the first {{ formatCount(r.rows.length) }} rows are shown. Add a LIMIT or a WHERE to see the rest.</p>
+      <p v-if="r.truncated" class="px-0.5 text-xs text-warning-text">Only the first {{ formatCount(r.rows.length) }} rows are shown. Add a LIMIT or a WHERE to see the rest.</p>
       <DataGrid v-if="r.columns.length" :columns="r.columns" :rows="r.rows" @view="(value, column) => (viewing = { value, column })" />
     </div>
-    <p v-if="results.length > 1 && tookMs !== null" class="text-xs text-muted-foreground">{{ results.length }} statements, {{ tookMs }} ms.</p>
+    <p v-if="results.length > 1 && tookMs !== null" class="px-0.5 text-xs text-muted-foreground tabular-nums">{{ results.length }} statements, {{ tookMs }} ms.</p>
 
     <!-- After the results that did run: what stopped the run. -->
-    <div v-if="failure && failedMessage" class="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive" role="alert">
-      <TriangleAlert class="mt-0.5 size-4 shrink-0" />
-      <div class="min-w-0 flex-1">
+    <div v-if="failure && failedMessage" class="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/6 px-4 py-3 text-[13px] text-destructive" role="alert">
+      <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-destructive/15">
+        <TriangleAlert class="size-3.5" />
+      </span>
+      <div class="min-w-0 flex-1 self-center">
         <template v-if="failure.code === 'db_read_only'">
           <span>This runs read-only, so nothing was changed.<template v-if="writable && readOnly"> Turn on Allow changes to run it.</template></span>
         </template>

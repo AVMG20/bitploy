@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useQuery } from '@tanstack/vue-query'
-import { ArrowRight, Database, Lock, LockOpen, Plus, Rocket, Sparkles, Undo2 } from 'lucide-vue-next'
+import { ArrowRight, Database, Info, Lock, LockOpen, OctagonAlert, Plus, Rocket, Sparkles, Undo2 } from 'lucide-vue-next'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import LogLines from '@/components/LogLines.vue'
@@ -155,23 +155,35 @@ const schedule = computed(() => SCHEDULE[backups.data.value?.settings.schedule ?
 </script>
 
 <template>
-  <div v-if="data" class="grid gap-4">
+  <div v-if="data" class="grid gap-6">
     <FailedDeployCard v-if="failedLatest && dep" :slug="slug" :app="data" :failed="failedLatest" :live="dep" />
 
     <!-- Without a running version the deploy card below shows the failure. -->
-    <Alert v-if="(data.status === 'failed' && dep) || data.status === 'crashed'" variant="destructive">
-      <AlertTitle>{{ data.status === 'crashed' ? `This app keeps crashing.` : `This app stopped working.` }}</AlertTitle>
-      <AlertDescription>
-        <p v-if="data.status_message">{{ data.status_message }}</p>
-        <p v-if="dep?.error">{{ multi ? aboutService(dep.error.message, dep.error.service) : dep.error.message }} <span v-if="plainHint(dep.error.code, dep.error.hint)" class="font-medium">{{ plainHint(dep.error.code, dep.error.hint) }}</span></p>
-        <div class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-2">
-          <CopyForAiButton :app="data" />
-          <RouterLink :to="{ name: 'app-logs', params: { slug } }" class="underline">Open the logs</RouterLink>
-        </div>
-      </AlertDescription>
+    <Alert
+      v-if="(data.status === 'failed' && dep) || data.status === 'crashed'"
+      variant="destructive"
+      class="flex items-start gap-3 rounded-xl border-destructive/30 bg-destructive/6 px-4 py-3.5"
+    >
+      <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-destructive/15 text-destructive" aria-hidden="true">
+        <OctagonAlert class="size-4" />
+      </span>
+      <div class="grid min-w-0 flex-1 gap-1 pt-1">
+        <AlertTitle class="text-sm font-semibold text-foreground">{{ data.status === 'crashed' ? `This app keeps crashing.` : `This app stopped working.` }}</AlertTitle>
+        <AlertDescription class="grid gap-1 text-[13px] text-muted-foreground [&_p:not(:last-child)]:mb-0">
+          <p v-if="data.status_message">{{ data.status_message }}</p>
+          <p v-if="dep?.error">{{ multi ? aboutService(dep.error.message, dep.error.service) : dep.error.message }} <span v-if="plainHint(dep.error.code, dep.error.hint)" class="font-medium text-foreground">{{ plainHint(dep.error.code, dep.error.hint) }}</span></p>
+          <div class="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-2">
+            <CopyForAiButton :app="data" />
+            <RouterLink :to="{ name: 'app-logs', params: { slug } }" class="text-[13px] font-medium text-foreground underline-offset-4 hover:underline">Open the logs</RouterLink>
+          </div>
+        </AlertDescription>
+      </div>
     </Alert>
-    <Alert v-else-if="data.status_message && data.status !== 'failed'">
-      <AlertDescription>{{ data.status_message }}</AlertDescription>
+    <Alert v-else-if="data.status_message && data.status !== 'failed'" class="flex items-center gap-3 rounded-xl px-4 py-3 shadow-card">
+      <span class="flex size-8 shrink-0 items-center justify-center rounded-full border bg-muted/50 text-muted-foreground" aria-hidden="true">
+        <Info class="size-4" />
+      </span>
+      <AlertDescription class="min-w-0 flex-1 text-[13px] text-muted-foreground">{{ data.status_message }}</AlertDescription>
     </Alert>
 
     <FirstSteps v-if="data.catalog_id && running" :app="data" />
@@ -194,7 +206,7 @@ const schedule = computed(() => SCHEDULE[backups.data.value?.settings.schedule ?
 
       <template v-else>
         <!-- Four numbers: CPU and memory, then how the site answers for a website or how the process does for a worker or database. -->
-        <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div class="grid grid-cols-2 gap-4 lg:grid-cols-4">
           <StatCard
             compact
             title="CPU, 24 h avg"
@@ -244,97 +256,98 @@ const schedule = computed(() => SCHEDULE[backups.data.value?.settings.schedule ?
           </template>
         </div>
 
-        <div class="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_21rem]">
-          <div class="grid min-w-0 content-start gap-4">
-            <Card>
-              <CardHeader class="flex flex-row items-center justify-between gap-2">
+        <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
+          <div class="grid min-w-0 content-start gap-6">
+            <Card class="gap-0 py-0">
+              <CardHeader class="flex flex-row items-center justify-between gap-2 py-4">
                 <CardTitle>Recent deploys</CardTitle>
-                <RouterLink :to="{ name: 'app-deployments', params: { slug } }" class="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">All deployments <ArrowRight class="size-3.5" /></RouterLink>
+                <RouterLink :to="{ name: 'app-deployments', params: { slug } }" class="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground">All deployments <ArrowRight class="size-3.5" aria-hidden="true" /></RouterLink>
               </CardHeader>
               <CardContent class="px-0">
-                <Skeleton v-if="deployments.isPending.value" class="mx-4 h-24" />
+                <div v-if="deployments.isPending.value" class="border-t px-5 py-4"><Skeleton class="h-24" /></div>
                 <ul v-else class="divide-y border-t text-sm">
-                  <li v-for="d in recent" :key="d.id" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5">
+                  <li v-for="d in recent" :key="d.id" class="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-5 py-3 transition-colors hover:bg-muted/40">
                     <StatusBadge :label="pill(d).label" :tone="pill(d).tone" />
-                    <span class="w-7 shrink-0 font-mono text-xs text-muted-foreground">v{{ d.seq }}</span>
-                    <span class="min-w-0 flex-1 truncate max-sm:basis-full max-sm:order-last" :title="messageOf(d)">{{ messageOf(d) }}</span>
-                    <span class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs text-muted-foreground"><Sparkles v-if="d.channel === 'mcp'" class="size-3.5 text-primary-text" aria-hidden="true" />{{ who(d) }}</span>
-                    <span class="shrink-0 whitespace-nowrap text-right text-xs text-muted-foreground"><RelativeTime :date="d.finished_at ?? d.queued_at" /></span>
-                    <Button v-if="canRollback(d)" size="xs" variant="ghost" class="h-6 px-2 text-xs" @click="target = d"><Undo2 /> Roll back</Button>
+                    <span class="w-8 shrink-0 text-xs font-medium text-muted-foreground tabular-nums">v{{ d.seq }}</span>
+                    <span class="min-w-0 flex-1 truncate text-[13px] max-sm:order-last max-sm:basis-full" :title="messageOf(d)">{{ messageOf(d) }}</span>
+                    <span class="inline-flex shrink-0 items-center gap-1 text-xs whitespace-nowrap text-muted-foreground"><Sparkles v-if="d.channel === 'mcp'" class="size-3.5 text-primary-text" aria-hidden="true" />{{ who(d) }}</span>
+                    <span class="shrink-0 text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums"><RelativeTime :date="d.finished_at ?? d.queued_at" /></span>
+                    <Button v-if="canRollback(d)" size="xs" variant="ghost" class="h-6 px-2 text-xs text-muted-foreground" @click="target = d"><Undo2 /> Roll back</Button>
                   </li>
                 </ul>
               </CardContent>
             </Card>
 
-            <Card v-if="running">
+            <Card v-if="running" class="gap-3">
               <CardHeader class="flex flex-row items-center justify-between gap-2">
-                <CardTitle class="inline-flex items-center gap-2">Latest logs <span class="size-1.5 rounded-full bg-success status-pulse" aria-hidden="true" /></CardTitle>
-                <RouterLink :to="{ name: 'app-logs', params: { slug } }" class="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground">Open logs <ArrowRight class="size-3.5" /></RouterLink>
+                <CardTitle class="inline-flex items-center gap-2">Latest logs <span class="status-pulse size-1.5 rounded-full bg-success" aria-hidden="true" /></CardTitle>
+                <RouterLink :to="{ name: 'app-logs', params: { slug } }" class="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground">Open logs <ArrowRight class="size-3.5" aria-hidden="true" /></RouterLink>
               </CardHeader>
               <CardContent>
                 <Skeleton v-if="logs.isPending.value" class="h-24" />
-                <div v-else-if="lastLines.length" class="overflow-x-auto font-mono text-xs leading-relaxed"><LogLines :lines="lastLines" /></div>
-                <p v-else class="text-sm text-muted-foreground">Nothing printed yet.</p>
+                <div v-else-if="lastLines.length" class="overflow-x-auto rounded-lg border bg-muted/40 px-3 py-2.5 font-mono text-xs leading-relaxed dark:bg-white/[0.02]"><LogLines :lines="lastLines" /></div>
+                <p v-else class="text-[13px] text-muted-foreground">Nothing printed yet.</p>
               </CardContent>
             </Card>
           </div>
 
-          <div class="grid min-w-0 content-start gap-4">
+          <div class="grid min-w-0 content-start gap-6">
             <ConnectCard v-if="data.template" :app="data" />
 
             <Card v-if="serverDb || dbFile" data-testid="database-card">
               <CardContent class="flex items-center gap-3">
-                <span class="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-muted/40"><Database class="size-4" aria-hidden="true" /></span>
+                <span class="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground"><Database class="size-4" aria-hidden="true" /></span>
                 <span class="min-w-0 flex-1">
                   <span class="block text-sm font-medium">Database</span>
-                  <span class="block truncate font-mono text-xs text-muted-foreground">{{ dbFile ? `${dbFile.name} · ${formatBytes(dbFile.size)}` : dbEngine }}</span>
+                  <span v-if="dbFile" class="block truncate text-xs text-muted-foreground"><span class="font-mono">{{ dbFile.name }}</span> · <span class="tabular-nums">{{ formatBytes(dbFile.size) }}</span></span>
+                  <span v-else class="block truncate text-xs text-muted-foreground">{{ dbEngine }}</span>
                 </span>
                 <Button as-child size="sm" variant="outline"><RouterLink :to="{ name: 'app-database-default', params: { slug } }">Open</RouterLink></Button>
               </CardContent>
             </Card>
 
-            <Card v-if="isWeb">
+            <Card v-if="isWeb" class="gap-3">
               <CardHeader class="flex flex-row items-center justify-between gap-2">
                 <CardTitle>Domains</CardTitle>
-                <Button as-child size="sm" variant="ghost" class="-my-1 -mr-2"><RouterLink :to="{ name: 'app-domains', params: { slug } }"><Plus /> Add</RouterLink></Button>
+                <Button as-child size="sm" variant="ghost" class="-my-1 -mr-2 text-muted-foreground"><RouterLink :to="{ name: 'app-domains', params: { slug } }"><Plus /> Add</RouterLink></Button>
               </CardHeader>
               <CardContent>
-                <ul class="grid gap-2 text-sm">
-                  <li v-for="h in hostRows" :key="h.host" class="flex items-center gap-2">
+                <ul class="grid gap-2.5 text-[13px]">
+                  <li v-for="h in hostRows" :key="h.host" class="flex items-center gap-2.5">
                     <Lock v-if="h.secure" class="size-3.5 shrink-0 text-success" aria-label="Secure (HTTPS)" />
                     <LockOpen v-else class="size-3.5 shrink-0 text-muted-foreground" aria-label="Not secure yet" />
-                    <span class="min-w-0 flex-1 truncate font-mono text-[13px]">{{ h.host }}</span>
-                    <span v-if="h.note" class="shrink-0 text-xs text-muted-foreground">{{ h.note }}</span>
+                    <span class="min-w-0 flex-1 truncate font-medium">{{ h.host }}</span>
+                    <span v-if="h.note" class="shrink-0 rounded-md border px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">{{ h.note }}</span>
                   </li>
                 </ul>
               </CardContent>
             </Card>
 
-            <Card v-if="!data.template && siblings.length > 1">
+            <Card v-if="!data.template && siblings.length > 1" class="gap-3">
               <CardHeader><CardTitle>Talks to</CardTitle></CardHeader>
               <CardContent>
-                <ul v-if="talks.length" class="grid gap-2.5 text-sm">
+                <ul v-if="talks.length" class="-mx-2 grid gap-0.5 text-sm">
                   <li v-for="x in talks" :key="x.app.id">
-                    <RouterLink :to="{ name: 'app', params: { slug: x.app.slug } }" class="flex items-center gap-2.5 rounded-md hover:bg-muted/40">
+                    <RouterLink :to="{ name: 'app', params: { slug: x.app.slug } }" class="flex items-center gap-2.5 rounded-lg px-2 py-1.5 transition-colors hover:bg-muted/60">
                       <ServiceIcon :role="x.role.key" size="sm" />
                       <span class="min-w-0 flex-1">
-                        <span class="block truncate font-mono text-[13px]">{{ aliasOf(x.app) }}</span>
+                        <span class="block truncate text-[13px] font-medium">{{ aliasOf(x.app) }}</span>
                         <span v-if="x.vars.length" class="block truncate text-xs text-muted-foreground">through {{ x.vars.join(', ') }}</span>
                       </span>
                       <StatusDot :status="x.app.status" />
                     </RouterLink>
                   </li>
                 </ul>
-                <p v-else class="text-sm text-muted-foreground">Not connected to another app yet. Point a variable at one with <span class="font-mono text-xs">{{ REFERENCE_EXAMPLE }}</span>.</p>
+                <p v-else class="text-[13px] text-muted-foreground">Not connected to another app yet. Point a variable at one with <span class="font-mono text-xs">{{ REFERENCE_EXAMPLE }}</span>.</p>
               </CardContent>
             </Card>
 
-            <Card>
+            <Card class="gap-3">
               <CardHeader class="flex flex-row items-center justify-between gap-2">
                 <CardTitle>Saved files</CardTitle>
-                <span class="font-mono text-xs text-muted-foreground">{{ mountPath }}</span>
+                <span class="rounded-md border bg-muted/50 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">{{ mountPath }}</span>
               </CardHeader>
-              <CardContent class="grid gap-2.5 text-sm">
+              <CardContent class="grid gap-2.5 text-[13px]">
                 <template v-if="data.volume">
                   <div class="flex items-baseline justify-between gap-3">
                     <span class="text-muted-foreground">Used</span>
@@ -343,7 +356,7 @@ const schedule = computed(() => SCHEDULE[backups.data.value?.settings.schedule ?
                       <template v-else><span class="font-normal text-muted-foreground">Limit</span> {{ formatMB(data.volume_mb) }}</template>
                     </span>
                   </div>
-                  <Progress class="[&>[data-slot=progress-indicator]]:bg-success" :class="volumePct > OVER && '[&>[data-slot=progress-indicator]]:bg-destructive'" :model-value="volumePct" />
+                  <Progress class="h-1.5" :class="volumePct > OVER && '[&>[data-slot=progress-indicator]]:bg-destructive'" :model-value="volumePct" />
                   <p v-if="!data.backups_supported" class="text-xs text-muted-foreground">Kept between deploys. Not backed up: it can be rebuilt.</p>
                   <p v-else-if="lastBackup" class="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <span class="size-1.5 rounded-full bg-success" aria-hidden="true" />
@@ -352,8 +365,8 @@ const schedule = computed(() => SCHEDULE[backups.data.value?.settings.schedule ?
                   <p v-else-if="!backups.isPending.value" class="text-xs text-muted-foreground">No backup yet.</p>
                 </template>
                 <p v-else class="text-muted-foreground">Off. Files the app writes are gone after a deploy.</p>
-                <RouterLink :to="{ name: 'app-storage', params: { slug } }" class="inline-flex items-center gap-1 text-xs font-medium hover:underline">
-                  Storage &amp; backups <ArrowRight class="size-3.5" />
+                <RouterLink :to="{ name: 'app-storage', params: { slug } }" class="mt-1 inline-flex w-fit items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground">
+                  Storage &amp; backups <ArrowRight class="size-3.5" aria-hidden="true" />
                 </RouterLink>
               </CardContent>
             </Card>
@@ -370,8 +383,8 @@ const schedule = computed(() => SCHEDULE[backups.data.value?.settings.schedule ?
       @confirm="target && rollback.mutate(target)"
     />
   </div>
-  <div v-else class="grid gap-4">
-    <Skeleton class="h-20 w-full" />
-    <Skeleton class="h-64 w-full" />
+  <div v-else class="grid gap-6">
+    <div class="grid grid-cols-2 gap-4 lg:grid-cols-4"><Skeleton v-for="i in 4" :key="i" class="h-24 rounded-xl" /></div>
+    <Skeleton class="h-64 w-full rounded-xl" />
   </div>
 </template>

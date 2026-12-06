@@ -81,10 +81,13 @@ function serviceState(d: Deployment, s: DeploymentService) {
 </script>
 
 <template>
-  <div class="grid gap-3">
+  <div class="grid gap-4">
     <QueryError v-if="list.isError.value" :error="list.error.value" @retry="list.refetch()" />
-    <div v-else-if="list.isPending.value" class="grid gap-2">
-      <Skeleton v-for="i in 3" :key="i" class="h-20 w-full" />
+    <div v-else-if="list.isPending.value" class="grid divide-y overflow-hidden rounded-xl border bg-card shadow-card">
+      <div v-for="i in 3" :key="i" class="grid gap-2.5 px-5 py-4">
+        <Skeleton class="h-5 w-56 max-w-full" />
+        <Skeleton class="h-4 w-80 max-w-full" />
+      </div>
     </div>
     <EmptyState
       v-else-if="!list.data.value?.length"
@@ -95,15 +98,15 @@ function serviceState(d: Deployment, s: DeploymentService) {
       <UploadVersionButton v-if="app.data.value && !app.data.value.git_source && !app.data.value.catalog_id" :slug="slug" variant="default" label="Upload files" />
       <Button as-child variant="outline"><RouterLink to="/connect">Connect your AI assistant</RouterLink></Button>
     </EmptyState>
-    <template v-else>
-      <article v-for="d in list.data.value" :key="d.id" class="grid gap-2 rounded-xl border bg-card p-4 shadow-card">
+    <div v-else class="divide-y overflow-hidden rounded-xl border bg-card shadow-card">
+      <article v-for="d in list.data.value" :key="d.id" class="grid gap-2.5 px-5 py-4">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span class="font-semibold">{{ versionLabel(d.seq) }}</span>
+          <span class="text-sm font-semibold tracking-tight">{{ versionLabel(d.seq) }}</span>
           <StatusBadge v-bind="stateOf(d)" />
-          <span class="text-sm text-muted-foreground"><RelativeTime :date="d.queued_at" /> {{ deployedVia(d.channel) }}</span>
-          <span v-if="d.duration_seconds !== null" class="text-sm text-muted-foreground">Took {{ formatDuration(d.duration_seconds) }}</span>
-          <div class="ml-auto flex flex-wrap gap-2">
-            <Button as-child size="sm" variant="ghost">
+          <span class="text-[13px] text-muted-foreground"><RelativeTime :date="d.queued_at" /> {{ deployedVia(d.channel) }}</span>
+          <span v-if="d.duration_seconds !== null" class="text-[13px] text-muted-foreground tabular-nums">Took {{ formatDuration(d.duration_seconds) }}</span>
+          <div class="ml-auto flex flex-wrap items-center gap-2">
+            <Button as-child size="sm" variant="ghost" class="text-muted-foreground">
               <RouterLink :to="{ name: 'app-logs', params: { slug }, query: { kind: 'build', deployment: d.id } }"><ScrollText /> Build log</RouterLink>
             </Button>
             <CancelBuildButton :slug="slug" :deployment="d" />
@@ -115,12 +118,12 @@ function serviceState(d: Deployment, s: DeploymentService) {
             </span>
           </div>
         </div>
-        <div class="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+        <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
           <span>{{ describeSource(d, app.data.value, list.data.value) }}</span>
-          <span v-if="d.commit_sha">
-            <a v-if="commitUrl(app.data.value, d.commit_sha)" :href="commitUrl(app.data.value, d.commit_sha)" target="_blank" rel="noopener noreferrer" class="font-mono text-foreground hover:underline">{{ shortSha(d.commit_sha) }}</a>
-            <span v-else class="font-mono">{{ shortSha(d.commit_sha) }}</span>
-            <span v-if="d.commit_message" class="ml-1.5">{{ d.commit_message }}</span>
+          <span v-if="d.commit_sha" class="min-w-0">
+            <a v-if="commitUrl(app.data.value, d.commit_sha)" :href="commitUrl(app.data.value, d.commit_sha)" target="_blank" rel="noopener noreferrer" class="rounded-md border bg-muted/50 px-1.5 py-0.5 font-mono text-xs text-foreground hover:border-foreground/20">{{ shortSha(d.commit_sha) }}</a>
+            <span v-else class="rounded-md border bg-muted/50 px-1.5 py-0.5 font-mono text-xs">{{ shortSha(d.commit_sha) }}</span>
+            <span v-if="d.commit_message" class="ml-2 text-foreground/85">{{ d.commit_message }}</span>
           </span>
         </div>
         <DeployFailure v-if="d.error && d.state !== 'cancelled'" :error="d.error" :log-tail="d.log_tail" :multi="multi" :slug="slug" :live-kept="liveKept(d)">
@@ -128,17 +131,17 @@ function serviceState(d: Deployment, s: DeploymentService) {
             <CopyForAiButton v-if="d.state === 'failed' && app.data.value" :app="app.data.value" :deployment="d" />
           </template>
           <details v-if="d.log_tail?.length" class="mt-3">
-            <summary class="cursor-pointer text-xs text-muted-foreground hover:text-foreground">Show the last log lines</summary>
-            <div class="mt-2 max-h-60 overflow-auto rounded bg-background/60 p-2 font-mono text-xs leading-relaxed text-foreground"><LogLines :lines="d.log_tail" /></div>
+            <summary class="w-fit cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground">Show the last log lines</summary>
+            <div class="mt-2 max-h-60 overflow-auto rounded-lg border bg-card p-3 font-mono text-xs leading-relaxed text-foreground"><LogLines :lines="d.log_tail" /></div>
           </details>
         </DeployFailure>
-        <details v-if="multi && d.services?.length" class="group rounded-lg border" :open="d.services.some((s) => !!s.error) || undefined">
-          <summary class="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-sm text-muted-foreground select-none hover:text-foreground [&::-webkit-details-marker]:hidden">
+        <details v-if="multi && d.services?.length" class="group overflow-hidden rounded-lg border" :open="d.services.some((s) => !!s.error) || undefined">
+          <summary class="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-[13px] font-medium text-muted-foreground select-none hover:bg-muted/40 hover:text-foreground [&::-webkit-details-marker]:hidden">
             <ChevronRight class="size-4 transition-transform group-open:rotate-90" aria-hidden="true" />
             {{ summary(d) }}
           </summary>
           <ul class="divide-y border-t">
-            <li v-for="s in rowsOf(d)" :key="s.service" class="grid gap-1 px-3 py-2">
+            <li v-for="s in rowsOf(d)" :key="s.service" class="grid gap-1 px-3 py-2.5">
               <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
                 <ServiceIcon :role="roleOf(s.service).key" size="sm" />
                 <span class="text-sm font-medium">{{ roleOf(s.service).label }}</span>
@@ -147,19 +150,19 @@ function serviceState(d: Deployment, s: DeploymentService) {
                 <span v-if="s.image" class="ml-auto max-w-[50%] truncate font-mono text-xs text-muted-foreground" :title="s.image">{{ s.image }}</span>
               </div>
               <p v-if="s.reused" class="pl-10 text-xs text-muted-foreground">Nothing changed, so the running copy was kept.</p>
-              <p v-if="s.error" class="pl-10 text-sm text-destructive">
+              <p v-if="s.error" class="pl-10 text-[13px] text-destructive">
                 {{ s.error.message }} <span v-if="plainHint(s.error.code, s.error.hint)">{{ plainHint(s.error.code, s.error.hint) }}</span>
               </p>
             </li>
           </ul>
         </details>
         <DeploymentWarnings v-if="d.warnings?.length" :warnings="d.warnings" :slug="slug" />
-        <p v-if="d.after_deploy === 'pending' || d.after_deploy === 'running'" class="flex items-center gap-2 text-sm text-muted-foreground">
+        <p v-if="d.after_deploy === 'pending' || d.after_deploy === 'running'" class="flex items-center gap-2 text-[13px] text-muted-foreground">
           <Loader2 class="size-3.5 animate-spin" aria-hidden="true" />
           This version is live. Running its after-deploy command now (up to 5 minutes).
         </p>
       </article>
-    </template>
+    </div>
 
     <ConfirmDialog
       v-model:open="confirmOpen"

@@ -3,7 +3,7 @@
 // strip. Bars stay calm while there is plenty of room, turn orange/amber when
 // nearing a limit, and red over it. Storage is interactive (opens per-app view).
 import { computed } from 'vue'
-import { ChevronDown } from 'lucide-vue-next'
+import { ChevronRight } from 'lucide-vue-next'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cpuFromPercent, formatCPUMillis, formatMB } from '@/lib/format'
 import { usageBar } from '@/lib/usage'
@@ -95,15 +95,15 @@ const tiles = computed<Tile[]>(() => {
 })
 
 const BAR_CLASS: Record<Tile['tone'], string> = {
-  calm: 'bg-muted-foreground/55',
-  near: 'bg-primary',
+  calm: 'bg-brand',
+  near: 'bg-warning',
   warn: 'bg-warning',
   over: 'bg-destructive',
 }
 
 const PCT_CLASS: Record<Tile['tone'], string> = {
   calm: 'text-muted-foreground',
-  near: 'text-primary-text font-medium',
+  near: 'text-warning-text font-medium',
   warn: 'text-warning-text font-medium',
   over: 'text-destructive font-medium',
 }
@@ -111,8 +111,8 @@ const PCT_CLASS: Record<Tile['tone'], string> = {
 
 <template>
   <section class="overflow-hidden rounded-xl border bg-card shadow-card" aria-label="Your server" data-testid="server-card">
-    <div v-if="me.isPending.value" class="p-4">
-      <Skeleton class="h-12 w-full" />
+    <div v-if="me.isPending.value" class="grid grid-cols-2 gap-6 p-5 lg:grid-cols-4">
+      <Skeleton v-for="i in 4" :key="i" class="h-16 w-full" />
     </div>
     <ul v-else-if="tiles.length" class="grid grid-cols-2 lg:grid-cols-4">
       <li
@@ -127,23 +127,23 @@ const PCT_CLASS: Record<Tile['tone'], string> = {
         <component
           :is="t.key === 'storage' ? 'button' : 'div'"
           :type="t.key === 'storage' ? 'button' : undefined"
-          :class="cn('grid w-full gap-2 px-4 py-3 text-left transition-colors', t.key === 'storage' && 'group cursor-pointer hover:bg-muted/45')"
+          :class="cn('grid w-full gap-3 px-5 py-4 text-left transition-colors', t.key === 'storage' && 'group cursor-pointer hover:bg-muted/50')"
           :title="t.key === 'storage' ? `${t.title}. Click to see storage per app.` : t.title"
           @click="t.key === 'storage' && emit('storage')"
         >
-          <span class="flex items-center justify-between gap-2 text-xs">
-            <span class="text-muted-foreground group-hover:text-foreground">{{ t.label }}</span>
-            <span :class="cn('inline-flex items-center gap-0.5 font-mono text-[11px] tabular-nums', PCT_CLASS[t.tone])">
-              {{ t.pctLabel }}
-              <ChevronDown v-if="t.key === 'storage'" class="size-3 text-muted-foreground transition-transform group-hover:translate-y-0.5 group-hover:text-foreground" aria-hidden="true" />
+          <span class="flex items-center justify-between gap-2 text-[13px]">
+            <span class="inline-flex items-center gap-1 font-medium text-muted-foreground group-hover:text-foreground">
+              {{ t.label }}
+              <ChevronRight v-if="t.key === 'storage'" class="size-3.5 opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
             </span>
+            <span :class="cn('text-xs tabular-nums', PCT_CLASS[t.tone])">{{ t.pctLabel }}</span>
           </span>
-          <span class="flex items-baseline gap-1 font-mono tabular-nums">
-            <span class="text-[15px] font-semibold text-foreground">{{ t.main }}</span>
-            <span class="truncate text-xs text-muted-foreground">{{ t.of }}</span>
+          <span class="flex items-baseline gap-1.5 tabular-nums">
+            <span class="text-2xl leading-none font-semibold tracking-tight text-foreground">{{ t.main }}</span>
+            <span class="truncate text-[13px] text-muted-foreground">{{ t.of }}</span>
           </span>
-          <div role="img" :aria-label="`${t.label}: ${t.title}`" class="h-1 w-full overflow-hidden rounded-full bg-muted">
-            <div :class="cn('h-full rounded-full transition-[width]', BAR_CLASS[t.tone])" :style="{ width: `${Math.max(t.pct > 0 ? 2 : 0, t.pct)}%` }" />
+          <div role="img" :aria-label="`${t.label}: ${t.title}`" class="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+            <div :class="cn('h-full rounded-full transition-[width] duration-500', BAR_CLASS[t.tone])" :style="{ width: `${Math.max(t.pct > 0 ? 2 : 0, t.pct)}%` }" />
           </div>
         </component>
       </li>

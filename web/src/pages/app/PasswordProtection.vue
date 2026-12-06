@@ -4,7 +4,8 @@ import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { useForm } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
 import { z } from 'zod'
-import { Eye, EyeOff } from 'lucide-vue-next'
+import { Eye, EyeOff, Lock, LockOpen } from 'lucide-vue-next'
+import { cn } from '@/lib/utils'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -134,14 +135,23 @@ const worker = computed(() => props.app.type !== 'web')
       <CardDescription>Ask visitors for a username and password before they see the app.</CardDescription>
     </CardHeader>
     <CardContent class="grid gap-4">
-      <p v-if="worker" class="text-sm text-muted-foreground">A worker has no web address, so there is nothing to protect.</p>
+      <p v-if="worker" class="text-[13px] text-muted-foreground">A worker has no web address, so there is nothing to protect.</p>
       <template v-else>
-        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2" data-testid="password-state">
-          <div class="min-w-0 text-sm">
-            <p class="font-medium">{{ isProtected ? 'On' : wantOn ? 'Not on yet' : 'Off' }}</p>
-            <p class="text-xs text-muted-foreground">
-              {{ isProtected ? `Visitors sign in as ${app.protected_username}.` : wantOn ? 'Choose a username and password, then press Turn on. Until then anyone with the address can open the app.' : 'Anyone with the address can open the app.' }}
-            </p>
+        <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-lg border bg-muted/30 px-4 py-3 dark:bg-white/[0.02]" data-testid="password-state">
+          <div class="flex min-w-0 flex-1 items-center gap-3">
+            <span
+              :class="cn('flex size-8 shrink-0 items-center justify-center rounded-full border', isProtected ? 'border-success/30 bg-success/8 text-success' : 'bg-card text-muted-foreground')"
+              aria-hidden="true"
+            >
+              <Lock v-if="isProtected" class="size-4" />
+              <LockOpen v-else class="size-4" />
+            </span>
+            <div class="min-w-0 text-sm">
+              <p class="font-medium">{{ isProtected ? 'On' : wantOn ? 'Not on yet' : 'Off' }}</p>
+              <p class="text-xs text-muted-foreground">
+                {{ isProtected ? `Visitors sign in as ${app.protected_username}.` : wantOn ? 'Choose a username and password, then press Turn on. Until then anyone with the address can open the app.' : 'Anyone with the address can open the app.' }}
+              </p>
+            </div>
           </div>
           <Button v-if="isProtected" variant="outline" size="sm" :disabled="disable.isPending.value || save.isPending.value" @click="toggle(false)">Turn off</Button>
           <Button v-else-if="wantOn" variant="ghost" size="sm" :disabled="save.isPending.value" @click="toggle(false)">Cancel</Button>
@@ -189,7 +199,7 @@ const worker = computed(() => props.app.type !== 'web')
               </FormItem>
             </FormField>
           </div>
-          <p class="text-sm text-muted-foreground">
+          <p class="text-xs text-muted-foreground">
             Covers the app's address and its own domains. The password cannot be shown again after saving, so keep it somewhere safe.
           </p>
           <div v-if="!isProtected">

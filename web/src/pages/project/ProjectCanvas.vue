@@ -205,11 +205,11 @@ const quickPicks = computed(() => {
 <template>
   <div v-if="project" class="grid grid-cols-[minmax(0,1fr)] gap-6">
     <!-- An empty project -->
-    <div v-if="!apps.length" class="canvas-dots grid place-items-center rounded-xl border px-6 py-16">
+    <div v-if="!apps.length" class="canvas-dots grid place-items-center rounded-xl border px-6 py-20">
       <div class="grid max-w-md justify-items-center gap-3 text-center">
-        <span class="flex size-11 items-center justify-center rounded-xl border bg-card text-muted-foreground shadow-card"><Plus class="size-5" /></span>
-        <h2 class="text-lg font-semibold">Add the first app</h2>
-        <p class="text-sm text-muted-foreground">Bring your code from GitHub, an upload or a Dockerfile, or start with a database.</p>
+        <span class="flex size-11 items-center justify-center rounded-full border bg-card text-muted-foreground shadow-card"><Plus class="size-5" /></span>
+        <h2 class="text-lg font-semibold tracking-tight">Add the first app</h2>
+        <p class="mb-1 text-sm text-muted-foreground">Bring your code from GitHub, an upload or a Dockerfile, or start with a database.</p>
         <Button @click="openAdd(project.id)"><Plus /> Add to {{ project.name }}</Button>
       </div>
     </div>
@@ -220,9 +220,9 @@ const quickPicks = computed(() => {
         <ProjectAppCard :app="apps[0]!" :role="roleOf(apps[0]!)" :templates="tpls" :talks-to="[]" :used-by="[]" :selected="selected === apps[0]!.slug" />
       </div>
 
-      <div v-if="!fallback" class="grid content-start gap-3 rounded-xl border border-dashed bg-background/60 p-5">
+      <div v-if="!fallback" class="grid content-start gap-4 rounded-xl border border-dashed bg-background/70 p-5">
         <div>
-          <h2 class="font-medium">Add to {{ project.name }}</h2>
+          <h2 class="text-[15px] font-semibold tracking-tight">Add to {{ project.name }}</h2>
           <p class="mt-1 text-sm text-muted-foreground">
             <template v-if="quickPicks.some((t) => templateRole(t) === 'database')">Add a database and {{ aliasOf(apps[0]!) }} gets its address as a variable, or add</template><template v-else>Add</template>
             an API or a worker from another repository.
@@ -233,13 +233,13 @@ const quickPicks = computed(() => {
             v-for="t in quickPicks"
             :key="t.id"
             type="button"
-            class="group grid content-start gap-1.5 rounded-lg border bg-card p-2.5 text-left text-sm transition-colors hover:border-foreground/25"
+            class="group grid content-start gap-2 rounded-lg border bg-card p-3 text-left text-sm shadow-card transition-[border-color,box-shadow] hover:border-foreground/20 hover:shadow-raised focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
             @click="openAdd(project.id, t.id)"
           >
             <ServiceIcon :role="templateRole(t)" size="sm" />
             <span class="min-w-0">
               <span class="block font-medium break-words">{{ t.name }}</span>
-              <span class="block text-xs text-muted-foreground">{{ templateLabel(t) }}, {{ formatMB(t.memory_mb) }}</span>
+              <span class="mt-0.5 block text-xs text-muted-foreground tabular-nums">{{ templateLabel(t) }}, {{ formatMB(t.memory_mb) }}</span>
             </span>
           </button>
         </div>
@@ -266,7 +266,7 @@ const quickPicks = computed(() => {
             fill="none"
             :class="[
               'transition-[stroke,opacity] duration-150',
-              linkedTo && onLine(p) ? 'link-flow stroke-primary opacity-100' : dense ? 'stroke-foreground/20' : 'stroke-foreground/35',
+              linkedTo && onLine(p) ? 'link-flow stroke-brand opacity-100' : dense ? 'stroke-foreground/20' : 'stroke-foreground/35',
               linkedTo && !onLine(p) && 'opacity-30',
             ]"
             stroke-width="1.5"
@@ -277,19 +277,19 @@ const quickPicks = computed(() => {
             :cx="p.end.x"
             :cy="p.end.y"
             r="3"
-            :class="linkedTo && onLine(p) ? 'fill-background stroke-primary' : ['fill-background', dense ? 'stroke-foreground/25' : 'stroke-foreground/40', linkedTo && 'opacity-30']"
+            :class="linkedTo && onLine(p) ? 'fill-background stroke-brand' : ['fill-background', dense ? 'stroke-foreground/25' : 'stroke-foreground/40', linkedTo && 'opacity-30']"
             stroke-width="1.5"
           />
         </g>
       </svg>
 
       <!-- What the lines mean: the apps' own private network, which the internet cannot reach. -->
-      <p v-if="lanes.length > 1" class="relative mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-xs text-muted-foreground">
-        <span class="inline-flex items-center gap-1.5"><span class="h-px w-4 bg-foreground/35" /> private network: the app reads variables of the other</span>
-        <span class="inline-flex items-center gap-1.5"><span class="h-px w-4 bg-primary" /> lit when you hover an app</span>
+      <p v-if="lanes.length > 1" class="relative mb-5 flex flex-wrap items-center gap-x-5 gap-y-1 px-1 text-xs text-muted-foreground">
+        <span class="inline-flex items-center gap-2"><span class="h-px w-4 bg-foreground/35" /> Private network: the app reads variables of the other</span>
+        <span class="inline-flex items-center gap-2"><span class="h-0.5 w-4 rounded-full bg-brand" /> Lit when you hover an app</span>
       </p>
       <!-- Lanes too narrow to sit side by side: one under the other, and no lines. -->
-      <p v-if="sidebarHint" class="relative mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-lg border bg-card/80 px-3 py-2 text-sm text-muted-foreground">
+      <p v-if="sidebarHint" class="relative mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border bg-card px-4 py-2.5 text-[13px] text-muted-foreground shadow-card">
         The lines between the apps show when the lanes fit side by side.
         <Button variant="outline" size="sm" @click="sidebar.setOpen(false)"><PanelLeftClose /> Hide the sidebar</Button>
       </p>
@@ -299,7 +299,7 @@ const quickPicks = computed(() => {
       >
         <section v-for="(l, i) in lanes" :key="l.key" :data-lane="i" :class="['grid content-start', layout.side && skips ? 'gap-8' : 'gap-3']" :aria-labelledby="`lane-${l.key}`">
           <div class="px-1">
-            <h2 :id="`lane-${l.key}`" class="truncate text-xs font-medium text-foreground/80">{{ l.title }}</h2>
+            <h2 :id="`lane-${l.key}`" class="truncate text-[13px] font-medium text-muted-foreground">{{ l.title }}</h2>
           </div>
           <!-- One under the other, a lane's cards fill the row. -->
           <div :class="layout.side ? 'contents' : 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-3'">
@@ -320,7 +320,7 @@ const quickPicks = computed(() => {
             v-if="i === lanes.length - 1 && !fallback"
             type="button"
             data-keep-clear
-            class="flex items-center justify-center gap-2 rounded-xl border border-dashed bg-background/50 px-4 py-5 text-sm text-muted-foreground transition-colors hover:border-foreground/30 hover:text-foreground"
+            class="flex items-center justify-center gap-2 rounded-xl border border-dashed bg-background/60 px-4 py-5 text-sm text-muted-foreground transition-colors hover:border-foreground/25 hover:bg-card hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
             @click="openAdd(project.id)"
           >
             <Plus class="size-4" /> Add an app or a database
@@ -335,7 +335,7 @@ const quickPicks = computed(() => {
         <span
           v-for="lb in labels"
           :key="`${lb.key}-label`"
-          class="absolute overflow-hidden rounded-md border border-primary/40 bg-card px-1 py-px font-mono text-[10.5px] leading-4 text-foreground shadow-card"
+          class="absolute overflow-hidden rounded-md border border-brand/40 bg-card px-1 py-px font-mono text-[10.5px] leading-4 text-foreground shadow-card"
           :style="{ left: `${lb.left}px`, top: `${lb.top}px`, width: `${lb.width}px`, height: `${lb.height}px` }"
         ><span v-for="(t, k) in lb.lines" :key="k" class="block whitespace-nowrap">{{ t }}</span></span>
       </div>

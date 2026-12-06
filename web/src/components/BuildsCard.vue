@@ -100,7 +100,7 @@ function link(b: ActiveBuild) {
   >
     <section v-if="visible" aria-label="Builds" class="p-2.5 text-xs" data-testid="builds-card">
       <header class="mb-2 flex items-center gap-2">
-        <span :class="cn('grid size-5 shrink-0 place-items-center rounded-md', running.length ? 'bg-foreground/10 text-foreground' : 'bg-muted text-muted-foreground')">
+        <span :class="cn('grid size-5 shrink-0 place-items-center rounded-md border', running.length ? 'border-brand/30 bg-brand/10 text-primary-text' : 'bg-muted/60 text-muted-foreground')">
           <Hammer :class="cn('size-3', running.length && 'builds-swing')" aria-hidden="true" />
         </span>
         <span class="min-w-0 flex-1 truncate font-medium text-foreground">Builds</span>
@@ -118,19 +118,19 @@ function link(b: ActiveBuild) {
         <li v-for="b in rows" :key="b.id" class="min-w-0">
           <RouterLink
             :to="link(b)"
-            class="-mx-1 flex min-w-0 items-center gap-2 rounded-md px-1 py-1 transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
+            class="-mx-1.5 flex min-w-0 items-center gap-2 rounded-md px-1.5 py-1 transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
             :title="hint(b)"
             @click="setOpenMobile(false)"
           >
             <Clock v-if="b.state === 'queued'" class="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <LoaderCircle v-else class="size-3 shrink-0 animate-spin text-foreground/70 [animation-duration:1.4s] motion-reduce:animate-none" aria-hidden="true" />
+            <LoaderCircle v-else class="size-3 shrink-0 animate-spin text-primary-text [animation-duration:1.4s] motion-reduce:animate-none" aria-hidden="true" />
             <span class="min-w-0 flex-1 truncate font-medium text-sidebar-accent-foreground">{{ b.app.name }}</span>
             <span :class="cn('max-w-[45%] truncate', b.state === 'queued' ? 'text-muted-foreground' : 'text-foreground/80')">{{ label(b) }}</span>
-            <span class="min-w-8 shrink-0 text-right font-mono text-[11px] text-muted-foreground tabular-nums">{{ elapsed(b) }}</span>
+            <span class="min-w-8 shrink-0 text-right text-[11px] text-muted-foreground tabular-nums">{{ elapsed(b) }}</span>
           </RouterLink>
         </li>
       </ul>
-      <p v-if="hidden" class="mt-1 text-muted-foreground">and {{ hidden }} more</p>
+      <p v-if="hidden" class="mt-1 text-muted-foreground tabular-nums">and {{ hidden }} more</p>
       <p v-if="paused" class="mt-1 text-destructive" role="status">Builds are paused: the server disk is almost full.</p>
     </section>
   </Transition>

@@ -112,14 +112,14 @@ const noPublic = computed(() => services.value.length > 0 && !services.value.som
 </script>
 
 <template>
-  <section class="grid gap-3 rounded-xl border bg-muted/20 p-4" aria-live="polite" aria-labelledby="compose-preview-title">
+  <section class="grid gap-4 rounded-xl border bg-muted/30 px-4 py-4 dark:bg-white/[0.02]" aria-live="polite" aria-labelledby="compose-preview-title">
     <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <h3 id="compose-preview-title" class="text-sm font-medium">What bitploy will run</h3>
+      <h3 id="compose-preview-title" class="text-sm font-semibold tracking-tight">What bitploy will run</h3>
       <p v-if="from" class="text-xs text-muted-foreground">Read from <span class="font-mono">{{ from }}</span> in your files</p>
     </div>
 
     <p v-if="state === 'checking'" class="flex items-center gap-2 py-2 text-sm text-muted-foreground">
-      <Loader2 class="size-4 animate-spin" /> Reading the compose file...
+      <Loader2 class="size-4 animate-spin motion-reduce:animate-none" /> Reading the compose file...
     </p>
 
     <p v-else-if="state === 'unsupported' || state === 'failed'" class="flex items-start gap-2 text-sm text-muted-foreground">
@@ -132,7 +132,7 @@ const noPublic = computed(() => services.value.length > 0 && !services.value.som
 
     <template v-else-if="c">
       <ul v-if="errors.length" class="grid gap-2" data-testid="compose-errors">
-        <li v-for="(e, i) in errors" :key="i" class="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm">
+        <li v-for="(e, i) in errors" :key="i" class="flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/6 px-3 py-2.5 text-[13px]">
           <TriangleAlert class="mt-0.5 size-4 shrink-0 text-destructive" />
           <span class="min-w-0">
             <span class="font-medium text-destructive">{{ composeIssueText(e).title }}</span>
@@ -142,13 +142,13 @@ const noPublic = computed(() => services.value.length > 0 && !services.value.som
         </li>
       </ul>
 
-      <ul v-if="services.length" class="divide-y overflow-hidden rounded-lg border bg-card">
-        <li v-for="s in services" :key="s.name" :class="cn('grid gap-1.5 px-3 py-2.5', cannotBuild(s) && 'bg-destructive/5')" :data-testid="cannotBuild(s) ? 'compose-cannot-build' : undefined">
+      <ul v-if="services.length" class="divide-y overflow-hidden rounded-xl border bg-card shadow-card">
+        <li v-for="s in services" :key="s.name" :class="cn('grid gap-1.5 px-4 py-3', cannotBuild(s) && 'bg-destructive/6')" :data-testid="cannotBuild(s) ? 'compose-cannot-build' : undefined">
           <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
             <ServiceIcon :role="serviceRole(s).key" size="sm" />
             <div class="min-w-0 flex-1">
               <p class="flex min-w-0 items-baseline gap-2 text-sm">
-                <span class="truncate font-mono font-medium">{{ s.name }}</span>
+                <span class="truncate font-medium">{{ s.name }}</span>
                 <span class="text-xs text-muted-foreground">{{ serviceRole(s).label }}</span>
               </p>
               <p v-if="cannotBuild(s)" class="text-xs text-destructive">
@@ -160,21 +160,21 @@ const noPublic = computed(() => services.value.length > 0 && !services.value.som
             </div>
             <span
               v-if="s.public"
-              class="inline-flex max-w-full items-center gap-1 rounded-md border border-primary/30 bg-primary/10 px-1.5 py-0.5 text-xs text-foreground"
+              class="inline-flex max-w-full items-center gap-1 rounded-full border border-brand/30 bg-brand/8 px-2 py-0.5 text-xs text-foreground"
               title="Visitors open this service at the app's address."
             >
-              <Globe class="size-3 shrink-0 text-primary-text" /> <span class="truncate font-mono">{{ address }}</span>
+              <Globe class="size-3 shrink-0 text-primary-text" /> <span class="truncate">{{ address }}</span>
             </span>
             <span v-else class="inline-flex items-center gap-1 text-xs text-muted-foreground" :title="s.port ? `Only the other services reach it, at ${s.name}:${s.port}.` : 'It does not listen for requests.'">
               <Lock class="size-3 shrink-0" /> Private
             </span>
-            <span class="w-24 shrink-0 text-right text-xs text-muted-foreground tabular-nums">{{ formatMB(s.memory_mb) }}</span>
+            <span class="w-20 shrink-0 text-right text-xs text-muted-foreground tabular-nums">{{ formatMB(s.memory_mb) }}</span>
           </div>
           <p v-if="deps(s).length || mounts(s).length" class="flex flex-wrap gap-x-4 gap-y-1 pl-10 text-xs text-muted-foreground">
-            <span v-if="deps(s).length">Talks to <span class="font-mono text-foreground/80">{{ listWords(deps(s)) }}</span></span>
+            <span v-if="deps(s).length">Talks to <span class="font-medium text-foreground/80">{{ listWords(deps(s)) }}</span></span>
             <span v-for="m in mounts(s)" :key="m.name" class="inline-flex items-center gap-1">
               <HardDrive class="size-3" />
-              <span>Saves files in <span class="font-mono text-foreground/80">{{ m.name }}</span>{{ m.size !== null ? `, ${formatMB(m.size)}` : '' }}</span>
+              <span>Saves files in <span class="font-medium text-foreground/80">{{ m.name }}</span>{{ m.size !== null ? `, ${formatMB(m.size)}` : '' }}</span>
             </span>
           </p>
         </li>
@@ -184,7 +184,7 @@ const noPublic = computed(() => services.value.length > 0 && !services.value.som
         No service gets a web address: this app runs in the background. Give the website a <span class="font-mono">ports:</span> entry to put it online.
       </p>
 
-      <div v-if="services.length" class="grid gap-3 sm:grid-cols-2">
+      <div v-if="services.length" class="grid gap-4 sm:grid-cols-2">
         <div class="grid gap-1.5">
           <p class="flex items-baseline justify-between gap-2 text-xs">
             <span class="text-muted-foreground">Memory reserved</span>
@@ -192,7 +192,7 @@ const noPublic = computed(() => services.value.length > 0 && !services.value.som
               {{ formatMB(memoryTotal) }}<span v-if="memoryLeft !== null" class="text-muted-foreground"> of {{ formatMB(memoryLeft) }} left</span>
             </span>
           </p>
-          <Progress :class="cn(memoryOver ? '[&>[data-slot=progress-indicator]]:bg-destructive' : '[&>[data-slot=progress-indicator]]:bg-success')" :model-value="memoryLeft ? Math.min(100, pct(memoryTotal, memoryLeft)) : 0" />
+          <Progress :class="cn(memoryOver ? '[&>[data-slot=progress-indicator]]:bg-destructive' : '[&>[data-slot=progress-indicator]]:bg-brand')" :model-value="memoryLeft ? Math.min(100, pct(memoryTotal, memoryLeft)) : 0" />
           <p class="text-xs text-muted-foreground" :class="cpuOver && 'text-destructive'">
             and {{ formatCPUMillis(cpuTotal) }}<template v-if="cpuLeft !== null"> of {{ formatCPUMillis(cpuLeft) }} left</template>
             <template v-else-if="overallocating">. Not checked: your account may use more memory and CPU than its limit.</template>
@@ -206,7 +206,7 @@ const noPublic = computed(() => services.value.length > 0 && !services.value.som
               <span v-else class="text-muted-foreground">None</span>
             </span>
           </p>
-          <Progress :class="cn(storageOver ? '[&>[data-slot=progress-indicator]]:bg-destructive' : '[&>[data-slot=progress-indicator]]:bg-success')" :model-value="storageLeft && volumes.length ? Math.min(100, pct(storageTotal, storageLeft)) : 0" />
+          <Progress :class="cn(storageOver ? '[&>[data-slot=progress-indicator]]:bg-destructive' : '[&>[data-slot=progress-indicator]]:bg-brand')" :model-value="storageLeft && volumes.length ? Math.min(100, pct(storageTotal, storageLeft)) : 0" />
           <p class="text-xs text-muted-foreground">{{ volumes.length ? 'Kept between deploys and backed up.' : 'Nothing is kept between deploys.' }}</p>
         </div>
       </div>

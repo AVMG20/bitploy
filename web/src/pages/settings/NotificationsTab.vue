@@ -18,7 +18,7 @@ import { api } from '@/lib/api'
 import { browserName, channelHealth, channelTarget, currentBrowserChannel, defaultEvents, pushBlockedText, type PushState } from '@/lib/notifications'
 import { currentEndpointHash, PushDenied, pushState as readPushState, subscribe, unsubscribe } from '@/lib/push'
 import { toastError, toastOk } from '@/lib/notify'
-import { quietDestructive } from '@/lib/utils'
+import { cn, quietDestructive } from '@/lib/utils'
 import type { NotificationChannel, NotificationChannelType } from '@/lib/types'
 
 const qc = useQueryClient()
@@ -133,17 +133,22 @@ const eventCount = (c: NotificationChannel) => (c.events.length === 1 ? '1 event
     <div v-else-if="options.isPending.value || channels.isPending.value" class="grid gap-2"><Skeleton v-for="i in 2" :key="i" class="h-20 w-full" /></div>
     <div v-else class="grid gap-4">
       <!-- This browser -->
-      <div v-if="browserOffered" class="flex flex-wrap items-center gap-3 rounded-xl border bg-card p-4 shadow-card" data-testid="this-browser">
-        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-muted/40">
-          <BellRing class="size-4" :class="thisBrowser?.enabled ? 'text-primary-text' : 'text-muted-foreground'" />
+      <div v-if="browserOffered" class="flex flex-wrap items-center gap-3 rounded-xl border bg-card px-5 py-4 shadow-card" data-testid="this-browser">
+        <div
+          :class="cn(
+            'flex size-8 shrink-0 items-center justify-center rounded-lg border',
+            thisBrowser?.enabled ? 'border-brand/30 bg-brand/10 text-primary-text' : 'bg-muted/50 text-muted-foreground',
+          )"
+        >
+          <BellRing class="size-4" />
         </div>
         <div class="grid min-w-0 flex-1 gap-0.5">
           <p class="text-sm font-medium">This browser</p>
-          <p v-if="thisBrowser" class="text-sm text-muted-foreground">
+          <p v-if="thisBrowser" class="text-[13px] text-muted-foreground">
             {{ thisBrowser.enabled ? `On, as ${thisBrowser.name}. Logging out turns them off here.` : `${thisBrowser.name} is turned off.` }}
           </p>
-          <p v-else-if="blockedText" class="text-sm text-muted-foreground">{{ blockedText }}</p>
-          <p v-else class="text-sm text-muted-foreground">Get notifications on this device, also when no bitploy tab is open.</p>
+          <p v-else-if="blockedText" class="text-[13px] text-muted-foreground">{{ blockedText }}</p>
+          <p v-else class="text-[13px] text-muted-foreground">Get notifications on this device, also when no bitploy tab is open.</p>
         </div>
         <Button v-if="!thisBrowser && !blockedText" size="sm" variant="outline" :disabled="turnOn.isPending.value" @click="turnOn.mutate()">
           <Bell /> {{ turnOn.isPending.value ? 'Turning on...' : 'Turn on' }}
@@ -160,23 +165,25 @@ const eventCount = (c: NotificationChannel) => (c.events.length === 1 ? '1 event
       </EmptyState>
 
       <ul v-else class="grid gap-3" aria-label="Notification channels">
-        <li v-for="c in channels.data.value" :key="c.id" class="rounded-xl border bg-card p-4 shadow-card" :data-channel="c.id">
-          <div class="flex flex-wrap items-start gap-3">
-            <component :is="CHANNEL_TYPES[c.type]?.icon ?? Bell" class="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+        <li v-for="c in channels.data.value" :key="c.id" class="overflow-hidden rounded-xl border bg-card shadow-card" :data-channel="c.id">
+          <div class="flex flex-wrap items-start gap-3 px-5 py-4">
+            <div class="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground">
+              <component :is="CHANNEL_TYPES[c.type]?.icon ?? Bell" class="size-4" />
+            </div>
             <div class="grid min-w-0 flex-1 gap-1">
               <div class="flex flex-wrap items-center gap-2">
-                <p class="truncate font-medium">{{ c.name }}</p>
+                <p class="truncate text-sm font-semibold">{{ c.name }}</p>
                 <Badge variant="secondary">{{ typeLabel(c.type) }}</Badge>
-                <Badge v-if="thisBrowser?.id === c.id" variant="outline" class="border-primary/40 text-primary-text">This browser</Badge>
+                <Badge v-if="thisBrowser?.id === c.id" variant="outline" class="rounded-full border-brand/30 bg-brand/10 text-primary-text">This browser</Badge>
               </div>
-              <p class="text-sm text-muted-foreground">
+              <p class="text-[13px] text-muted-foreground">
                 {{ [channelTarget(c), c.events.length ? eventCount(c) : 'No events'].filter(Boolean).join(' · ') }}
               </p>
-              <p v-if="channelHealth(c) === 'failing'" class="text-sm text-destructive">
+              <p v-if="channelHealth(c) === 'failing'" class="text-xs text-destructive">
                 Last message failed <RelativeTime :date="c.last_error_at" />. {{ c.last_error }}
               </p>
-              <p v-else-if="channelHealth(c) === 'ok'" class="text-sm text-muted-foreground">Last message sent <RelativeTime :date="c.last_success_at" /></p>
-              <p v-else class="text-sm text-muted-foreground">No messages sent yet</p>
+              <p v-else-if="channelHealth(c) === 'ok'" class="text-xs text-muted-foreground">Last message sent <RelativeTime :date="c.last_success_at" /></p>
+              <p v-else class="text-xs text-muted-foreground">No messages sent yet</p>
             </div>
             <Switch
               :model-value="c.enabled"
@@ -185,7 +192,7 @@ const eventCount = (c: NotificationChannel) => (c.events.length === 1 ? '1 event
               @update:model-value="(on: boolean) => toggle.mutate({ c, on })"
             />
           </div>
-          <div class="mt-3 flex flex-wrap gap-2 border-t pt-3">
+          <div class="flex flex-wrap gap-2 border-t bg-muted/40 px-5 py-2.5 dark:bg-white/[0.02]">
             <Button size="sm" variant="outline" :disabled="testing === c.id" @click="test.mutate(c)">
               <Send /> {{ testing === c.id ? 'Sending...' : 'Send test message' }}
             </Button>

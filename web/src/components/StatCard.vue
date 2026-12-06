@@ -33,13 +33,13 @@ const changeClass = { good: 'text-success', bad: 'text-destructive', same: 'text
     :to="to"
     :class="to && 'group/stat block rounded-xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50'"
   >
-    <Card :class="cn('h-full', to && 'transition-colors group-hover/stat:border-primary/40 group-hover/stat:bg-muted/30')">
-      <CardHeader :class="compact ? 'px-4 pb-0' : 'pb-1'">
-        <CardTitle class="flex items-center justify-between gap-2 text-xs font-medium tracking-wide text-muted-foreground uppercase" :title="hint">
+    <Card :class="cn('h-full', to && 'transition-colors group-hover/stat:border-foreground/20 group-hover/stat:shadow-raised')">
+      <CardHeader :class="compact ? 'px-4 pb-0' : 'pb-0'">
+        <CardTitle class="flex items-center justify-between gap-2 text-[13px] font-medium tracking-normal text-muted-foreground" :title="hint">
           {{ title }}
           <ChevronRight
             v-if="to"
-            class="size-4 shrink-0 text-muted-foreground/60 transition-transform group-hover/stat:translate-x-0.5 group-hover/stat:text-primary"
+            class="size-4 shrink-0 text-muted-foreground/60 transition-transform group-hover/stat:translate-x-0.5 group-hover/stat:text-foreground"
             aria-hidden="true"
           />
         </CardTitle>
@@ -52,7 +52,7 @@ const changeClass = { good: 'text-success', bad: 'text-destructive', same: 'text
         <template v-else>
           <div class="flex items-end justify-between gap-2">
             <div class="flex flex-wrap items-baseline gap-x-1.5">
-              <span :class="compact ? 'text-xl font-semibold tracking-tight tabular-nums' : 'text-2xl leading-tight sm:text-[1.65rem] font-semibold tracking-tight tabular-nums'">{{ value }}</span>
+              <span :class="compact ? 'text-xl font-semibold tracking-tight tabular-nums' : 'text-2xl leading-tight sm:text-[1.75rem] font-semibold tracking-[-0.02em] tabular-nums'">{{ value }}</span>
               <span v-if="suffix" class="text-sm whitespace-nowrap text-muted-foreground">{{ suffix }}</span>
               <span v-if="change" :class="['text-xs font-medium', changeClass[change.tone]]">
                 <span aria-hidden="true">{{ change.text }}</span><span class="sr-only">{{ change.words }}</span>

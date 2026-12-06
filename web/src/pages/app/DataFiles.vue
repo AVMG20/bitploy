@@ -17,6 +17,7 @@ import { keys, useApp } from '@/composables/queries'
 import { ApiError, api } from '@/lib/api'
 import { isDbFileName } from '@/lib/dbvalue'
 import { mayDestroy, ownerOnlyTitle } from '@/lib/projects'
+import { quietDestructive } from '@/lib/utils'
 import { formatBytes, formatDateTime } from '@/lib/format'
 import { toastError, toastOk } from '@/lib/notify'
 import type { DataFile } from '@/lib/types'
@@ -246,7 +247,7 @@ const remove = useMutation({
 <template>
   <Card
     class="relative transition-shadow"
-    :class="dragging && 'ring-2 ring-primary'"
+    :class="dragging && 'ring-2 ring-brand/50'"
     @dragenter.prevent="onDragEnter"
     @dragover.prevent
     @dragleave.prevent="onDragLeave"
@@ -279,24 +280,24 @@ const remove = useMutation({
         title="The saved files folder is not there yet."
         description="Restart the app or deploy it again to create it."
       />
-      <Skeleton v-else-if="!list" class="h-40 w-full" />
+      <Skeleton v-else-if="!list" class="h-40 w-full rounded-lg" />
       <template v-else>
-        <nav class="flex flex-wrap items-center gap-x-1 gap-y-1 text-sm" aria-label="Folder">
+        <nav class="flex flex-wrap items-center gap-x-0.5 gap-y-1 text-[13px]" aria-label="Folder">
           <button
             type="button"
-            class="rounded px-1 py-0.5 font-mono hover:bg-muted"
-            :class="crumbs.length ? 'text-muted-foreground' : 'font-semibold'"
+            class="rounded-md px-1.5 py-0.5 font-mono transition-colors hover:bg-muted hover:text-foreground disabled:hover:bg-transparent"
+            :class="crumbs.length ? 'text-muted-foreground' : 'font-medium text-foreground'"
             :disabled="!crumbs.length"
             @click="path = ''"
           >
             {{ root }}
           </button>
           <template v-for="(c, i) in crumbs" :key="c.path">
-            <ChevronRight class="size-3.5 text-muted-foreground" />
+            <ChevronRight class="size-3.5 text-muted-foreground/60" aria-hidden="true" />
             <button
               type="button"
-              class="rounded px-1 py-0.5 font-mono hover:bg-muted"
-              :class="i < crumbs.length - 1 ? 'text-muted-foreground' : 'font-semibold'"
+              class="rounded-md px-1.5 py-0.5 font-mono transition-colors hover:bg-muted hover:text-foreground disabled:hover:bg-transparent"
+              :class="i < crumbs.length - 1 ? 'text-muted-foreground' : 'font-medium text-foreground'"
               :disabled="i === crumbs.length - 1"
               @click="path = c.path"
             >
@@ -307,10 +308,10 @@ const remove = useMutation({
         </nav>
 
         <EmptyState v-if="!list.items.length" :icon="Folder" title="This folder is empty." description="Upload a file or drop one here." />
-        <div v-else class="overflow-hidden rounded-lg border" :class="loadingFolder && 'opacity-60'">
+        <div v-else class="overflow-hidden rounded-lg border transition-opacity" :class="loadingFolder && 'opacity-60'">
           <Table>
-            <TableHeader>
-              <TableRow>
+            <TableHeader class="bg-muted/40 dark:bg-white/[0.015]">
+              <TableRow class="hover:bg-transparent">
                 <TableHead>Name</TableHead>
                 <TableHead class="text-right">Size</TableHead>
                 <TableHead class="hidden sm:table-cell">Modified</TableHead>
@@ -323,20 +324,20 @@ const remove = useMutation({
                   <button
                     v-if="f.type === 'dir'"
                     type="button"
-                    class="flex w-full items-center gap-2 text-left font-medium hover:underline"
+                    class="flex w-full items-center gap-2.5 text-left font-medium hover:underline hover:underline-offset-4"
                     :disabled="loadingFolder"
                     @click="path = child(f.name)"
                   >
                     <component :is="icon(f)" class="size-4 shrink-0 text-muted-foreground" />
-                    <span class="min-w-0 break-all">{{ f.name }}</span>
+                    <span class="min-w-0 font-mono text-[13px] break-all">{{ f.name }}</span>
                   </button>
-                  <RouterLink v-else-if="isDatabase(f) && !loadingFolder" :to="viewerTo(f)" class="flex items-center gap-2 font-medium hover:underline" title="Open as a database">
-                    <Database class="size-4 shrink-0 text-muted-foreground" />
-                    <span class="min-w-0 break-all">{{ f.name }}</span>
+                  <RouterLink v-else-if="isDatabase(f) && !loadingFolder" :to="viewerTo(f)" class="flex items-center gap-2.5 font-medium hover:underline hover:underline-offset-4" title="Open as a database">
+                    <Database class="size-4 shrink-0 text-primary-text" />
+                    <span class="min-w-0 font-mono text-[13px] break-all">{{ f.name }}</span>
                   </RouterLink>
-                  <span v-else class="flex items-center gap-2">
+                  <span v-else class="flex items-center gap-2.5">
                     <component :is="icon(f)" class="size-4 shrink-0 text-muted-foreground" />
-                    <span class="min-w-0 break-all">{{ f.name }}</span>
+                    <span class="min-w-0 font-mono text-[13px] break-all">{{ f.name }}</span>
                     <span v-if="f.type === 'symlink'" class="shrink-0 text-xs text-muted-foreground">link</span>
                     <span v-else-if="f.type === 'other'" class="shrink-0 text-xs text-muted-foreground">special</span>
                   </span>
@@ -363,7 +364,7 @@ const remove = useMutation({
                     <Button
                       size="icon-sm"
                       variant="ghost"
-                      class="text-muted-foreground hover:text-destructive"
+                      :class="quietDestructive"
                       :disabled="busy || loadingFolder || !owner"
                       :title="owner ? 'Delete' : ownerOnlyTitle('delete files')"
                       aria-label="Delete"
@@ -378,16 +379,17 @@ const remove = useMutation({
           </Table>
         </div>
 
-        <p v-if="list.truncated" class="text-sm text-muted-foreground">Showing the first {{ list.items.length }} items of this folder.</p>
-        <p v-if="running && hasDatabase" class="text-sm text-muted-foreground">
+        <p v-if="list.truncated" class="text-xs text-muted-foreground">Showing the first {{ list.items.length }} items of this folder.</p>
+        <p v-if="running && hasDatabase" class="text-xs text-muted-foreground">
           Stop the app before you replace a database file, or the app may overwrite it. A download while the app runs can miss recent changes.
         </p>
-        <p v-if="uploading" class="text-sm text-muted-foreground">Uploading {{ uploadName }}...</p>
+        <p v-if="uploading" class="text-xs text-muted-foreground">Uploading {{ uploadName }}...</p>
       </template>
     </CardContent>
 
-    <div v-if="dragging" class="pointer-events-none absolute inset-0 flex items-center justify-center rounded-xl bg-background/80 text-sm font-medium">
-      Drop to upload to {{ root }}{{ shownFolder ? '/' + shownFolder : '' }}
+    <div v-if="dragging" class="pointer-events-none absolute inset-2 flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed border-brand/40 bg-background/85 text-sm font-medium backdrop-blur-sm">
+      <span class="flex size-9 items-center justify-center rounded-full bg-brand/10 text-primary-text"><Upload class="size-4" aria-hidden="true" /></span>
+      <span>Drop to upload to <span class="font-mono">{{ root }}{{ shownFolder ? '/' + shownFolder : '' }}</span></span>
     </div>
   </Card>
 

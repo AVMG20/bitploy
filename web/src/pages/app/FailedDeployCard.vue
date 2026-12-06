@@ -47,13 +47,13 @@ const fix = computed(() => {
 </script>
 
 <template>
-  <section class="overflow-hidden rounded-xl border border-destructive/35 bg-card shadow-card" data-testid="failed-deploy">
-    <div class="flex flex-wrap items-start justify-between gap-4 bg-gradient-to-b from-destructive/10 to-transparent p-5">
-      <div class="flex min-w-0 gap-3.5">
-        <span class="flex size-10 shrink-0 items-center justify-center rounded-lg bg-destructive/10 text-destructive"><Hammer class="size-5" aria-hidden="true" /></span>
+  <section class="overflow-hidden rounded-xl border border-destructive/30 bg-card shadow-card" data-testid="failed-deploy">
+    <div class="flex flex-wrap items-start justify-between gap-4 border-b border-destructive/15 bg-destructive/5 px-5 py-4 dark:bg-destructive/8">
+      <div class="flex min-w-0 gap-3">
+        <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-destructive/15 text-destructive"><Hammer class="size-4" aria-hidden="true" /></span>
         <div class="min-w-0">
-          <h2 class="text-base font-semibold">{{ versionLabel(failed.seq) }} did not {{ verb }}</h2>
-          <p class="mt-0.5 text-sm text-muted-foreground">
+          <h2 class="text-[15px] leading-snug font-semibold tracking-tight">{{ versionLabel(failed.seq) }} did not {{ verb }}</h2>
+          <p class="mt-0.5 text-[13px] text-muted-foreground">
             <template v-if="online">Your {{ app.type === 'web' ? 'site' : 'app' }} is still online and runs {{ versionLabel(live.seq).toLowerCase() }}. Nothing your visitors see has changed.</template>
             <template v-else>{{ versionLabel(live.seq) }} is the last version that worked.</template>
           </p>
@@ -67,19 +67,19 @@ const fix = computed(() => {
       </div>
     </div>
 
-    <ol class="flex flex-wrap gap-x-6 gap-y-2 px-5 pb-1 text-sm" aria-label="Deploy steps">
-      <li v-for="(s, i) in STEPS" :key="s" class="inline-flex items-center gap-1.5" :class="i === failedStep ? 'font-medium text-destructive' : i > failedStep ? 'text-muted-foreground' : ''">
+    <ol class="flex flex-wrap gap-x-6 gap-y-2 px-5 pt-4 text-[13px]" aria-label="Deploy steps">
+      <li v-for="(s, i) in STEPS" :key="s" class="inline-flex items-center gap-1.5" :class="i === failedStep ? 'font-medium text-destructive' : i > failedStep ? 'text-muted-foreground' : 'text-foreground'">
         <CircleCheck v-if="i < failedStep" class="size-4 text-success" aria-hidden="true" />
         <CircleX v-else-if="i === failedStep" class="size-4" aria-hidden="true" />
-        <CircleDashed v-else class="size-4" aria-hidden="true" />
+        <CircleDashed v-else class="size-4 opacity-60" aria-hidden="true" />
         {{ s }}
       </li>
     </ol>
 
     <div class="grid gap-4 p-5 pt-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <div v-if="lines.length" class="min-w-0 rounded-lg border bg-background p-3 font-mono text-xs leading-relaxed">
+      <div v-if="lines.length" class="min-w-0 rounded-lg border bg-muted/40 p-3 font-mono text-xs leading-relaxed dark:bg-white/[0.02]">
         <div class="overflow-x-auto"><LogLines :lines="lines" /></div>
-        <RouterLink :to="{ name: 'app-logs', params: { slug }, query: { kind: 'build' } }" class="mt-2 inline-flex items-center gap-1 font-sans text-xs text-muted-foreground hover:text-foreground">
+        <RouterLink :to="{ name: 'app-logs', params: { slug }, query: { kind: 'build' } }" class="mt-2.5 inline-flex items-center gap-1 font-sans text-xs font-medium text-muted-foreground transition-colors hover:text-foreground">
           Full build log <ArrowRight class="size-3.5" aria-hidden="true" />
         </RouterLink>
       </div>

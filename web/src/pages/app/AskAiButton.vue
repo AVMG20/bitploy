@@ -33,7 +33,7 @@ async function copy() {
   <Button type="button" :variant="variant ?? 'default'" :disabled="busy" @click="copy">
     <Loader2 v-if="busy" class="animate-spin" />
     <Check v-else-if="done" />
-    <Sparkles v-else />
+    <Sparkles v-else :class="variant === 'outline' && 'text-primary-text'" />
     {{ done ? 'Copied' : 'Ask AI to fix it' }}
   </Button>
 </template>

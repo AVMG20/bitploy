@@ -40,36 +40,36 @@ const close = useMutation({
     <CardContent class="grid gap-4">
       <QueryError v-if="ports.isError.value" :error="ports.error.value" @retry="ports.refetch()" />
       <Skeleton v-else-if="!p" class="h-16 w-full" />
-      <div v-else-if="!p.enabled" class="grid gap-1 text-sm text-muted-foreground">
-        <p>Off. Nobody can open a public port.</p>
+      <div v-else-if="!p.enabled" class="grid gap-1.5 rounded-lg border border-dashed px-4 py-3.5 text-[13px] text-muted-foreground">
+        <p class="font-medium text-foreground">Off. Nobody can open a public port.</p>
         <p>
-          To turn them on, set <span class="font-mono text-foreground/85">BITPLOY_PUBLIC_PORTS=30000-30099</span> in
-          <span class="font-mono text-foreground/85">/etc/bitploy/bitploy.env</span>, open the same ports in the server's firewall
-          (Hetzner Cloud Firewall), then run <span class="font-mono text-foreground/85">systemctl restart bitploy-firewall</span> and restart bitploy.
+          To turn them on, set <code class="font-mono text-xs text-foreground">BITPLOY_PUBLIC_PORTS=30000-30099</code> in
+          <code class="font-mono text-xs text-foreground">/etc/bitploy/bitploy.env</code>, open the same ports in the server's firewall
+          (Hetzner Cloud Firewall), then run <code class="font-mono text-xs text-foreground">systemctl restart bitploy-firewall</code> and restart bitploy.
         </p>
       </div>
       <template v-else>
-        <dl class="grid gap-3 text-sm sm:grid-cols-3">
-          <div>
-            <dt class="text-xs text-muted-foreground">Range</dt>
-            <dd class="font-mono">{{ p.from }}-{{ p.to }}</dd>
+        <dl class="grid gap-3 sm:grid-cols-3">
+          <div class="grid gap-1 rounded-lg border bg-muted/30 px-3.5 py-2.5">
+            <dt class="text-xs font-medium text-muted-foreground">Range</dt>
+            <dd class="font-mono text-sm">{{ p.from }}-{{ p.to }}</dd>
           </div>
-          <div>
-            <dt class="text-xs text-muted-foreground">In use</dt>
-            <dd class="tabular-nums">{{ p.open.length }} of {{ size }}</dd>
+          <div class="grid gap-1 rounded-lg border bg-muted/30 px-3.5 py-2.5">
+            <dt class="text-xs font-medium text-muted-foreground">In use</dt>
+            <dd class="text-sm font-medium tabular-nums">{{ p.open.length }} <span class="font-normal text-muted-foreground">of {{ size }}</span></dd>
           </div>
-          <div>
-            <dt class="text-xs text-muted-foreground">Per person</dt>
-            <dd class="tabular-nums">at most {{ p.per_user }}</dd>
+          <div class="grid gap-1 rounded-lg border bg-muted/30 px-3.5 py-2.5">
+            <dt class="text-xs font-medium text-muted-foreground">Per person</dt>
+            <dd class="text-sm tabular-nums">at most {{ p.per_user }}</dd>
           </div>
         </dl>
-        <p class="text-xs text-muted-foreground">Addresses use <span class="font-mono text-foreground/85">{{ p.host }}</span>.</p>
+        <p class="text-xs text-muted-foreground">Addresses use <span class="font-mono text-foreground">{{ p.host }}</span>.</p>
 
-        <p v-if="!p.open.length" class="rounded-lg border border-dashed px-3 py-3 text-sm text-muted-foreground">No port is open.</p>
+        <p v-if="!p.open.length" class="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">No port is open.</p>
         <div v-else class="overflow-x-auto rounded-lg border">
           <Table>
             <TableHeader>
-              <TableRow class="hover:bg-transparent">
+              <TableRow class="bg-muted/40 hover:bg-muted/40">
                 <TableHead>App</TableHead>
                 <TableHead class="hidden sm:table-cell">Owner</TableHead>
                 <TableHead>Port</TableHead>
@@ -82,14 +82,14 @@ const close = useMutation({
               <TableRow v-for="o in p.open" :key="o.app">
                 <TableCell>
                   <RouterLink :to="appPath(o.app)" class="font-medium hover:underline">{{ o.app_name }}</RouterLink>
-                  <p v-if="o.app !== o.app_name" class="font-mono text-xs text-muted-foreground">{{ o.app }}</p>
+                  <p v-if="o.app !== o.app_name" class="text-xs text-muted-foreground">{{ o.app }}</p>
                   <p v-if="o.service" class="font-mono text-xs text-muted-foreground">{{ o.service }}</p>
                   <p v-if="o.error" class="text-xs text-destructive">{{ o.error }}</p>
                 </TableCell>
-                <TableCell class="hidden sm:table-cell">{{ o.owner_email }}</TableCell>
+                <TableCell class="hidden text-muted-foreground sm:table-cell">{{ o.owner_email }}</TableCell>
                 <TableCell class="font-mono tabular-nums">{{ o.port }}</TableCell>
-                <TableCell class="hidden text-xs md:table-cell"><span v-if="o.allow_from.length" class="font-mono">{{ o.allow_from.join(', ') }}</span><template v-else>Anyone</template></TableCell>
-                <TableCell class="text-xs"><RelativeTime :date="o.expires_at" empty="never" /></TableCell>
+                <TableCell class="hidden text-muted-foreground md:table-cell"><span v-if="o.allow_from.length" class="font-mono text-xs text-foreground">{{ o.allow_from.join(', ') }}</span><template v-else>Anyone</template></TableCell>
+                <TableCell class="text-muted-foreground"><RelativeTime :date="o.expires_at" empty="never" /></TableCell>
                 <TableCell>
                   <Button size="sm" variant="outline" :aria-label="`Close the public port of ${o.app_name}`" :disabled="close.isPending.value" @click="close.mutate(o.app)">Close port</Button>
                 </TableCell>

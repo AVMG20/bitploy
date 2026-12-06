@@ -102,7 +102,7 @@ function state(i: Invite): { label: string; tone: string; date: string } {
 </script>
 
 <template>
-  <div class="grid gap-4">
+  <div class="grid gap-6">
     <Card>
       <CardHeader>
         <CardTitle>Invite someone</CardTitle>
@@ -132,10 +132,10 @@ function state(i: Invite): { label: string; tone: string; date: string } {
           </FormField>
           <Button type="submit" class="sm:mt-[1.375rem]" :disabled="create.isPending.value"><Plus /> Create invite</Button>
         </form>
-        <div v-if="fresh?.url" class="mt-4 grid gap-2 rounded-lg border bg-muted/40 p-3">
-          <p class="text-sm font-medium">Invite link (shown only now)</p>
+        <div v-if="fresh?.url" class="mt-4 grid gap-2 rounded-xl border border-brand/30 bg-brand/6 p-3.5">
+          <p class="text-[13px] font-medium">Invite link (shown only now)</p>
           <div class="flex items-center gap-1">
-            <code class="min-w-0 flex-1 font-mono text-xs break-all">{{ fresh.url }}</code>
+            <code class="min-w-0 flex-1 rounded-md border bg-card px-2 py-1.5 font-mono text-xs break-all">{{ fresh.url }}</code>
             <CopyButton :value="fresh.url" what="Invite link copied" label="Copy" variant="secondary" />
           </div>
         </div>
@@ -148,7 +148,7 @@ function state(i: Invite): { label: string; tone: string; date: string } {
     <div v-else class="overflow-x-auto rounded-xl border bg-card shadow-card">
       <Table>
         <TableHeader>
-          <TableRow>
+          <TableRow class="bg-muted/40 hover:bg-muted/40">
             <TableHead>For</TableHead>
             <TableHead>Status</TableHead>
             <TableHead class="hidden sm:table-cell">Created</TableHead>
@@ -164,7 +164,7 @@ function state(i: Invite): { label: string; tone: string; date: string } {
             <TableCell>
               <span :class="state(i).tone">{{ state(i).label }}</span><span class="text-muted-foreground">{{ state(i).label === 'Waiting' ? ', expires' : '' }} <RelativeTime :date="state(i).date" /><template v-if="i.used_at && usedBy(i)"> by {{ usedBy(i) }}</template></span>
             </TableCell>
-            <TableCell class="hidden sm:table-cell"><RelativeTime :date="i.created_at" /></TableCell>
+            <TableCell class="hidden text-muted-foreground sm:table-cell"><RelativeTime :date="i.created_at" /></TableCell>
             <TableCell>
               <Button v-if="!i.used_at" size="sm" variant="ghost" class="text-destructive" :aria-label="`Revoke invite for ${i.email || 'anyone with the link'}`" @click="toRevoke = i">Revoke</Button>
             </TableCell>
@@ -173,9 +173,9 @@ function state(i: Invite): { label: string; tone: string; date: string } {
       </Table>
     </div>
 
-    <div class="mt-4 grid gap-1">
-      <h2 class="text-base font-semibold">Project invites</h2>
-      <p class="text-sm text-muted-foreground">Links people made to share their projects, not used yet.</p>
+    <div class="-mb-3 grid gap-1 pt-2">
+      <h2 class="text-[15px] font-semibold tracking-tight">Project invites</h2>
+      <p class="text-[13px] text-muted-foreground">Links people made to share their projects, not used yet.</p>
     </div>
     <QueryError v-if="projectInvites.isError.value" :error="projectInvites.error.value" @retry="projectInvites.refetch()" />
     <Skeleton v-else-if="projectInvites.isPending.value" class="h-24 w-full" />
@@ -183,7 +183,7 @@ function state(i: Invite): { label: string; tone: string; date: string } {
     <div v-else class="overflow-x-auto rounded-xl border bg-card shadow-card">
       <Table>
         <TableHeader>
-          <TableRow>
+          <TableRow class="bg-muted/40 hover:bg-muted/40">
             <TableHead>Project</TableHead>
             <TableHead>Invited by</TableHead>
             <TableHead class="hidden sm:table-cell">For</TableHead>
@@ -203,7 +203,7 @@ function state(i: Invite): { label: string; tone: string; date: string } {
               <span v-else class="text-muted-foreground">A deleted account</span>
             </TableCell>
             <TableCell class="hidden sm:table-cell">{{ p.email || 'Anyone with the link' }}</TableCell>
-            <TableCell class="hidden md:table-cell"><RelativeTime :date="p.created_at" /></TableCell>
+            <TableCell class="hidden text-muted-foreground md:table-cell"><RelativeTime :date="p.created_at" /></TableCell>
             <TableCell class="hidden text-muted-foreground sm:table-cell"><RelativeTime :date="p.expires_at" /></TableCell>
             <TableCell>
               <Button size="sm" variant="ghost" class="text-destructive" :aria-label="`Revoke the invite to ${p.project.name}`" @click="toRevokeProject = p">Revoke</Button>

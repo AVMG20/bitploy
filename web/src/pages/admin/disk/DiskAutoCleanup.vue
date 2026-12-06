@@ -84,7 +84,7 @@ function stepLine(r: DiskCleanupRun): string {
     <CardHeader>
       <CardTitle class="flex items-center gap-2">
         Automatic cleanup
-        <Badge v-if="auto.dev" variant="outline">Off in dev mode</Badge>
+        <Badge v-if="auto.dev" variant="outline" class="rounded-full font-medium text-muted-foreground">Off in dev mode</Badge>
       </CardTitle>
       <CardDescription>
         Below {{ auto.min_free_percent }}% free, bitploy takes these steps in order and stops once {{ auto.min_free_percent + MARGIN }}% is free. Volumes and
@@ -102,9 +102,9 @@ function stepLine(r: DiskCleanupRun): string {
     </CardHeader>
     <CardContent class="grid gap-6">
       <div class="grid gap-3">
-        <ol class="grid divide-y rounded-lg border" :class="!auto.enabled && 'opacity-60'">
+        <ol class="grid divide-y overflow-hidden rounded-lg border" :class="!auto.enabled && 'opacity-60'">
           <li v-for="(k, i) in ORDER" :key="k">
-            <label class="flex cursor-pointer items-center gap-3 px-3 py-2.5" :data-testid="`disk-auto-step-${k}`">
+            <label class="flex cursor-pointer items-center gap-3 px-3.5 py-3 transition-colors hover:bg-muted/40" :data-testid="`disk-auto-step-${k}`">
               <span class="w-4 text-center text-xs text-muted-foreground tabular-nums">{{ i + 1 }}</span>
               <Checkbox
                 :model-value="on(k)"
@@ -119,7 +119,7 @@ function stepLine(r: DiskCleanupRun): string {
                 <span class="text-xs text-muted-foreground">{{ CLEANUPS[k].description }}</span>
               </span>
               <span v-if="k === 'other_images' && auto.dev" class="text-xs whitespace-nowrap text-muted-foreground">Off in dev mode</span>
-              <span v-else class="text-sm whitespace-nowrap tabular-nums" :class="on(k) && bytesOf(k) > 0 ? 'font-medium' : 'text-muted-foreground'">{{ formatBytes(bytesOf(k)) }}</span>
+              <span v-else class="text-[13px] whitespace-nowrap tabular-nums" :class="on(k) && bytesOf(k) > 0 ? 'font-medium' : 'text-muted-foreground'">{{ formatBytes(bytesOf(k)) }}</span>
             </label>
           </li>
         </ol>
@@ -134,13 +134,13 @@ function stepLine(r: DiskCleanupRun): string {
       </div>
 
       <div class="grid gap-2">
-        <p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">Last runs</p>
+        <p class="text-[13px] font-medium text-muted-foreground">Last runs</p>
         <p v-if="auto.runs.length === 0" class="text-sm text-muted-foreground">No runs yet.</p>
         <ul v-else class="grid divide-y rounded-lg border">
-          <li v-for="r in auto.runs" :key="r.started_at" class="grid gap-1 px-3 py-2.5 text-sm">
+          <li v-for="r in auto.runs" :key="r.started_at" class="grid gap-1 px-3.5 py-3 text-[13px]">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
               <span class="inline-flex items-center gap-1.5 font-medium">
-                <span class="size-2 rounded-full" :class="RESULTS[r.result].dot" />
+                <span class="size-1.5 rounded-full" :class="RESULTS[r.result].dot" aria-hidden="true" />
                 {{ r.trigger === 'manual' ? 'Done' : RESULTS[r.result].label }}
               </span>
               <span class="tabular-nums">Freed {{ formatBytes(r.freed_bytes) }}</span>
@@ -163,7 +163,7 @@ function stepLine(r: DiskCleanupRun): string {
       :destructive="runDestructive"
       @confirm="run.mutate()"
     >
-      <ol class="grid gap-1 rounded-md border bg-muted/30 px-3 py-2 text-sm">
+      <ol class="grid gap-1 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
         <li v-for="(k, i) in chosen" :key="k" class="flex items-center gap-2">
           <span class="w-4 text-xs text-muted-foreground tabular-nums">{{ i + 1 }}</span>
           <span class="flex-1">{{ CLEANUPS[k].title }}</span>

@@ -9,7 +9,7 @@ import type { App, Deployment } from '@/lib/types'
 // Copies a short description of what failed, with the end of the log, to paste
 // into an AI assistant. Without a deployment it describes the running app; with
 // `text` (a whole project) it copies that.
-const props = defineProps<{ app?: App; deployment?: Deployment | null; text?: string; variant?: 'outline' | 'ghost' | 'secondary' }>()
+const props = defineProps<{ app?: App; deployment?: Deployment | null; text?: string; variant?: 'outline' | 'ghost' | 'secondary'; size?: 'sm' | 'default' | 'lg' }>()
 
 const busy = ref(false)
 const done = ref(false)
@@ -50,7 +50,7 @@ async function copy() {
 </script>
 
 <template>
-  <Button type="button" size="sm" :variant="variant ?? 'outline'" :disabled="busy" @click="copy">
+  <Button type="button" :size="size ?? 'sm'" :variant="variant ?? 'outline'" :disabled="busy" @click="copy">
     <Loader2 v-if="busy" class="animate-spin" />
     <Check v-else-if="done" />
     <ClipboardCopy v-else />

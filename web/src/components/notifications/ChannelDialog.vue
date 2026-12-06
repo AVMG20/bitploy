@@ -127,10 +127,10 @@ const saveLabel = computed(() => {
             type="button"
             role="radio"
             :aria-checked="type === t.type"
-            :class="cn('flex items-start gap-3 rounded-lg border p-3 text-left transition-colors hover:bg-muted/50', type === t.type && 'border-primary bg-primary/5')"
+            :class="cn('flex items-start gap-3 rounded-lg border p-3 text-left transition-colors outline-none hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50', type === t.type && 'border-foreground/60 bg-muted/50')"
             @click="pickType(t.type)"
           >
-            <component :is="t.icon" class="mt-0.5 size-4 shrink-0" :class="type === t.type ? 'text-primary-text' : 'text-muted-foreground'" />
+            <component :is="t.icon" class="mt-0.5 size-4 shrink-0" :class="type === t.type ? 'text-foreground' : 'text-muted-foreground'" />
             <span class="grid gap-0.5">
               <span class="text-sm font-medium">{{ t.label }}</span>
               <span class="text-xs text-muted-foreground">{{ t.blurb }}</span>
@@ -141,7 +141,7 @@ const saveLabel = computed(() => {
         <div class="grid gap-2">
           <Label for="channel-name">Name</Label>
           <Input id="channel-name" v-model="name" autocomplete="off" :placeholder="type === 'discord' ? '#deploys' : 'Chrome on macOS'" :aria-invalid="errors.name ? true : undefined" />
-          <p v-if="errors.name" class="text-sm text-destructive">{{ errors.name }}</p>
+          <p v-if="errors.name" class="text-xs text-destructive">{{ errors.name }}</p>
         </div>
 
         <component

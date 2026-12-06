@@ -60,10 +60,10 @@ function askAi(a: App) {
     <div
       v-for="f in failed"
       :key="f.app.id"
-      class="flex flex-col gap-3 rounded-xl border border-destructive/30 bg-destructive/6 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+      class="flex flex-col gap-3 rounded-xl border border-destructive/30 bg-destructive/6 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
     >
       <div class="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
-        <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-destructive/15 text-destructive">
+        <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-destructive/15 text-destructive">
           <Hammer class="size-4" aria-hidden="true" />
         </span>
         <div class="min-w-0 flex-1">
@@ -81,8 +81,8 @@ function askAi(a: App) {
         <Button size="sm" variant="outline" class="h-7 bg-card text-xs" as-child>
           <RouterLink :to="appRoute(f.app)">See what went wrong</RouterLink>
         </Button>
-        <Button size="sm" variant="outline" class="h-7 bg-card text-xs text-primary-text" @click="askAi(f.app)">
-          <Sparkles class="size-3.5" /> Ask AI to fix
+        <Button size="sm" variant="outline" class="h-7 bg-card text-xs" @click="askAi(f.app)">
+          <Sparkles class="size-3.5 text-primary-text" /> Ask AI to fix
         </Button>
       </div>
     </div>
@@ -96,7 +96,7 @@ function askAi(a: App) {
       )"
     >
       <div class="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
-        <span :class="cn('flex size-8 shrink-0 items-center justify-center rounded-lg', r.tone === 'bad' ? 'bg-destructive/15 text-destructive' : 'bg-warning/15 text-warning-text')">
+        <span :class="cn('flex size-8 shrink-0 items-center justify-center rounded-full', r.tone === 'bad' ? 'bg-destructive/15 text-destructive' : 'bg-warning/15 text-warning-text')">
           <TriangleAlert v-if="r.tone === 'bad'" class="size-4" aria-hidden="true" />
           <Gauge v-else class="size-4" aria-hidden="true" />
         </span>

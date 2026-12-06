@@ -159,8 +159,8 @@ const busy = computed(() => stage.value === 'adding')
       <Button v-if="showBack && stage === 'form'" variant="ghost" size="icon" class="-ml-2 shrink-0" aria-label="Back to the list" @click="emit('back')"><ArrowLeft /></Button>
       <ServiceIcon :role="role" :logo="template.id" />
       <div class="min-w-0">
-        <p class="font-medium">{{ template.name }} <span class="font-normal text-muted-foreground">{{ template.version }}</span></p>
-        <p class="text-sm text-muted-foreground">{{ template.description }}</p>
+        <p class="text-[15px] leading-snug font-semibold tracking-tight">{{ template.name }} <span class="text-[13px] font-normal text-muted-foreground">{{ template.version }}</span></p>
+        <p class="mt-0.5 text-[13px] text-muted-foreground">{{ template.description }}</p>
       </div>
     </div>
 
@@ -175,30 +175,30 @@ const busy = computed(() => stage.value === 'adding')
             role="radio"
             :aria-checked="chosen === p.id"
             :disabled="busy"
-            class="flex items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm transition-colors hover:bg-accent/50 aria-checked:border-primary/50 aria-checked:bg-primary/5"
+            class="flex items-center gap-3 rounded-lg border bg-card px-3 py-2.5 text-left text-sm transition-colors hover:border-foreground/20 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none aria-checked:border-foreground/60 aria-checked:bg-muted/50"
             @click="chosen = p.id"
           >
-            <span class="flex size-3.5 items-center justify-center rounded-full border" :class="chosen === p.id && 'border-primary'" aria-hidden="true">
+            <span class="flex size-3.5 items-center justify-center rounded-full border" :class="chosen === p.id && 'border-foreground'" aria-hidden="true">
               <span v-if="chosen === p.id" class="size-1.5 rounded-full bg-primary" />
             </span>
             <span class="min-w-0 flex-1 truncate font-medium">{{ p.name }}</span>
-            <span class="shrink-0 text-xs text-muted-foreground">{{ p.apps.length === 1 ? '1 app' : `${p.apps.length} apps` }}</span>
+            <span class="shrink-0 text-xs text-muted-foreground tabular-nums">{{ p.apps.length === 1 ? '1 app' : `${p.apps.length} apps` }}</span>
           </button>
           <button
             type="button"
             role="radio"
             :aria-checked="isNew"
             :disabled="busy"
-            class="flex items-center gap-3 rounded-lg border border-dashed px-3 py-2 text-left text-sm transition-colors hover:bg-accent/50 aria-checked:border-primary/50 aria-checked:bg-primary/5"
+            class="flex items-center gap-3 rounded-lg border border-dashed px-3 py-2.5 text-left text-sm transition-colors hover:border-foreground/25 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none aria-checked:border-solid aria-checked:border-foreground/60 aria-checked:bg-muted/50"
             @click="chosen = NEW"
           >
-            <span class="flex size-3.5 items-center justify-center rounded-full border" :class="isNew && 'border-primary'" aria-hidden="true">
+            <span class="flex size-3.5 items-center justify-center rounded-full border" :class="isNew && 'border-foreground'" aria-hidden="true">
               <span v-if="isNew" class="size-1.5 rounded-full bg-primary" />
             </span>
             <Plus class="size-3.5 text-muted-foreground" /> <span class="font-medium">A new project</span>
           </button>
           <div v-if="isNew" class="grid gap-1.5 pl-6">
-            <Label for="tpl-project-name" class="text-xs text-muted-foreground">Name of the new project</Label>
+            <Label for="tpl-project-name" class="text-xs font-medium text-muted-foreground">Name of the new project</Label>
             <Input id="tpl-project-name" v-model="newName" :placeholder="template.name" autocomplete="off" :disabled="busy" />
           </div>
         </div>
@@ -206,13 +206,13 @@ const busy = computed(() => stage.value === 'adding')
 
       <div class="grid gap-1.5">
         <Label for="tpl-name">Short name</Label>
-        <Input id="tpl-name" v-model="name" class="font-mono" autocapitalize="off" autocomplete="off" spellcheck="false" :disabled="busy" :aria-invalid="!!nameError || undefined" />
-        <p v-if="nameError" class="text-[0.8rem] text-destructive">{{ nameError }}</p>
+        <Input id="tpl-name" v-model="name" autocapitalize="off" autocomplete="off" spellcheck="false" :disabled="busy" :aria-invalid="!!nameError || undefined" />
+        <p v-if="nameError" class="text-xs text-destructive">{{ nameError }}</p>
         <template v-else>
-          <p v-if="renamed" class="text-[0.8rem] text-foreground/85" data-testid="tpl-renamed">
-            <Info class="mr-1 inline size-3 align-[-1px]" />Named <span class="font-mono">{{ name.trim() }}</span> because {{ project?.name }} already has an app called <span class="font-mono">{{ template.id }}</span>.
+          <p v-if="renamed" class="text-xs text-foreground/85" data-testid="tpl-renamed">
+            <Info class="mr-1 inline size-3 align-[-1px]" />Named <span class="font-medium">{{ name.trim() }}</span> because {{ project?.name }} already has an app called <span class="font-medium">{{ template.id }}</span>.
           </p>
-          <p class="text-[0.8rem] text-muted-foreground">
+          <p class="text-xs text-muted-foreground">
             <Lock class="mr-1 inline size-3 align-[-1px]" />Private. The other apps of {{ isNew ? 'the project' : project?.name }} reach it at
             <span class="font-mono whitespace-nowrap text-foreground/80">{{ name.trim() }}:{{ template.port }}</span>; the internet cannot.
           </p>
@@ -226,8 +226,8 @@ const busy = computed(() => stage.value === 'adding')
             v-for="a in candidates"
             :key="a.slug"
             :class="cn(
-              'flex items-center gap-3 rounded-lg border px-3 py-2 text-sm transition-colors has-[[data-state=checked]]:border-primary/40',
-              hasVar(a.slug) ? 'bg-muted/30' : 'cursor-pointer hover:bg-accent/40',
+              'flex items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors has-[[data-state=checked]]:border-foreground/40 has-[[data-state=checked]]:bg-muted/50',
+              hasVar(a.slug) ? 'bg-muted/40' : 'cursor-pointer bg-card hover:border-foreground/20',
             )"
           >
             <Checkbox :model-value="connect.includes(a.slug)" :disabled="busy || hasVar(a.slug)" @update:model-value="(v) => toggle(a.slug, v)" />
@@ -235,26 +235,26 @@ const busy = computed(() => stage.value === 'adding')
               <span class="font-medium">{{ a.name }}</span>
               <span class="ml-2 text-xs text-muted-foreground">{{ roleTitle(appRole(a)) }}</span>
               <span v-if="hasVar(a.slug)" class="block text-xs text-muted-foreground" data-testid="tpl-has-var">
-                {{ usesNow(a.slug) }} It keeps using that. To switch it to <span class="font-mono">{{ name.trim() || template.id }}</span>, change {{ mainVar }} in its Variables after adding.
+                {{ usesNow(a.slug) }} It keeps using that. To switch it to <span class="font-medium">{{ name.trim() || template.id }}</span>, change <span class="font-mono">{{ mainVar }}</span> in its Variables after adding.
               </span>
             </span>
-            <span v-if="aliasOf(a) !== a.name" class="hidden truncate font-mono text-xs text-muted-foreground sm:inline">{{ aliasOf(a) }}</span>
+            <span v-if="aliasOf(a) !== a.name" class="hidden truncate text-xs text-muted-foreground sm:inline">{{ aliasOf(a) }}</span>
           </label>
         </div>
-        <p class="text-[0.8rem] text-muted-foreground">
+        <p class="text-xs text-muted-foreground">
           Each ticked app gets a variable <span class="font-mono text-foreground/80">{{ mainVar }}</span> with the address and password of
-          <span class="font-mono text-foreground/80">{{ name.trim() || template.id }}</span>, and restarts to use it.
+          <span class="font-medium text-foreground/85">{{ name.trim() || template.id }}</span>, and restarts to use it.
         </p>
       </div>
 
-      <div class="grid gap-2 rounded-lg border bg-muted/30 p-3">
+      <div class="grid gap-2.5 rounded-xl border bg-muted/40 px-4 py-3.5 dark:bg-white/[0.02]">
         <div class="flex items-baseline justify-between gap-3 text-xs">
           <span class="text-muted-foreground">Memory it can use</span>
           <span class="tabular-nums" :class="memOver && 'font-medium text-destructive'">
             {{ formatMB(template.memory_mb) }}<span v-if="memLeft !== null" class="text-muted-foreground"> of {{ formatMB(memLeft) }} left</span>
           </span>
         </div>
-        <Progress :class="cn(memOver ? '[&>[data-slot=progress-indicator]]:bg-destructive' : '[&>[data-slot=progress-indicator]]:bg-success')" :model-value="memLeft ? Math.min(100, pct(template.memory_mb, memLeft)) : 100" />
+        <Progress :class="cn(memOver ? '[&>[data-slot=progress-indicator]]:bg-destructive' : '[&>[data-slot=progress-indicator]]:bg-brand')" :model-value="memLeft ? Math.min(100, pct(template.memory_mb, memLeft)) : 100" />
         <div v-if="template.volume_mb" class="flex items-baseline justify-between gap-3 text-xs">
           <span class="text-muted-foreground">{{ backedUp ? 'Storage for its data, backed up' : 'Storage for its data' }}</span>
           <span class="tabular-nums" :class="storageOver && 'font-medium text-destructive'">
@@ -267,9 +267,9 @@ const busy = computed(() => stage.value === 'adding')
         <p v-else-if="appsFull" class="text-xs text-destructive">You have {{ me.data.value?.quota.apps }} apps, the most your account allows. Delete one first, or ask your admin for more.</p>
       </div>
 
-      <div v-if="error" class="rounded-lg border border-destructive/40 bg-destructive/5 px-3 py-2 text-sm">
+      <div v-if="error" class="rounded-xl border border-destructive/30 bg-destructive/6 px-4 py-3 text-sm">
         <p class="font-medium text-destructive">{{ error.message }}</p>
-        <p v-if="error.hint" class="text-muted-foreground">{{ error.hint }}</p>
+        <p v-if="error.hint" class="mt-0.5 text-[13px] text-muted-foreground">{{ error.hint }}</p>
       </div>
 
       <div class="flex flex-wrap items-center justify-end gap-2">
@@ -283,10 +283,10 @@ const busy = computed(() => stage.value === 'adding')
 
     <!-- Live progress: created, started, wired. -->
     <template v-else-if="added">
-      <ol class="grid gap-3" aria-live="polite">
+      <ol class="grid gap-3.5 rounded-xl border bg-card px-4 py-4 shadow-card" aria-live="polite">
         <li class="flex items-start gap-3 text-sm">
           <span class="mt-0.5 flex size-5 items-center justify-center rounded-full bg-success/15 text-success"><Check class="size-3.5" /></span>
-          <span>Created <span class="font-mono">{{ aliasOf(added) }}</span> in {{ added.project?.name ?? project?.name ?? 'the project' }}, with its own password.</span>
+          <span>Created <span class="font-medium">{{ aliasOf(added) }}</span> in {{ added.project?.name ?? project?.name ?? 'the project' }}, with its own password.</span>
         </li>
         <li class="flex items-start gap-3 text-sm">
           <span
@@ -297,7 +297,7 @@ const busy = computed(() => stage.value === 'adding')
             <Loader2 v-else class="size-3.5 animate-spin" />
           </span>
           <span class="min-w-0">
-            <template v-if="state === 'running'">{{ template.name }} is running at <span class="font-mono">{{ added.internal_host || `${aliasOf(added)}:${template.port}` }}</span>.</template>
+            <template v-if="state === 'running'">{{ template.name }} is running at <span class="font-mono text-[13px]">{{ added.internal_host || `${aliasOf(added)}:${template.port}` }}</span>.</template>
             <template v-else-if="state === 'failed'">{{ template.name }} did not start.</template>
             <template v-else>Downloading and starting {{ template.name }} {{ template.version }}. This takes up to a minute.</template>
             <span v-if="state === 'failed' && failure" class="block text-muted-foreground">{{ failure.message }} {{ failure.hint }}</span>

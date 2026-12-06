@@ -79,8 +79,8 @@ const outputError = computed(() => outputDirError(outputDir.value))
       </Select>
       <p v-if="mode === 'auto' && later && !detected" class="text-xs text-muted-foreground">Detected when it builds.</p>
       <p v-else-if="mode === 'compose'" class="text-xs text-muted-foreground">
-        bitploy reads <span class="font-mono">compose.yaml</span> (or <span class="font-mono">docker-compose.yml</span>) at the top and runs each service in it, like a website with its database.
-        The service with <span class="font-mono">ports:</span> gets the address.
+        bitploy reads <code class="rounded bg-muted px-1 py-px font-mono text-[11px] text-foreground/85">compose.yaml</code> (or <code class="rounded bg-muted px-1 py-px font-mono text-[11px] text-foreground/85">docker-compose.yml</code>) at the top and runs each service in it, like a website with its database.
+        The service with <code class="rounded bg-muted px-1 py-px font-mono text-[11px] text-foreground/85">ports:</code> gets the address.
       </p>
     </div>
     <div v-if="staticBuild" class="grid gap-1.5">

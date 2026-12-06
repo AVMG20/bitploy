@@ -13,7 +13,7 @@ import type { TrafficRow } from '@/components/TrafficList.vue'
 import TrafficSplit from '@/components/TrafficSplit.vue'
 import type { Split } from '@/components/TrafficSplit.vue'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useQuery } from '@tanstack/vue-query'
@@ -164,7 +164,7 @@ const tiles = computed<Tile[]>(() => {
   ]
 })
 
-const toneClass = { good: 'text-success', bad: 'text-destructive', same: 'text-muted-foreground' } as const
+const toneClass = { good: 'bg-success/12 text-success', bad: 'bg-destructive/12 text-destructive', same: 'bg-muted text-muted-foreground' } as const
 
 const per = computed(() => `per ${data.value?.granularity ?? 'day'}`)
 const chart = computed(() => {
@@ -172,7 +172,7 @@ const chart = computed(() => {
     case 'visitors':
       return {
         title: `Visitors ${per.value}`,
-        about: 'How many different people opened your app. Point at a bar to see the pages they opened too.',
+        about: 'How many different people opened your app. Point at the chart to see the pages they opened too.',
       }
     case 'requests':
       return {
@@ -230,46 +230,47 @@ const splits = computed<Split[]>(() => {
   return out
 })
 
-const label = 'text-xs font-medium tracking-wide text-muted-foreground uppercase'
-const value = 'mt-1 flex flex-wrap items-baseline gap-x-2 text-xl font-semibold tracking-tight tabular-nums'
 </script>
 
 <template>
-  <div class="grid gap-4">
+  <div class="grid gap-6">
     <Card>
-      <CardHeader class="flex flex-row flex-wrap items-center justify-between gap-2">
+      <CardHeader class="flex flex-row flex-wrap items-center justify-between gap-3">
         <CardTitle>Usage</CardTitle>
         <Tabs v-model="usageSel">
           <TabsList aria-label="Period of the usage">
-            <TabsTrigger v-for="w in usageWindows" :key="w.value" :value="w.value">{{ w.label }}</TabsTrigger>
+            <TabsTrigger v-for="w in usageWindows" :key="w.value" :value="w.value" class="px-2.5 text-xs">{{ w.label }}</TabsTrigger>
           </TabsList>
         </Tabs>
       </CardHeader>
       <CardContent>
         <p v-if="multi" class="py-10 text-center text-sm text-muted-foreground">
           Each service has its own numbers on the
-          <RouterLink :to="{ name: 'app', params: { slug } }" class="underline">Services</RouterLink> tab.
+          <RouterLink :to="{ name: 'app', params: { slug } }" class="font-medium text-foreground underline underline-offset-4">Services</RouterLink> tab.
         </p>
         <p v-else-if="!hasRun" class="py-10 text-center text-sm text-muted-foreground">Nothing runs yet. Usage shows here once the first deploy is live.</p>
         <QueryError v-else-if="metrics.isError.value && !metrics.data.value" :error="metrics.error.value" @retry="metrics.refetch()" />
-        <Skeleton v-else-if="metrics.isPending.value" class="h-48 w-full" />
+        <div v-else-if="metrics.isPending.value" class="grid gap-6 md:grid-cols-2">
+          <Skeleton class="h-56 w-full" />
+          <Skeleton class="hidden h-56 w-full md:block" />
+        </div>
         <p v-else-if="usage.length < 2" class="py-10 text-center text-sm text-muted-foreground">
           No data yet. Charts fill in about a minute after the app starts running.
         </p>
-        <div v-else class="grid gap-6 md:grid-cols-2">
+        <div v-else class="grid gap-x-8 gap-y-6 md:grid-cols-2">
           <div class="min-w-0">
-            <p class="mb-2 flex items-baseline justify-between gap-2 text-sm">
-              <span class="font-medium">CPU</span>
-              <span class="text-xs text-muted-foreground" :title="CPU_HINT">limit {{ formatCPU(cpuLimit) }}</span>
+            <p class="mb-3 flex items-baseline justify-between gap-2">
+              <span class="text-[13px] font-medium text-muted-foreground">CPU</span>
+              <span class="text-xs text-muted-foreground tabular-nums" :title="CPU_HINT">Limit {{ formatCPU(cpuLimit) }}</span>
             </p>
             <MetricChart :points="usage" field="cpu" label="CPU" unit="CPU" :scale="0.01" :window="usageSel" :limit="cpuLimit" color="var(--chart-1)" />
           </div>
           <div class="min-w-0">
-            <p class="mb-2 flex items-baseline justify-between gap-2 text-sm">
-              <span class="font-medium">Memory</span>
-              <span class="text-xs text-muted-foreground">MB, limit {{ formatMB(memoryLimit) }}</span>
+            <p class="mb-3 flex items-baseline justify-between gap-2">
+              <span class="text-[13px] font-medium text-muted-foreground">Memory <span class="font-normal">(MB)</span></span>
+              <span class="text-xs text-muted-foreground tabular-nums">Limit {{ formatMB(memoryLimit) }}</span>
             </p>
-            <MetricChart :points="usage" field="memory_mb" label="Memory" unit="MB" :window="usageSel" :limit="memoryLimit" color="var(--chart-2)" />
+            <MetricChart :points="usage" field="memory_mb" label="Memory" unit="MB" :window="usageSel" :limit="memoryLimit" color="var(--chart-1)" />
           </div>
         </div>
       </CardContent>
@@ -277,27 +278,30 @@ const value = 'mt-1 flex flex-wrap items-baseline gap-x-2 text-xl font-semibold 
 
     <p v-if="app.data.value && !isWeb" class="text-sm text-muted-foreground">
       This app has no web address, so there are no visitors to count. Its output is on the
-      <RouterLink :to="{ name: 'app-logs', params: { slug } }" class="underline">Logs</RouterLink> tab.
+      <RouterLink :to="{ name: 'app-logs', params: { slug } }" class="font-medium text-foreground underline underline-offset-4">Logs</RouterLink> tab.
     </p>
 
     <template v-if="isWeb">
     <!-- Visitors have periods of their own (up to 30 days), so the section has its own heading and switch. -->
-    <div class="mt-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-      <div>
-        <h2 class="text-base font-semibold">Visitors</h2>
-        <p class="text-xs text-muted-foreground">No cookies, no tracking scripts, no IP addresses stored.</p>
+    <div class="mt-2 flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+      <div class="grid gap-0.5">
+        <h2 class="text-lg font-semibold tracking-tight">Visitors</h2>
+        <p class="text-[13px] text-muted-foreground">No cookies, no tracking scripts, no IP addresses stored.</p>
       </div>
       <Tabs v-model="windowSel">
         <TabsList aria-label="Period of the visitor numbers">
-          <TabsTrigger v-for="w in windows" :key="w.value" :value="w.value">{{ w.label }}</TabsTrigger>
+          <TabsTrigger v-for="w in windows" :key="w.value" :value="w.value" class="px-2.5 text-xs">{{ w.label }}</TabsTrigger>
         </TabsList>
       </Tabs>
     </div>
 
     <QueryError v-if="traffic.isError.value && !data" :error="traffic.error.value" @retry="traffic.refetch()" />
-    <div v-else-if="!data" class="grid gap-4">
-      <Skeleton class="h-24 w-full" />
-      <Skeleton class="h-64 w-full" />
+    <div v-else-if="!data" class="grid gap-6">
+      <Skeleton class="h-[26rem] w-full rounded-xl" />
+      <div class="grid gap-6 lg:grid-cols-2">
+        <Skeleton class="h-64 w-full rounded-xl" />
+        <Skeleton class="h-64 w-full rounded-xl" />
+      </div>
     </div>
 
     <EmptyState
@@ -313,118 +317,129 @@ const value = 'mt-1 flex flex-wrap items-baseline gap-x-2 text-xl font-semibold 
     </EmptyState>
 
     <template v-else>
-      <div>
-        <div class="grid grid-cols-2 gap-px overflow-hidden rounded-xl border bg-border shadow-card lg:grid-cols-4" role="group" aria-label="Show in chart">
-          <button
-            v-for="t in tiles"
-            :key="t.field"
-            type="button"
-            :aria-pressed="field === t.field"
-            :title="t.hint"
-            :class="
-              cn(
-                'relative flex flex-col justify-start bg-card p-4 text-left transition-colors outline-none hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
-                field === t.field && 'ring-1 ring-primary/40 ring-inset',
-              )
-            "
-            @click="field = t.field"
-          >
-            <span v-if="field === t.field" class="absolute inset-x-0 top-0 h-0.5 bg-primary" aria-hidden="true" />
-            <span :class="cn(label, field === t.field && 'text-foreground')">{{ t.label }}</span>
-            <span :class="value">
-              <CompactCount v-if="t.count !== undefined" :n="t.count" /><template v-else>{{ t.value }}</template>
-              <span v-if="t.change" :class="cn('text-xs font-medium tracking-normal', toneClass[t.change.tone])" :title="`Compared with ${windowInfo.previous}`">
-                <span aria-hidden="true">{{ t.change.text }}</span><span class="sr-only">{{ t.change.words }} compared with {{ windowInfo.previous }}</span>
+      <div class="grid gap-2">
+        <section class="overflow-hidden rounded-xl border bg-card shadow-card" :aria-label="chart.title">
+          <div class="grid grid-cols-2 border-b lg:grid-cols-4" role="group" aria-label="Show in chart">
+            <button
+              v-for="(t, i) in tiles"
+              :key="t.field"
+              type="button"
+              :aria-pressed="field === t.field"
+              :title="t.hint"
+              :class="
+                cn(
+                  'group relative flex min-w-0 flex-col justify-start gap-2 px-5 py-4 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+                  i % 2 === 1 && 'border-l',
+                  i >= 2 && 'border-t lg:border-t-0',
+                  i > 0 && 'lg:border-l',
+                  field === t.field ? 'bg-muted/50 dark:bg-white/[0.04]' : 'hover:bg-muted/30 dark:hover:bg-white/[0.02]',
+                )
+              "
+              @click="field = t.field"
+            >
+              <span v-if="field === t.field" class="absolute inset-x-0 bottom-0 h-0.5 bg-foreground" aria-hidden="true" />
+              <span
+                :class="cn('text-[13px] font-medium', field === t.field ? 'text-foreground' : 'text-muted-foreground group-hover:text-foreground')"
+              >{{ t.label }}</span>
+              <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+                <span class="text-2xl leading-none font-semibold tracking-[-0.02em] tabular-nums sm:text-[28px]">
+                  <CompactCount v-if="t.count !== undefined" :n="t.count" /><template v-else>{{ t.value }}</template>
+                </span>
+                <span
+                  v-if="t.change"
+                  :class="cn('rounded-md px-1.5 py-0.5 text-xs font-medium tabular-nums', toneClass[t.change.tone])"
+                  :title="`Compared with ${windowInfo.previous}`"
+                >
+                  <span aria-hidden="true">{{ t.change.text }}</span><span class="sr-only">{{ t.change.words }} compared with {{ windowInfo.previous }}</span>
+                </span>
               </span>
-            </span>
-            <span class="mt-0.5 block text-xs text-muted-foreground"><template v-if="t.subCount !== undefined"><CompactCount :n="t.subCount" />{{ ' ' }}</template>{{ t.sub }}</span>
-          </button>
-        </div>
-        <p class="mt-2 text-xs text-muted-foreground">
-          {{ data.previous ? `Arrows compare with ${windowInfo.previous}.` : `No arrows yet: there are no complete numbers for ${windowInfo.previous}.` }} Days are UTC days.
-        </p>
-      </div>
+              <span class="block truncate text-xs text-muted-foreground tabular-nums"><template v-if="t.subCount !== undefined"><CompactCount :n="t.subCount" />{{ ' ' }}</template>{{ t.sub }}</span>
+            </button>
+          </div>
 
-      <Card>
-        <CardHeader>
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle>{{ chart.title }}</CardTitle>
+          <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 px-5 pt-4">
+            <div class="grid min-w-0 gap-0.5">
+              <h3 class="text-[15px] font-semibold tracking-tight">{{ chart.title }}</h3>
+              <p class="max-w-2xl text-xs text-muted-foreground">{{ chart.about }}</p>
+            </div>
             <RouterLink
               v-if="field === 'errors'"
               :to="{ name: 'app-logs', params: { slug } }"
-              class="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+              class="inline-flex shrink-0 items-center gap-1.5 rounded-md text-xs font-medium text-muted-foreground hover:text-foreground"
             >
               <ScrollText class="size-3.5" /> Open logs
             </RouterLink>
           </div>
-          <CardDescription class="text-xs">{{ chart.about }}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <p v-if="field === 'errors' && data.totals.errors === 0" class="flex h-48 items-center justify-center text-sm text-muted-foreground">No failed requests in {{ windowInfo.period }}.</p>
-          <p v-else-if="field === 'speed' && data.totals.timed === 0" class="flex h-48 items-center justify-center px-6 text-center text-sm text-muted-foreground">
-            No answer times yet. They are measured for pages people open from now on.
-          </p>
-          <TrafficChart v-else :points="data.points" :field="field" :granularity="data.granularity" />
-        </CardContent>
-      </Card>
+          <div class="px-3 pt-3 pb-4 sm:px-4">
+            <p v-if="field === 'errors' && data.totals.errors === 0" class="flex h-56 items-center justify-center text-sm text-muted-foreground">No failed requests in {{ windowInfo.period }}.</p>
+            <p v-else-if="field === 'speed' && data.totals.timed === 0" class="flex h-56 items-center justify-center px-6 text-center text-sm text-muted-foreground">
+              No answer times yet. They are measured for pages people open from now on.
+            </p>
+            <TrafficChart v-else :points="data.points" :field="field" :granularity="data.granularity" />
+          </div>
+        </section>
+        <p class="px-1 text-xs text-muted-foreground">
+          {{ data.previous ? `Arrows compare with ${windowInfo.previous}.` : `No arrows yet: there are no complete numbers for ${windowInfo.previous}.` }} Days are UTC days.
+        </p>
+      </div>
 
-      <p v-if="windowSel === '24h'" class="-mb-1 text-xs text-muted-foreground">The lists below count whole days: today and yesterday (UTC).</p>
-      <div class="grid gap-4 lg:grid-cols-2">
-        <TrafficList
-          title="Top pages"
-          hint="Pages people opened. Click one to open it."
-          unit="Views"
-          :rows="pages"
-          empty="No pages opened yet."
-          :more="data.pages.length >= TOP_N"
-          :fetch-all="allPages"
-          :description="windowInfo.lists"
-        />
-        <TrafficList
-          title="Came from"
-          hint="Sites with a link people followed to get here. Direct: typed in, a bookmark or an app."
-          unit="Visits"
-          :rows="referrers"
-          empty="No visits yet."
-          :more="data.referrers.length >= TOP_N"
-          :fetch-all="allReferrers"
-          :description="windowInfo.lists"
-        />
-        <TrafficList
-          title="Countries"
-          hint="Where visitors were, from their internet address. The address itself is not kept."
-          unit="Visitors"
-          extra-unit="Requests"
-          extra-hint="Everything asked for from there: pages, files, and requests from bots."
-          :rows="countries"
-          empty="No countries yet."
-          :more="data.countries.length >= TOP_N"
-          :fetch-all="allCountries"
-          :description="windowInfo.lists"
-        >
-          <template #footer>
-            Country data by
-            <a href="https://db-ip.com" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 hover:text-foreground">DB-IP.com</a>
-          </template>
-        </TrafficList>
-        <TrafficList
-          title="Missing pages"
-          hint="Addresses people asked for that do not exist. Fix the link or add a redirect. Odd ones like /wp-login.php are bots trying their luck."
-          unit="Times"
-          :rows="notFound"
-          empty="No missing pages or files."
-          :more="data.not_found.length >= TOP_N"
-          :fetch-all="allNotFound"
-          :description="windowInfo.lists"
-        />
+      <div class="grid gap-3">
+        <p v-if="windowSel === '24h'" class="px-1 text-xs text-muted-foreground">The lists below count whole days: today and yesterday (UTC).</p>
+        <div class="grid gap-6 lg:grid-cols-2">
+          <TrafficList
+            title="Top pages"
+            hint="Pages people opened. Click one to open it."
+            unit="Views"
+            :rows="pages"
+            empty="No pages opened yet."
+            :more="data.pages.length >= TOP_N"
+            :fetch-all="allPages"
+            :description="windowInfo.lists"
+          />
+          <TrafficList
+            title="Came from"
+            hint="Sites with a link people followed to get here. Direct: typed in, a bookmark or an app."
+            unit="Visits"
+            :rows="referrers"
+            empty="No visits yet."
+            :more="data.referrers.length >= TOP_N"
+            :fetch-all="allReferrers"
+            :description="windowInfo.lists"
+          />
+          <TrafficList
+            title="Countries"
+            hint="Where visitors were, from their internet address. The address itself is not kept."
+            unit="Visitors"
+            extra-unit="Requests"
+            extra-hint="Everything asked for from there: pages, files, and requests from bots."
+            :rows="countries"
+            empty="No countries yet."
+            :more="data.countries.length >= TOP_N"
+            :fetch-all="allCountries"
+            :description="windowInfo.lists"
+          >
+            <template #footer>
+              Country data by
+              <a href="https://db-ip.com" target="_blank" rel="noopener noreferrer" class="underline underline-offset-2 hover:text-foreground">DB-IP.com</a>
+            </template>
+          </TrafficList>
+          <TrafficList
+            title="Missing pages"
+            hint="Addresses people asked for that do not exist. Fix the link or add a redirect. Odd ones like /wp-login.php are bots trying their luck."
+            unit="Times"
+            :rows="notFound"
+            empty="No missing pages or files."
+            :more="data.not_found.length >= TOP_N"
+            :fetch-all="allNotFound"
+            :description="windowInfo.lists"
+          />
+        </div>
       </div>
 
       <Card>
-        <CardHeader>
-          <div class="flex items-baseline justify-between gap-2">
-            <CardTitle>All <CompactCount :n="data.totals.requests" /> requests</CardTitle>
-            <span class="text-xs text-muted-foreground">Last {{ windowInfo.label }}</span>
-          </div>
+        <CardHeader class="flex flex-row flex-wrap items-baseline justify-between gap-2">
+          <CardTitle class="tabular-nums">All <CompactCount :n="data.totals.requests" /> requests</CardTitle>
+          <span class="rounded-md border px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">Last {{ windowInfo.label }}</span>
         </CardHeader>
         <CardContent>
           <TrafficSplit :rows="splits" />

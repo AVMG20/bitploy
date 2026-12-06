@@ -26,7 +26,7 @@ const tab = computed<AdminTab>(() => (route.query.code && !route.query.tab ? 'gi
 </script>
 
 <template>
-  <div class="grid gap-5">
+  <div class="grid gap-6">
     <PageHeader title="Admin" />
     <AdminTabBar :tab="tab">
       <TabsContent value="users" class="pt-6"><AdminUsers /></TabsContent>

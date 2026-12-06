@@ -61,14 +61,14 @@ const otherCount = computed(() => (sessions.data.value ?? []).filter((s) => !s.c
     <Skeleton v-else-if="sessions.isPending.value" class="h-24 w-full" />
     <Card v-else class="gap-0 py-0">
       <ul class="divide-y">
-        <li v-for="s in sessions.data.value" :key="s.id" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
-          <div class="flex size-8 items-center justify-center rounded-lg border bg-muted/50"><component :is="/Mobile|Android|iPhone/.test(s.user_agent) ? Smartphone : Monitor" class="size-4 text-muted-foreground" /></div>
+        <li v-for="s in sessions.data.value" :key="s.id" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3.5">
+          <div class="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/50"><component :is="/Mobile|Android|iPhone/.test(s.user_agent) ? Smartphone : Monitor" class="size-4 text-muted-foreground" /></div>
           <div class="min-w-0">
-            <p class="text-sm font-medium">
+            <p class="flex flex-wrap items-center gap-2 text-sm font-medium">
               {{ deviceName(s.user_agent) }}
-              <Badge v-if="s.current" variant="secondary" class="ml-1">This device</Badge>
+              <Badge v-if="s.current" variant="outline" class="rounded-full border-brand/30 bg-brand/10 text-primary-text">This device</Badge>
             </p>
-            <p class="text-xs text-muted-foreground">{{ s.ip }} &middot; last active <RelativeTime :date="s.last_seen_at" /> &middot; logged in <RelativeTime :date="s.created_at" /></p>
+            <p class="text-xs text-muted-foreground"><span class="font-mono">{{ s.ip }}</span> &middot; last active <RelativeTime :date="s.last_seen_at" /> &middot; logged in <RelativeTime :date="s.created_at" /></p>
           </div>
           <Button v-if="!s.current" class="ml-auto" size="sm" variant="ghost" :disabled="revokeOne.isPending.value" :aria-label="`Log out ${deviceName(s.user_agent)}`" @click="revokeOne.mutate(s.id)">Log out</Button>
         </li>

@@ -91,8 +91,8 @@ const save = useMutation({
       <form class="grid gap-4" @submit.prevent="valid && changed.length && save.mutate()">
         <div v-for="f in FIELDS" :key="f.key" class="grid gap-1">
           <div class="flex items-center justify-between gap-3">
-            <label :for="`disk-${f.key}`" class="text-sm">{{ f.label }}</label>
-            <div class="inline-flex shrink-0 items-center rounded-md border shadow-xs focus-within:ring-[3px] focus-within:ring-ring/50">
+            <label :for="`disk-${f.key}`" class="text-[13px] font-medium">{{ f.label }}</label>
+            <div class="inline-flex shrink-0 items-center rounded-lg border border-input bg-card transition-colors focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50 dark:bg-input/30">
               <input
                 :id="`disk-${f.key}`"
                 v-model.number="form[f.key]"
@@ -103,7 +103,7 @@ const save = useMutation({
                 :data-testid="`disk-${f.key}`"
                 class="h-8 w-12 bg-transparent px-2 text-right text-sm tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
               />
-              <span class="w-16 pr-2.5 text-sm whitespace-nowrap text-muted-foreground">{{ f.unit }}</span>
+              <span class="w-16 pr-2.5 text-[13px] whitespace-nowrap text-muted-foreground">{{ f.unit }}</span>
             </div>
           </div>
           <span v-if="!inRange(f.key)" class="text-xs text-destructive">Between {{ f.min }} and {{ f.max }}.</span>
@@ -115,7 +115,7 @@ const save = useMutation({
           <Button type="submit" size="sm" :disabled="!valid || save.isPending.value">Save</Button>
           <Button type="button" size="sm" variant="ghost" :disabled="save.isPending.value" @click="reset">Undo</Button>
         </div>
-        <p v-if="gap" class="rounded-md bg-muted/50 px-3 py-2 text-xs text-muted-foreground">
+        <p v-if="gap" class="rounded-lg border bg-muted/40 px-3 py-2.5 text-xs leading-relaxed text-muted-foreground">
           Between {{ auto.min_free_percent }}% and {{ auto.builds_min_free_percent }}% free, builds are paused and bitploy deletes only build cache and unused
           images. The other steps start below {{ auto.min_free_percent }}%.
         </p>

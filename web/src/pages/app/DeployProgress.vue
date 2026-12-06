@@ -74,25 +74,32 @@ watch(
 </script>
 
 <template>
-  <Skeleton v-if="list.isPending.value" class="h-48 w-full" />
+  <Skeleton v-if="list.isPending.value" class="h-48 w-full rounded-xl" />
   <slot v-else-if="!latest" />
-  <Card v-else>
+  <Card v-else class="gap-4">
     <CardHeader>
       <CardTitle>{{ failed ? 'The deploy failed' : cancelled ? 'The build was cancelled' : latest.state === 'running' ? 'Your app is online' : 'Putting your app online' }}</CardTitle>
     </CardHeader>
     <CardContent class="grid gap-4">
-      <ol v-if="!failed && !cancelled" class="grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4 lg:grid-cols-7" aria-label="Deploy steps">
+      <ol v-if="!failed && !cancelled" class="grid grid-cols-2 gap-x-4 gap-y-3 text-[13px] sm:grid-cols-4 lg:grid-cols-7" aria-label="Deploy steps">
         <li
           v-for="(s, i) in STEPS"
           :key="s.state"
-          class="flex items-center gap-2"
+          class="grid gap-2"
           :class="i > step && latest.state !== 'running' ? 'text-muted-foreground' : ''"
           :aria-current="i === step ? 'step' : undefined"
         >
-          <Check v-if="i < step || latest.state === 'running'" class="size-4 shrink-0 text-success" />
-          <LoaderCircle v-else-if="i === step" class="size-4 shrink-0 animate-spin text-primary-text" />
-          <span v-else class="size-4 shrink-0 rounded-full border border-dashed" aria-hidden="true" />
-          <span :class="i === step && 'font-medium'">{{ s.label }}</span>
+          <span
+            class="h-1 rounded-full"
+            :class="i < step || latest.state === 'running' ? 'bg-success' : i === step ? 'bg-brand motion-safe:animate-pulse' : 'bg-muted'"
+            aria-hidden="true"
+          />
+          <span class="flex items-center gap-1.5">
+            <Check v-if="i < step || latest.state === 'running'" class="size-3.5 shrink-0 text-success" />
+            <LoaderCircle v-else-if="i === step" class="size-3.5 shrink-0 animate-spin text-primary-text" />
+            <span v-else class="size-3.5 shrink-0 rounded-full border border-dashed border-muted-foreground/50" aria-hidden="true" />
+            <span :class="i === step && 'font-medium text-foreground'">{{ s.label }}</span>
+          </span>
         </li>
       </ol>
 
@@ -100,7 +107,7 @@ watch(
 
       <div v-if="log.length" class="grid gap-1.5">
         <p class="text-xs font-medium text-muted-foreground">{{ failed ? 'The last lines of the log' : 'Log' }}</p>
-        <div ref="logEl" class="max-h-56 overflow-auto rounded-lg border bg-background/60 p-3 font-mono text-xs leading-relaxed"><LogLines :lines="log" /></div>
+        <div ref="logEl" class="max-h-56 overflow-auto rounded-lg border bg-muted/40 p-3 font-mono text-xs leading-relaxed dark:bg-white/[0.02]"><LogLines :lines="log" /></div>
       </div>
 
       <div v-if="failed || cancelled" class="flex flex-wrap items-center gap-2">
@@ -110,8 +117,8 @@ watch(
         <CopyForAiButton v-if="app && failed" :app="app" :deployment="latest" variant="outline" />
       </div>
 
-      <div class="flex flex-wrap items-center justify-end gap-2">
-        <Button as-child size="sm" variant="outline">
+      <div class="-mx-5 -mb-5 flex flex-wrap items-center justify-end gap-2 border-t bg-muted/40 px-5 py-3 dark:bg-white/[0.015]">
+        <Button as-child size="sm" variant="ghost" class="text-muted-foreground">
           <RouterLink :to="{ name: 'app-logs', params: { slug }, query: { kind: 'build' } }"><ScrollText /> Open the full build log</RouterLink>
         </Button>
         <Button as-child size="sm" variant="outline">

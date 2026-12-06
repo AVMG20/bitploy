@@ -35,6 +35,7 @@ import { useQueryParam } from '@/composables/useQueryParam'
 import { isMulti, serviceRole } from '@/lib/services'
 import { isServerDb } from '@/lib/dbvalue'
 import { mayDestroy, ownerOnlyTitle } from '@/lib/projects'
+import { quietDestructive } from '@/lib/utils'
 
 const props = defineProps<{ slug: string }>()
 const qc = useQueryClient()
@@ -475,7 +476,7 @@ const restoreText = computed(() => {
 </script>
 
 <template>
-  <div v-if="data" class="grid gap-4">
+  <div v-if="data" class="grid gap-6">
     <Card v-if="multi">
       <CardHeader class="flex flex-row flex-wrap items-start justify-between gap-x-4 gap-y-3">
         <div class="grid min-w-0 gap-1.5">
@@ -486,7 +487,7 @@ const restoreText = computed(() => {
           </CardDescription>
         </div>
         <Select v-if="volumes.length > 1" :model-value="vol?.name" @update:model-value="(v) => (picked = String(v) === volumes[0]?.name ? '' : String(v))">
-          <SelectTrigger class="w-56" aria-label="Volume"><SelectValue /></SelectTrigger>
+          <SelectTrigger class="w-full sm:w-56" aria-label="Volume"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem v-for="v in volumes" :key="v.name" :value="v.name">
               <span class="font-mono">{{ v.name }}</span> <span class="text-xs text-muted-foreground">of {{ v.service }}</span>
@@ -496,19 +497,19 @@ const restoreText = computed(() => {
       </CardHeader>
       <CardContent>
         <EmptyState v-if="!vol" :icon="HardDrive" title="This app has no saved files." description="No service has a volume, so what they write is lost on every restart and deploy. To keep files, add a volume in your compose file." />
-        <div v-else class="grid gap-2">
-          <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm">
-            <span class="text-muted-foreground">
+        <div v-else class="grid gap-3">
+          <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+            <span class="min-w-0 text-[13px] text-muted-foreground">
               <span class="font-mono text-foreground">{{ vol.name }}</span>, used by
               {{ volService ? `the ${serviceRole(volService).label.toLowerCase()} ` : '' }}<span class="font-mono text-foreground">{{ vol.service }}</span>
               at <span class="font-mono text-foreground">{{ vol.mount_path }}</span>
             </span>
-            <span class="shrink-0 font-semibold tabular-nums">
-              <template v-if="vol.used_mb !== null">{{ formatMB(vol.used_mb) }} <span class="font-normal text-muted-foreground">of {{ formatMB(vol.size_mb) }}</span></template>
-              <template v-else><span class="font-normal text-muted-foreground">Not measured yet, limit {{ formatMB(vol.size_mb) }}</span></template>
+            <span class="flex shrink-0 items-baseline gap-1.5 tabular-nums">
+              <template v-if="vol.used_mb !== null"><span class="text-2xl leading-none font-semibold tracking-[-0.02em]">{{ formatMB(vol.used_mb) }}</span> <span class="text-sm text-muted-foreground">of {{ formatMB(vol.size_mb) }}</span></template>
+              <template v-else><span class="text-sm text-muted-foreground">Not measured yet, limit {{ formatMB(vol.size_mb) }}</span></template>
             </span>
           </div>
-          <Progress class="[&>[data-slot=progress-indicator]]:bg-success" :model-value="pct(vol.used_mb ?? 0, vol.size_mb)" />
+          <Progress class="h-1.5" :model-value="pct(vol.used_mb ?? 0, vol.size_mb)" />
         </div>
       </CardContent>
     </Card>
@@ -520,15 +521,15 @@ const restoreText = computed(() => {
             {{ serviceName }} keeps its data in <span class="font-mono">{{ serviceMount }}</span>.
           </template>
           <div class="grid gap-4">
-            <div class="grid gap-2">
-              <div class="flex items-baseline justify-between gap-4 text-sm">
-                <span class="text-muted-foreground">In use</span>
-                <span class="shrink-0 font-semibold tabular-nums">
-                  <template v-if="data.volume_used_mb !== null">{{ formatMB(data.volume_used_mb) }} <span class="font-normal text-muted-foreground">of {{ formatMB(data.volume_mb) }}</span></template>
-                  <template v-else><span class="font-normal text-muted-foreground">Not measured yet, limit {{ formatMB(data.volume_mb) }}</span></template>
+            <div class="grid gap-3">
+              <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+                <span class="text-[13px] font-medium text-muted-foreground">In use</span>
+                <span class="flex shrink-0 items-baseline gap-1.5 tabular-nums">
+                  <template v-if="data.volume_used_mb !== null"><span class="text-2xl leading-none font-semibold tracking-[-0.02em]">{{ formatMB(data.volume_used_mb) }}</span> <span class="text-sm text-muted-foreground">of {{ formatMB(data.volume_mb) }}</span></template>
+                  <template v-else><span class="text-sm text-muted-foreground">Not measured yet, limit {{ formatMB(data.volume_mb) }}</span></template>
                 </span>
               </div>
-              <Progress class="[&>[data-slot=progress-indicator]]:bg-success" :model-value="pct(data.volume_used_mb ?? 0, data.volume_mb)" />
+              <Progress class="h-1.5" :model-value="pct(data.volume_used_mb ?? 0, data.volume_mb)" />
             </div>
             <FormField v-slot="{ componentField }" name="volume_gb">
               <FormItem class="sm:max-w-[calc(50%-0.5rem)]">
@@ -557,22 +558,22 @@ const restoreText = computed(() => {
         <FormCard title="Saved files">
           <template #description>Files your app saves in <span class="font-mono">/data</span>, like uploads or a database, are kept between deploys.</template>
           <div class="grid gap-4">
-            <div v-if="data.volume" class="grid gap-2">
-              <div class="flex items-baseline justify-between gap-4 text-sm">
-                <span class="text-muted-foreground">In use</span>
-                <span class="shrink-0 font-semibold tabular-nums">
-                  <template v-if="data.volume_used_mb !== null">{{ formatMB(data.volume_used_mb) }} <span class="font-normal text-muted-foreground">of {{ formatMB(data.volume_mb) }}</span></template>
-                  <template v-else><span class="font-normal text-muted-foreground">Not measured yet, limit {{ formatMB(data.volume_mb) }}</span></template>
+            <div v-if="data.volume" class="grid gap-3">
+              <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+                <span class="text-[13px] font-medium text-muted-foreground">In use</span>
+                <span class="flex shrink-0 items-baseline gap-1.5 tabular-nums">
+                  <template v-if="data.volume_used_mb !== null"><span class="text-2xl leading-none font-semibold tracking-[-0.02em]">{{ formatMB(data.volume_used_mb) }}</span> <span class="text-sm text-muted-foreground">of {{ formatMB(data.volume_mb) }}</span></template>
+                  <template v-else><span class="text-sm text-muted-foreground">Not measured yet, limit {{ formatMB(data.volume_mb) }}</span></template>
                 </span>
               </div>
-              <Progress class="[&>[data-slot=progress-indicator]]:bg-success" :model-value="pct(data.volume_used_mb ?? 0, data.volume_mb)" />
+              <Progress class="h-1.5" :model-value="pct(data.volume_used_mb ?? 0, data.volume_mb)" />
             </div>
 
-            <div class="flex flex-row items-center justify-between gap-4 rounded-lg border p-3">
+            <div class="flex flex-row items-center justify-between gap-4 rounded-lg border bg-muted/30 px-4 py-3 dark:bg-white/[0.02]">
               <div class="grid gap-1">
-                <Label for="keep-data">Keep saved files <span class="font-mono text-xs font-normal text-muted-foreground">/data</span></Label>
-                <p v-if="isStatic && !data.volume" class="text-[0.8rem] text-muted-foreground">Static sites have no saved files.</p>
-                <p v-else class="text-[0.8rem] text-muted-foreground">While this is on, each deploy takes the app offline for a few seconds.</p>
+                <Label for="keep-data" class="text-[13px]">Keep saved files <span class="rounded-md border bg-card px-1.5 py-0.5 font-mono text-[11px] font-normal text-muted-foreground">/data</span></Label>
+                <p v-if="isStatic && !data.volume" class="text-xs text-muted-foreground">Static sites have no saved files.</p>
+                <p v-else class="text-xs text-muted-foreground">While this is on, each deploy takes the app offline for a few seconds.</p>
               </div>
               <div class="flex shrink-0 items-center gap-2">
                 <Loader2 v-if="switching" class="size-4 animate-spin text-muted-foreground" />
@@ -605,7 +606,7 @@ const restoreText = computed(() => {
     <DataFiles v-if="multi && vol" :key="vol.name" :slug="slug" :running="data.status === 'running'" :volume="vol.name" :mount-path="vol.mount_path" :can-open-database="isFirstVolume" />
     <DataFiles v-else-if="!multi && data.volume && !service" :slug="slug" :running="data.status === 'running'" />
 
-    <p v-if="noBackupsText" class="px-1 text-sm text-muted-foreground" data-testid="no-backups">{{ noBackupsText }}</p>
+    <p v-if="noBackupsText" class="px-1 text-[13px] text-muted-foreground" data-testid="no-backups">{{ noBackupsText }}</p>
     <Card v-else id="backups" class="scroll-mt-4">
       <CardHeader class="flex flex-row flex-wrap items-center justify-between gap-x-4 gap-y-3">
         <div class="grid min-w-0 gap-1">
@@ -629,21 +630,21 @@ const restoreText = computed(() => {
         </div>
       </CardHeader>
       <CardContent class="grid gap-4">
-        <Alert v-if="restoring">
-          <Loader2 class="animate-spin" />
+        <Alert v-if="restoring" class="rounded-xl border-brand/30 bg-brand/6 px-4 py-3">
+          <Loader2 class="animate-spin text-primary-text" />
           <AlertTitle>Restoring a backup...</AlertTitle>
           <AlertDescription>{{ !restoringDump && list?.restore?.app_restarts ? 'The app restarts when it is done. ' : '' }}This can take a few minutes.</AlertDescription>
         </Alert>
-        <Alert v-else-if="failedRestore" variant="destructive">
+        <Alert v-else-if="failedRestore" variant="destructive" class="rounded-xl border-destructive/30 bg-destructive/6 px-4 py-3">
           <AlertTitle>The backup was not restored.</AlertTitle>
           <AlertDescription>
             <p>{{ failedRestore.error }}</p>
-            <button type="button" class="w-fit underline" :disabled="dismissRestore.isPending.value" @click="dismissRestore.mutate()">Dismiss</button>
+            <button type="button" class="mt-1 w-fit font-medium underline underline-offset-4" :disabled="dismissRestore.isPending.value" @click="dismissRestore.mutate()">Dismiss</button>
           </AlertDescription>
         </Alert>
 
         <FormScope v-if="hasData && list && (!multi || isFirstVolume)" :form="backupForm">
-          <form class="grid gap-4 sm:grid-cols-2 sm:items-start" novalidate @submit.prevent="submitSettings">
+          <form class="grid gap-4 rounded-lg border bg-muted/30 p-4 sm:grid-cols-2 sm:items-start dark:bg-white/[0.02]" novalidate @submit.prevent="submitSettings">
             <FormField v-slot="{ componentField }" name="schedule">
               <FormItem>
                 <FormLabel>Automatic backups</FormLabel>
@@ -658,7 +659,7 @@ const restoreText = computed(() => {
                     <SelectItem value="monthly">Every month</SelectItem>
                   </SelectContent>
                 </Select>
-                <FormDescription>
+                <FormDescription class="text-xs">
                   {{ scheduleHint }}
                   <template v-if="nextAt"> Next: <template v-if="nextIsPast">soon</template><RelativeTime v-else :date="nextAt" />.</template>
                 </FormDescription>
@@ -685,7 +686,7 @@ const restoreText = computed(() => {
                   </FormItem>
                 </FormField>
               </div>
-              <p v-if="backupForm.errors.value.keep" class="text-[0.8rem] font-medium text-destructive">{{ backupForm.errors.value.keep }}</p>
+              <p v-if="backupForm.errors.value.keep" class="text-xs font-medium text-destructive">{{ backupForm.errors.value.keep }}</p>
             </div>
             <div class="flex justify-end sm:col-span-2">
               <Button type="submit" :disabled="saveSettings.isPending.value || !backupForm.meta.value.dirty">
@@ -696,7 +697,7 @@ const restoreText = computed(() => {
         </FormScope>
 
         <QueryError v-if="backups.isError.value && !list" :error="backups.error.value" @retry="backups.refetch()" />
-        <Skeleton v-else-if="!list" class="h-24 w-full" />
+        <Skeleton v-else-if="!list" class="h-24 w-full rounded-lg" />
         <EmptyState
           v-else-if="!list.items.length && !hasData && !multi"
           :icon="HardDrive"
@@ -711,21 +712,24 @@ const restoreText = computed(() => {
           title="No backups yet."
           :description="multi && !isFirstVolume ? 'Back up now. Automatic backups cover every volume.' : 'Back up now, or let the automatic backups above make one.'"
         />
-        <p v-else-if="!list.items.length" class="text-sm text-muted-foreground">Nothing to back up: this app has no saved files.</p>
-        <ul v-else class="divide-y rounded-lg border">
-          <li v-for="b in list.items" :key="b.id" class="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5">
+        <p v-else-if="!list.items.length" class="text-[13px] text-muted-foreground">Nothing to back up: this app has no saved files.</p>
+        <ul v-else class="divide-y overflow-hidden rounded-lg border">
+          <li v-for="b in list.items" :key="b.id" class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 transition-colors hover:bg-muted/40">
+            <span class="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground" aria-hidden="true">
+              <Archive class="size-4" />
+            </span>
             <div class="flex min-w-0 flex-[1_1_16rem] flex-wrap items-center gap-x-3 gap-y-1">
               <span class="text-sm font-medium"><RelativeTime :date="b.created_at" /></span>
-              <span class="hidden text-sm text-muted-foreground sm:inline">{{ formatDateTime(b.created_at) }}</span>
+              <span class="hidden text-[13px] text-muted-foreground tabular-nums sm:inline">{{ formatDateTime(b.created_at) }}</span>
               <span v-if="multi && b.volume" class="font-mono text-xs text-muted-foreground">{{ b.volume }}</span>
               <Badge variant="secondary">{{ kindLabel[b.kind] }}</Badge>
               <Badge v-if="b.format === 'dump'" variant="outline" :title="b.tool || undefined">Dump</Badge>
               <Badge v-else-if="dumpTool" variant="outline">Files</Badge>
-              <span v-if="b.status === 'running'" class="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+              <span v-if="b.status === 'running'" class="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground">
                 <Loader2 class="size-3.5 animate-spin" /> Working...
               </span>
-              <span v-else-if="b.status === 'failed'" class="min-w-0 text-sm text-destructive">{{ b.error || 'This backup failed.' }}</span>
-              <span v-else class="text-sm whitespace-nowrap text-muted-foreground tabular-nums">{{ formatBytes(b.size_bytes) }}</span>
+              <span v-else-if="b.status === 'failed'" class="min-w-0 text-[13px] text-destructive">{{ b.error || 'This backup failed.' }}</span>
+              <span v-else class="text-[13px] whitespace-nowrap text-muted-foreground tabular-nums">{{ formatBytes(b.size_bytes) }}</span>
             </div>
             <div class="ml-auto flex gap-1">
               <template v-if="b.status === 'ready'">
@@ -747,7 +751,7 @@ const restoreText = computed(() => {
                 v-if="b.status !== 'running'"
                 size="icon-sm"
                 variant="ghost"
-                class="text-muted-foreground hover:text-destructive"
+                :class="quietDestructive"
                 :disabled="working || !owner"
                 :title="owner ? 'Delete' : ownerOnlyTitle('delete backups')"
                 :aria-label="`Delete the backup from ${formatDateTime(b.created_at)}`"
@@ -786,8 +790,8 @@ const restoreText = computed(() => {
       @confirm="toDelete && remove.mutate(toDelete.id)"
     />
   </div>
-  <div v-else class="grid gap-4">
-    <Skeleton class="h-48 w-full" />
-    <Skeleton class="h-64 w-full" />
+  <div v-else class="grid gap-6">
+    <Skeleton class="h-48 w-full rounded-xl" />
+    <Skeleton class="h-64 w-full rounded-xl" />
   </div>
 </template>

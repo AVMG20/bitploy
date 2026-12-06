@@ -46,12 +46,12 @@ const rows = computed(() => {
   <div class="overflow-x-auto rounded-xl border bg-card shadow-card" data-testid="project-apps-table">
     <Table :class="showVisitors ? 'min-w-[620px]' : 'min-w-[520px]'">
       <TableHeader>
-        <TableRow class="hover:bg-transparent">
-          <SortableHead label="App" :active="sort.key.value === 'name'" :desc="sort.desc.value" @sort="sort.toggle('name')" />
+        <TableRow class="bg-muted/40 hover:bg-muted/40 dark:bg-white/[0.02] dark:hover:bg-white/[0.02]">
+          <SortableHead class="pl-4" label="App" :active="sort.key.value === 'name'" :desc="sort.desc.value" @sort="sort.toggle('name')" />
           <SortableHead label="Status" :active="sort.key.value === 'status'" :desc="sort.desc.value" @sort="sort.toggle('status')" />
-          <TableHead class="uppercase">Reached at</TableHead>
-          <TableHead v-if="showVisitors" class="text-right uppercase" title="People who opened the app today">Visitors today</TableHead>
-          <SortableHead label="Last deploy" :active="sort.key.value === 'deploy'" :desc="sort.desc.value" @sort="sort.toggle('deploy')" />
+          <TableHead>Reached at</TableHead>
+          <TableHead v-if="showVisitors" class="text-right" title="People who opened the app today">Visitors today</TableHead>
+          <SortableHead class="pr-4" label="Last deploy" :active="sort.key.value === 'deploy'" :desc="sort.desc.value" @sort="sort.toggle('deploy')" />
         </TableRow>
       </TableHeader>
       <TableBody>

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import { ArrowRight } from 'lucide-vue-next'
+import { ArrowRight, ChevronRight } from 'lucide-vue-next'
 import RelativeTime from '@/components/RelativeTime.vue'
 import { Progress } from '@/components/ui/progress'
 import { useAppMetrics } from '@/composables/queries'
@@ -31,59 +31,63 @@ const dep = computed(() => props.app.current_deployment)
 </script>
 
 <template>
-  <div class="grid gap-4">
+  <div class="grid gap-6">
     <div class="grid grid-cols-2 overflow-hidden rounded-xl border bg-card shadow-card lg:grid-cols-4">
-      <div class="border-b p-4 lg:border-b-0">
-        <p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">Services</p>
-        <p class="mt-1 text-xl font-semibold tracking-tight tabular-nums">
-          {{ runningCount }} <span class="text-sm font-normal tracking-normal text-muted-foreground">of {{ app.services.length }} running</span>
+      <div class="grid content-start gap-3 border-b px-5 py-4 lg:border-b-0">
+        <p class="text-[13px] font-medium text-muted-foreground">Services</p>
+        <p class="flex items-baseline gap-1.5 tabular-nums">
+          <span class="text-2xl leading-none font-semibold tracking-[-0.02em]">{{ runningCount }}</span>
+          <span class="text-[13px] text-muted-foreground">of {{ app.services.length }} running</span>
         </p>
       </div>
-      <div class="border-b border-l p-4 lg:border-b-0">
-        <p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">Memory now</p>
-        <p class="mt-1 text-xl font-semibold tracking-tight tabular-nums">
-          {{ live ? formatMB(live.memory_mb) : '-' }}
-          <span class="text-sm whitespace-nowrap font-normal tracking-normal text-muted-foreground">of {{ formatMB(memoryMB) }}</span>
+      <div class="grid content-start gap-3 border-b border-l px-5 py-4 lg:border-b-0">
+        <p class="text-[13px] font-medium text-muted-foreground">Memory now</p>
+        <p class="flex items-baseline gap-1.5 tabular-nums">
+          <span class="text-2xl leading-none font-semibold tracking-[-0.02em]">{{ live ? formatMB(live.memory_mb) : '-' }}</span>
+          <span class="truncate text-[13px] whitespace-nowrap text-muted-foreground">of {{ formatMB(memoryMB) }}</span>
         </p>
-        <Progress class="mt-2 [&>[data-slot=progress-indicator]]:bg-success" :model-value="live ? pct(live.memory_mb, memoryMB) : 0" />
+        <Progress class="h-1.5" :model-value="live ? pct(live.memory_mb, memoryMB) : 0" />
       </div>
-      <div class="p-4 lg:border-l">
-        <p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">CPU now</p>
-        <p class="mt-1 text-xl font-semibold tracking-tight tabular-nums">
-          {{ live ? formatCPU(cpuFromPercent(live.cpu)).replace(' CPU', '') : '-' }}
-          <span class="text-sm font-normal tracking-normal text-muted-foreground" :title="CPU_HINT">of {{ formatCPU(cpuLimit) }}</span>
+      <div class="grid content-start gap-3 px-5 py-4 lg:border-l">
+        <p class="text-[13px] font-medium text-muted-foreground">CPU now</p>
+        <p class="flex items-baseline gap-1.5 tabular-nums">
+          <span class="text-2xl leading-none font-semibold tracking-[-0.02em]">{{ live ? formatCPU(cpuFromPercent(live.cpu)).replace(' CPU', '') : '-' }}</span>
+          <span class="truncate text-[13px] text-muted-foreground" :title="CPU_HINT">of {{ formatCPU(cpuLimit) }}</span>
         </p>
-        <Progress class="mt-2" :model-value="live ? pct(cpuFromPercent(live.cpu), cpuLimit) : 0" />
+        <Progress class="h-1.5" :model-value="live ? pct(cpuFromPercent(live.cpu), cpuLimit) : 0" />
       </div>
-      <RouterLink :to="{ name: 'app-storage', params: { slug: app.slug } }" class="border-l p-4 transition-colors hover:bg-muted/40">
-        <p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">Saved files</p>
-        <p class="mt-1 text-xl font-semibold tracking-tight tabular-nums">
-          <template v-if="!app.volumes.length"><span class="text-sm font-normal tracking-normal text-muted-foreground">None</span></template>
+      <RouterLink :to="{ name: 'app-storage', params: { slug: app.slug } }" class="group grid content-start gap-3 border-l px-5 py-4 transition-colors hover:bg-muted/50">
+        <p class="inline-flex items-center gap-1 text-[13px] font-medium text-muted-foreground group-hover:text-foreground">
+          Saved files
+          <ChevronRight class="size-3.5 opacity-0 transition-all group-hover:translate-x-0.5 group-hover:opacity-100" aria-hidden="true" />
+        </p>
+        <p class="flex items-baseline gap-1.5 tabular-nums">
+          <template v-if="!app.volumes.length"><span class="text-[13px] text-muted-foreground">None</span></template>
           <template v-else>
-            {{ measured ? formatMB(storedMB) : '-' }}
-            <span class="text-sm font-normal tracking-normal text-muted-foreground">of {{ formatMB(storedLimit) }}</span>
+            <span class="text-2xl leading-none font-semibold tracking-[-0.02em]">{{ measured ? formatMB(storedMB) : '-' }}</span>
+            <span class="truncate text-[13px] text-muted-foreground">of {{ formatMB(storedLimit) }}</span>
           </template>
         </p>
-        <p v-if="app.volumes.length" class="mt-1 text-xs text-muted-foreground">In {{ app.volumes.length === 1 ? '1 volume' : `${app.volumes.length} volumes` }}, kept between deploys</p>
+        <p v-if="app.volumes.length" class="text-xs text-muted-foreground">In {{ app.volumes.length === 1 ? '1 volume' : `${app.volumes.length} volumes` }}, kept between deploys</p>
       </RouterLink>
     </div>
 
     <section class="grid gap-3" aria-labelledby="services-title">
       <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="services-title" class="text-sm font-medium">What runs in this app</h2>
+        <h2 id="services-title" class="text-[15px] font-semibold tracking-tight">What runs in this app</h2>
         <p class="text-xs text-muted-foreground">Open a service to see its logs, usage and settings.</p>
       </div>
-      <div class="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+      <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         <ServiceCard v-for="s in services" :key="s.name" :app="app" :service="s" />
       </div>
     </section>
 
-    <div v-if="dep" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-4 py-3 text-sm shadow-card">
+    <div v-if="dep" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-5 py-3.5 text-sm shadow-card">
       <p class="min-w-0 text-muted-foreground">
         <span class="font-medium text-foreground">{{ versionLabel(dep.seq) }}</span> is live, deployed <RelativeTime :date="dep.finished_at ?? dep.queued_at" />.
       </p>
-      <RouterLink :to="{ name: 'app-deployments', params: { slug: app.slug } }" class="inline-flex items-center gap-1 text-xs font-medium hover:underline">
-        All deployments <ArrowRight class="size-3.5" />
+      <RouterLink :to="{ name: 'app-deployments', params: { slug: app.slug } }" class="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground">
+        All deployments <ArrowRight class="size-3.5" aria-hidden="true" />
       </RouterLink>
     </div>
   </div>

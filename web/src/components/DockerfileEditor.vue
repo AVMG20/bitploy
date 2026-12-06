@@ -33,7 +33,7 @@ function syncScroll(e: Event) {
 </script>
 
 <template>
-  <div :class="cn('relative rounded-lg bg-card dark:bg-input/30', disabled && 'bg-input/50 opacity-50 dark:bg-input/80')">
+  <div :class="cn('relative rounded-lg bg-muted/30 dark:bg-input/30', disabled && 'bg-input/50 opacity-50 dark:bg-input/80')">
     <!-- The code's extra room (pr-6 pb-6) lets the copy scroll as far as the textarea, whose scrollbars take space. -->
     <pre
       ref="underlay"
@@ -52,7 +52,7 @@ function syncScroll(e: Event) {
       autocomplete="off"
       spellcheck="false"
       wrap="off"
-      class="relative max-h-96 min-h-32 resize-y overflow-auto bg-transparent font-mono text-xs leading-relaxed whitespace-pre text-transparent caret-foreground selection:bg-primary/25 selection:text-transparent disabled:bg-transparent disabled:opacity-100 md:text-xs dark:bg-transparent dark:disabled:bg-transparent [font-variant-ligatures:none]"
+      class="relative max-h-96 min-h-32 resize-y overflow-auto bg-transparent font-mono text-xs leading-relaxed whitespace-pre text-transparent caret-foreground selection:bg-brand/25 selection:text-transparent disabled:bg-transparent disabled:opacity-100 md:text-xs dark:bg-transparent dark:disabled:bg-transparent [font-variant-ligatures:none]"
       @scroll="syncScroll"
       @blur="$emit('blur')"
     />

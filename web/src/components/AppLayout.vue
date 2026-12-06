@@ -76,7 +76,7 @@ watch(
   <SidebarProvider>
     <AppSidebar />
     <SidebarInset ref="panel" class="min-w-0 md:h-[calc(100svh-1rem)] md:overflow-y-auto">
-      <header class="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b bg-background/85 px-3 backdrop-blur-md md:px-4">
+      <header class="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b border-border/70 bg-background/80 px-3 backdrop-blur-xl md:rounded-t-xl md:px-4">
         <SidebarTrigger class="text-muted-foreground" />
         <span class="mr-1 h-4 w-px bg-border" aria-hidden="true" />
         <nav aria-label="Breadcrumb" class="flex min-w-0 items-center gap-1 text-sm">
@@ -97,7 +97,7 @@ watch(
                   <RouterLink :to="sameTab(a)">
                     <StatusDot :status="a.status" :building="phaseOf([a])" />
                     <span class="min-w-0 flex-1 truncate">{{ a.name }}</span>
-                    <span v-if="aliasOf(a) !== a.name" class="truncate font-mono text-xs text-muted-foreground">{{ aliasOf(a) }}</span>
+                    <span v-if="aliasOf(a) !== a.name" class="truncate text-xs text-muted-foreground">{{ aliasOf(a) }}</span>
                     <Check v-if="a.slug === slug" class="size-3.5" />
                   </RouterLink>
                 </DropdownMenuItem>
@@ -120,7 +120,7 @@ watch(
           <Search class="size-4" />
         </button>
       </header>
-      <main :class="['mx-auto w-full flex-1 px-4 py-6 md:px-8 md:py-8', route.meta.wide ? 'max-w-[110rem]' : 'max-w-6xl']">
+      <main :class="['mx-auto w-full flex-1 px-4 py-6 md:px-10 md:py-10', route.meta.wide ? 'max-w-[110rem]' : route.name === 'overview' ? 'max-w-[84rem]' : 'max-w-6xl']">
         <RouterView />
       </main>
     </SidebarInset>

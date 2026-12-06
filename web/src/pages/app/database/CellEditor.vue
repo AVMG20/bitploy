@@ -81,7 +81,7 @@ function onBlur() {
 
 <template>
   <div :class="multiline ? 'relative min-h-5' : 'flex min-w-40 items-center gap-1'" @keydown.esc.stop>
-    <div v-if="multiline" class="absolute -top-1.5 -left-2 z-20 grid w-[min(28rem,75vw)] gap-1.5 rounded-lg border bg-popover p-1.5 shadow-lg ring-2 ring-ring/40">
+    <div v-if="multiline" class="absolute -top-1.5 -left-2 z-20 grid w-[min(28rem,75vw)] gap-1.5 rounded-lg border bg-popover p-1.5 shadow-raised ring-2 ring-ring/40">
       <textarea
         ref="field"
         v-model="text"
@@ -94,7 +94,7 @@ function onBlur() {
       />
       <div class="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
         <span class="font-sans">Ctrl/Cmd+Enter saves &middot; Esc cancels</span>
-        <button v-if="!column.notnull" type="button" class="rounded border px-1.5 py-0.5 font-sans font-medium hover:bg-muted hover:text-foreground" @mousedown.prevent @click="setNull">NULL</button>
+        <button v-if="!column.notnull" type="button" class="rounded-md border px-1.5 py-0.5 font-sans font-medium transition-colors hover:bg-muted hover:text-foreground" @mousedown.prevent @click="setNull">NULL</button>
       </div>
       <p v-if="error" class="font-sans text-[11px] font-medium text-destructive">{{ error }}</p>
     </div>
@@ -102,7 +102,7 @@ function onBlur() {
       <input
         ref="field"
         v-model="text"
-        class="h-6 min-w-0 flex-1 rounded border bg-card px-1.5 font-mono text-[13px] outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
+        class="h-6 min-w-0 flex-1 rounded-md border bg-card px-1.5 font-mono text-[13px] outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
         :class="error && 'border-destructive'"
         :aria-label="`Value of ${column.name}`"
         :aria-invalid="!!error"
@@ -113,7 +113,7 @@ function onBlur() {
         @keydown="onKey"
         @blur="onBlur"
       />
-      <button v-if="!column.notnull" type="button" class="shrink-0 rounded border px-1 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground" title="Set to NULL" @mousedown.prevent @click="setNull">NULL</button>
+      <button v-if="!column.notnull" type="button" class="h-6 shrink-0 rounded-md border bg-card px-1.5 font-sans text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground" title="Set to NULL" @mousedown.prevent @click="setNull">NULL</button>
     </template>
   </div>
 </template>

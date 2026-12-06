@@ -10,13 +10,13 @@ defineEmits<{ retry: [] }>()
 </script>
 
 <template>
-  <Alert variant="destructive">
+  <Alert variant="destructive" class="rounded-xl border-destructive/30 bg-destructive/6 px-4 py-3">
     <TriangleAlert />
     <AlertTitle>The latest refresh failed: {{ friendlyError(error).message }}</AlertTitle>
     <AlertDescription>
       <p v-if="friendlyError(error).hint">{{ friendlyError(error).hint }}</p>
-      <p class="text-muted-foreground">What you see may be out of date.</p>
-      <Button class="mt-2" variant="outline" size="sm" @click="$emit('retry')">Try again</Button>
+      <p class="text-xs text-muted-foreground">What you see may be out of date.</p>
+      <Button class="mt-2 bg-card" variant="outline" size="sm" @click="$emit('retry')">Try again</Button>
     </AlertDescription>
   </Alert>
 </template>

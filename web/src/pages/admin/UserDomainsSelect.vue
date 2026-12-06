@@ -52,14 +52,14 @@ const label = computed(() => {
     <span v-if="user.role === 'admin'" class="px-2 text-xs whitespace-nowrap text-muted-foreground">All domains</span>
     <DropdownMenu v-else>
       <DropdownMenuTrigger as-child>
-        <Button size="sm" variant="outline" :aria-label="`Domains for ${user.name}`" :disabled="save.isPending.value">
-          {{ label }} <ChevronDown class="size-3.5" />
+        <Button size="sm" variant="outline" class="tabular-nums" :aria-label="`Domains for ${user.name}`" :disabled="save.isPending.value">
+          {{ label }} <ChevronDown class="size-3.5 text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" class="w-72">
         <DropdownMenuLabel class="text-xs font-normal text-muted-foreground">Where {{ user.name }} can put apps</DropdownMenuLabel>
         <DropdownMenuCheckboxItem :model-value="true" disabled>
-          <span class="truncate font-mono text-[13px]">{{ domains.data.value?.items.find((d) => d.default)?.domain }}</span>
+          <span class="truncate text-[13px]">{{ domains.data.value?.items.find((d) => d.default)?.domain }}</span>
           <span class="ml-auto text-xs text-muted-foreground">always</span>
         </DropdownMenuCheckboxItem>
         <DropdownMenuCheckboxItem
@@ -70,7 +70,7 @@ const label = computed(() => {
           @update:model-value="(v: boolean | 'indeterminate') => toggle(d.id, v === true)"
           @select="(e: Event) => e.preventDefault()"
         >
-          <span class="truncate font-mono text-[13px]">{{ d.domain }}</span>
+          <span class="truncate text-[13px]">{{ d.domain }}</span>
         </DropdownMenuCheckboxItem>
         <DropdownMenuSeparator />
         <p class="px-2 py-1.5 text-xs text-muted-foreground">Taking a domain away does not move apps that already use it.</p>

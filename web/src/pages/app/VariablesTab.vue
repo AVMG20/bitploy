@@ -311,7 +311,7 @@ const importAll = useMutation({
           <CardTitle>{{ service ? 'Variables' : serverApp ? `This ${serverWhat}'s own variables` : 'Environment variables' }}</CardTitle>
           <CardDescription v-if="serverApp">{{ serverBlurb }}</CardDescription>
           <CardDescription v-else-if="scope">
-            Only <span class="font-mono">{{ scope }}</span> gets these. One with the same name as a shared variable wins over it. A change applies after a restart.
+            Only <span class="font-medium text-foreground">{{ scope }}</span> gets these. One with the same name as a shared variable wins over it. A change applies after a restart.
           </CardDescription>
           <CardDescription v-else-if="multi">
             Every service of this app gets these. Hidden values are never shown again. A change applies after a restart, or on the next deploy when the build reads it.
@@ -337,17 +337,17 @@ const importAll = useMutation({
             :key="o.value"
             type="button"
             :aria-pressed="scope === o.value"
-            class="inline-flex h-8 items-center gap-1.5 rounded-md border px-2.5 text-xs text-muted-foreground transition-colors hover:bg-accent aria-pressed:border-primary/40 aria-pressed:bg-primary/10 aria-pressed:text-foreground"
+            class="inline-flex h-8 items-center gap-1.5 rounded-lg border bg-card px-2.5 text-xs text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground aria-pressed:border-foreground/60 aria-pressed:bg-muted/50 aria-pressed:text-foreground"
             @click="pickedScope = o.value"
           >
-            <span :class="o.value && 'font-mono'" class="font-medium text-foreground">{{ o.label }}</span>
+            <span class="font-medium text-foreground">{{ o.label }}</span>
             <span>{{ o.sub }}</span>
-            <span v-if="o.count" class="rounded bg-muted px-1 tabular-nums">{{ o.count }}</span>
+            <span v-if="o.count" class="rounded-md bg-muted px-1.5 tabular-nums">{{ o.count }}</span>
           </button>
         </div>
 
         <FormScope :form="addForm">
-          <form id="env-add" class="grid gap-3 rounded-lg border bg-muted/30 p-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] sm:items-start" novalidate @submit.prevent="submitAdd">
+          <form id="env-add" class="grid gap-3 rounded-lg border bg-muted/30 p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] sm:items-start dark:bg-white/[0.02]" novalidate @submit.prevent="submitAdd">
             <FormField v-slot="{ componentField }" name="name">
               <FormItem>
                 <FormLabel>Name</FormLabel>
@@ -385,12 +385,12 @@ const importAll = useMutation({
                 v-for="sg in suggestions"
                 :key="sg.app.id"
                 type="button"
-                class="rounded-md border bg-card px-1.5 py-0.5 font-mono text-[11px] text-foreground/85 transition-colors hover:border-foreground/30"
+                class="inline-flex items-center gap-1 rounded-md border bg-card px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
                 :title="`Fills in ${sg.name}=${sg.value}`"
                 @click="pickSuggestion(sg)"
               >
-{{ sg.name }} from {{ aliasOf(sg.app) }}
-</button>
+                <span class="font-mono text-foreground/85">{{ sg.name }}</span> from {{ aliasOf(sg.app) }}
+              </button>
             </div>
             <p v-if="addingExisting" class="text-xs text-muted-foreground sm:col-span-3">
               <span class="font-mono">{{ addForm.values.name?.trim() }}</span> already exists. Saving replaces its value.
@@ -399,7 +399,7 @@ const importAll = useMutation({
         </FormScope>
 
         <QueryError v-if="env.isError.value" :error="env.error.value" @retry="env.refetch()" />
-        <Skeleton v-else-if="env.isPending.value" class="h-24 w-full" />
+        <Skeleton v-else-if="env.isPending.value" class="h-24 w-full rounded-lg" />
         <EmptyState
           v-else-if="!list.length && !inherited.length"
           :icon="KeyRound"
@@ -408,18 +408,18 @@ const importAll = useMutation({
         />
         <template v-else>
           <ListSearch v-if="list.length + inherited.length > 6" v-model="search" class="sm:max-w-xs" placeholder="Find a variable" label="Find a variable" />
-          <p v-if="!shown.length && list.length" class="flex items-center gap-2 py-6 text-sm text-muted-foreground"><SearchX class="size-4" /> No variable is called “{{ search.trim() }}”.</p>
-          <p v-else-if="!list.length" class="text-sm text-muted-foreground">No variables of its own yet.</p>
-          <ul v-else class="divide-y rounded-lg border">
-            <li v-for="v in shown" :key="v.name" class="px-3 py-2">
+          <p v-if="!shown.length && list.length" class="flex items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-[13px] text-muted-foreground"><SearchX class="size-4" /> No variable is called “{{ search.trim() }}”.</p>
+          <p v-else-if="!list.length" class="text-[13px] text-muted-foreground">No variables of its own yet.</p>
+          <ul v-else class="divide-y overflow-hidden rounded-lg border">
+            <li v-for="v in shown" :key="v.name" class="px-4 py-2.5 transition-colors hover:bg-muted/40">
               <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span class="font-mono text-sm font-medium break-all">{{ v.name }}</span>
-                <span v-if="valueParts(v)" class="inline-flex min-w-0 flex-wrap items-center gap-0.5 font-mono text-sm text-muted-foreground">
+                <span class="font-mono text-[13px] font-medium break-all">{{ v.name }}</span>
+                <span v-if="valueParts(v)" class="inline-flex min-w-0 flex-wrap items-center gap-0.5 font-mono text-[13px] text-muted-foreground">
                   <template v-for="(part, i) in valueParts(v)!" :key="i">
                     <RouterLink
                       v-if="'ref' in part && byAlias.get(part.ref.app)"
                       :to="appRoute(byAlias.get(part.ref.app)!)"
-                      class="inline-flex items-center gap-1 rounded-md border bg-muted px-1.5 py-0.5 text-xs text-foreground hover:bg-accent"
+                      class="inline-flex items-center gap-1 rounded-md border border-brand/30 bg-brand/8 px-1.5 py-0.5 text-xs text-primary-text transition-colors hover:bg-brand/15"
                       :title="`${part.ref.variable} of ${part.ref.app}, kept up to date by bitploy`"
                     ><span>{{ part.ref.app }}</span><span class="text-muted-foreground">.</span>{{ part.ref.variable }}</RouterLink>
                     <span v-else-if="'ref' in part" class="rounded-md border border-dashed px-1.5 py-0.5 text-xs" :title="`No app called ${part.ref.app} in this project`">{{ part.ref.raw }}</span>
@@ -427,8 +427,8 @@ const importAll = useMutation({
                     <span v-else>{{ part.text }}</span>
                   </template>
                 </span>
-                <span v-else-if="v.value !== undefined" class="min-w-0 max-w-full truncate font-mono text-sm text-muted-foreground sm:max-w-md" :title="v.value">{{ v.value }}</span>
-                <span v-else class="inline-flex items-center gap-1 font-mono text-sm text-muted-foreground" title="Hidden: the value is never shown again">
+                <span v-else-if="v.value !== undefined" class="min-w-0 max-w-full truncate font-mono text-[13px] text-muted-foreground sm:max-w-md" :title="v.value">{{ v.value }}</span>
+                <span v-else class="inline-flex items-center gap-1 font-mono text-[13px] text-muted-foreground" title="Hidden: the value is never shown again">
                   {{ v.masked }}<Lock class="size-3" />
                 </span>
                 <span class="text-xs text-muted-foreground">changed <RelativeTime :date="v.updated_at" /></span>
@@ -471,11 +471,11 @@ const importAll = useMutation({
           </ul>
           <div v-if="shownInherited.length" class="grid gap-2">
             <p class="text-xs text-muted-foreground">Also gets {{ shownInherited.length === 1 ? 'this shared variable' : `these ${shownInherited.length} shared variables` }}. Change them under Shared.</p>
-            <ul class="divide-y rounded-lg border border-dashed">
-              <li v-for="v in shownInherited" :key="v.name" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2" :class="names.has(v.name) && 'opacity-60'">
-                <span class="font-mono text-sm break-all" :class="names.has(v.name) && 'line-through'">{{ v.name }}</span>
-                <span class="min-w-0 max-w-full truncate font-mono text-sm text-muted-foreground sm:max-w-md" :title="v.value">{{ v.value ?? v.masked }}</span>
-                <Badge variant="outline" class="ml-auto font-normal">{{ names.has(v.name) ? 'replaced by its own' : 'shared' }}</Badge>
+            <ul class="divide-y divide-dashed rounded-lg border border-dashed">
+              <li v-for="v in shownInherited" :key="v.name" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5" :class="names.has(v.name) && 'opacity-60'">
+                <span class="font-mono text-[13px] break-all" :class="names.has(v.name) && 'line-through'">{{ v.name }}</span>
+                <span class="min-w-0 max-w-full truncate font-mono text-[13px] text-muted-foreground sm:max-w-md" :title="v.value">{{ v.value ?? v.masked }}</span>
+                <Badge variant="outline" class="ml-auto font-normal text-muted-foreground">{{ names.has(v.name) ? 'replaced by its own' : 'shared' }}</Badge>
               </li>
             </ul>
           </div>

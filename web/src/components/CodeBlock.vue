@@ -17,7 +17,7 @@ const language = computed(() => (props.sql ? 'sql' : props.lang))
 </script>
 
 <template>
-  <div class="relative rounded-lg border bg-muted/60">
+  <div class="relative rounded-lg border bg-muted/40 dark:bg-black/20">
     <div class="absolute top-1.5 right-1.5">
       <CopyButton :value="code" :what="what" variant="secondary" label="Copy" />
     </div>

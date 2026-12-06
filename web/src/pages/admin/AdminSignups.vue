@@ -149,11 +149,11 @@ const submitLimits = form.handleSubmit((v) => {
               type="button"
               role="radio"
               :aria-checked="mode === m.value"
-              :class="cn('flex items-start gap-3 rounded-lg border p-3 text-left transition-colors hover:bg-muted/50', mode === m.value && 'border-primary bg-primary/5')"
+              :class="cn('flex items-start gap-3 rounded-lg border p-3.5 text-left transition-colors outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/50', mode === m.value && 'border-foreground/60 bg-muted/50 hover:bg-muted/50')"
               @click="mode = m.value"
             >
-              <span :class="cn('mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border', mode === m.value ? 'border-primary' : 'border-muted-foreground/50')">
-                <span v-if="mode === m.value" class="size-2 rounded-full bg-primary" />
+              <span :class="cn('mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border', mode === m.value ? 'border-foreground' : 'border-muted-foreground/50')">
+                <span v-if="mode === m.value" class="size-2 rounded-full bg-foreground" />
               </span>
               <span class="grid gap-0.5">
                 <span class="text-sm font-medium">{{ m.label }}<Badge v-if="m.value === 'any_invite'" variant="secondary" class="ml-2">Default</Badge></span>
@@ -161,10 +161,10 @@ const submitLimits = form.handleSubmit((v) => {
               </span>
             </button>
           </div>
-          <div v-if="mode !== 'admin_invites'" class="flex items-start justify-between gap-3 rounded-lg border p-3">
+          <div v-if="mode !== 'admin_invites'" class="flex items-start justify-between gap-3 rounded-lg border p-3.5">
             <div class="grid gap-1">
               <Label for="own-apps">Accounts made with a project invite can deploy apps of their own</Label>
-              <p class="text-sm text-muted-foreground">
+              <p class="text-xs text-muted-foreground">
                 <template v-if="ownApps">They get the limits below.</template>
                 <template v-else>They get no apps, memory or CPU of their own and work in the project they were invited to, on its owner's limits. Raise them for one person with Limits in People.</template>
               </p>
@@ -184,7 +184,7 @@ const submitLimits = form.handleSubmit((v) => {
           <CardDescription>Every account made from now on gets these. Accounts that exist keep theirs: change those with Limits in People.</CardDescription>
         </CardHeader>
         <CardContent>
-          <form id="new-account-limits" class="grid items-start gap-3 sm:grid-cols-2" novalidate @submit.prevent="submitLimits">
+          <form id="new-account-limits" class="grid items-start gap-x-4 gap-y-5 sm:grid-cols-2" novalidate @submit.prevent="submitLimits">
             <FormField v-for="f in fields" :key="f.name" v-slot="{ componentField }" :name="f.name">
               <FormItem>
                 <FormLabel>{{ f.label }}</FormLabel>

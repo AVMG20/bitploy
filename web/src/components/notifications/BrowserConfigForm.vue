@@ -10,7 +10,7 @@ const blocked = computed(() => pushBlockedText(props.pushState, browserName(navi
 </script>
 
 <template>
-  <div class="grid gap-2 text-sm">
+  <div class="grid gap-2 text-[13px]">
     <template v-if="existing">
       <p v-if="current">This is the browser you are using now.</p>
       <p v-else class="text-muted-foreground">Another browser or device. To change which browser gets these, open bitploy there.</p>

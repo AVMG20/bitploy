@@ -7,12 +7,12 @@ import { cn } from '@/lib/utils'
 const props = defineProps<{ label: string; tone: Tone; pulse?: boolean }>()
 
 const toneClass: Record<Tone, string> = {
-  success: 'border-success/25 bg-success/10 text-success',
-  warning: 'border-warning/30 bg-warning/10 text-warning-text',
-  danger: 'border-destructive/25 bg-destructive/10 text-destructive',
-  progress: 'border-border bg-muted text-foreground',
-  muted: 'border-border bg-muted text-muted-foreground',
-  sleep: 'border-border bg-muted text-muted-foreground',
+  success: 'border-success/30 bg-success/8 text-success',
+  warning: 'border-warning/35 bg-warning/8 text-warning-text',
+  danger: 'border-destructive/35 bg-destructive/8 text-destructive',
+  progress: 'border-border bg-muted/60 text-foreground',
+  muted: 'border-border bg-muted/60 text-muted-foreground',
+  sleep: 'border-border bg-muted/60 text-muted-foreground',
 }
 const dotClass: Record<Tone, string> = {
   success: 'bg-success',
@@ -28,7 +28,7 @@ const animate = computed(() => props.pulse ?? props.tone === 'progress')
 <template>
   <span
     :class="cn(
-      'inline-flex h-5.5 items-center gap-1.5 rounded-md border px-2 text-xs font-medium whitespace-nowrap',
+      'inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium whitespace-nowrap',
       toneClass[tone],
     )"
   >

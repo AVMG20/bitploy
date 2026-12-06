@@ -146,7 +146,7 @@ const finishHint = computed(() => (finishError.value instanceof ApiError ? finis
         </CardHeader>
         <form novalidate @submit.prevent="submit">
           <CardContent class="grid gap-4 sm:grid-cols-2 sm:items-start">
-            <ol class="grid list-decimal gap-1 pl-5 text-sm text-muted-foreground sm:col-span-2">
+            <ol class="grid list-decimal gap-1.5 pl-5 text-[13px] text-muted-foreground sm:col-span-2">
               <li>Press Create GitHub App. GitHub opens and shows the app: read-only access to code{{ info.data.value.public_url_problem ? '' : ', and push events' }}.</li>
               <li>Confirm on GitHub. You come back here.</li>
               <li>Everyone can then connect their GitHub account in Settings > GitHub.</li>
@@ -189,10 +189,10 @@ const finishHint = computed(() => (finishError.value instanceof ApiError ? finis
           </CardDescription>
         </CardHeader>
         <CardContent class="grid gap-4">
-          <dl class="grid grid-cols-[9rem_minmax(0,1fr)] gap-x-4 gap-y-2.5 text-sm">
+          <dl class="grid grid-cols-[8rem_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm sm:grid-cols-[9rem_minmax(0,1fr)]">
             <dt class="text-muted-foreground">App on GitHub</dt>
             <dd class="min-w-0">
-              <a :href="info.data.value.html_url" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 hover:underline">
+              <a :href="info.data.value.html_url" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-medium text-primary-text hover:underline">
                 {{ info.data.value.slug }} <ExternalLink class="size-3.5" />
               </a>
             </dd>

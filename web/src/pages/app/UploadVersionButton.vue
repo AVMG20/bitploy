@@ -110,9 +110,9 @@ async function deploy() {
         </DialogHeader>
         <SourceDropZone v-model="choice" v-model:mode="mode" v-model:home-page="homePage" :output-dir="outputDir" :disabled="busy" />
         <BuildTypeFields v-if="choice" v-model:mode="mode" v-model:output-dir="outputDir" :detected="detected" :later="!choice.paths" :disabled="busy" id-prefix="upload" />
-        <Alert v-if="error" variant="destructive">
-          <AlertTitle>{{ error.message }}</AlertTitle>
-          <AlertDescription v-if="error.hint">{{ error.hint }}</AlertDescription>
+        <Alert v-if="error" variant="destructive" class="gap-1 rounded-lg border-destructive/30 bg-destructive/6 px-3.5 py-3">
+          <AlertTitle class="text-sm font-semibold">{{ error.message }}</AlertTitle>
+          <AlertDescription v-if="error.hint" class="text-[13px] text-muted-foreground">{{ error.hint }}</AlertDescription>
         </Alert>
         <DialogFooter>
           <Button variant="ghost" :disabled="busy" @click="open = false">Cancel</Button>

@@ -12,10 +12,10 @@ defineProps<{ builds: BuildRecord[]; showPerson?: boolean }>()
 </script>
 
 <template>
-  <div class="overflow-x-auto rounded-xl border bg-card">
+  <div class="overflow-x-auto rounded-lg border bg-card">
     <Table>
       <TableHeader>
-        <TableRow class="hover:bg-transparent">
+        <TableRow class="bg-muted/40 hover:bg-muted/40">
           <TableHead>App</TableHead>
           <TableHead class="text-right">Build time</TableHead>
           <TableHead class="hidden text-right sm:table-cell">Waited</TableHead>

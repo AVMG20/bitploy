@@ -135,20 +135,20 @@ watch(
     :aria-label="data ? `${data.name}, on the canvas` : 'App'"
     data-testid="app-panel"
     :class="[
-      'fixed inset-0 z-40 flex flex-col overflow-hidden bg-background outline-none md:inset-y-2 md:w-[min(34rem,calc(100vw-1rem))] md:rounded-xl md:border md:shadow-2xl',
+      'fixed inset-0 z-40 flex flex-col overflow-hidden bg-background outline-none md:inset-y-2 md:w-[min(34rem,calc(100vw-1rem))] md:rounded-xl md:border md:shadow-raised',
       side === 'left' ? 'md:right-auto md:left-2' : 'md:right-2 md:left-auto',
     ]"
   >
     <!-- Header -->
-    <div class="flex shrink-0 items-start gap-3 border-b px-4 py-3">
+    <div class="flex shrink-0 items-start gap-3 border-b bg-card px-5 py-4">
       <ServiceIcon v-if="role" :role="role.key" />
       <div class="min-w-0 flex-1">
         <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <h2 class="truncate text-base font-semibold">{{ data?.name ?? slug }}</h2>
-          <span v-if="data && aliasOf(data) !== data.name" class="truncate font-mono text-xs text-muted-foreground">{{ aliasOf(data) }}</span>
+          <h2 class="truncate text-[17px] leading-snug font-semibold tracking-tight">{{ data?.name ?? slug }}</h2>
+          <span v-if="data && aliasOf(data) !== data.name" class="truncate text-xs text-muted-foreground">{{ aliasOf(data) }}</span>
           <AppStatusBadge v-if="data" :status="shownStatus" />
         </div>
-        <p v-if="role" class="truncate text-xs text-muted-foreground">{{ roleTitle(role) }}</p>
+        <p v-if="role" class="mt-0.5 truncate text-[13px] text-muted-foreground">{{ roleTitle(role) }}</p>
       </div>
       <Button v-if="data" variant="outline" size="sm" as-child>
         <RouterLink :to="appRoute(data)" aria-label="Open full page"><Maximize2 /> <span class="hidden sm:inline">Open full page</span></RouterLink>
@@ -156,23 +156,23 @@ watch(
       <Button variant="ghost" size="icon" class="size-8" aria-label="Close" title="Close (Esc)" @click="emit('close')"><X /></Button>
     </div>
 
-    <div v-if="app.isError.value && !data" class="p-4 text-sm text-muted-foreground">
+    <div v-if="app.isError.value && !data" class="p-5 text-sm text-muted-foreground">
       This app is not in the project any more.
       <button type="button" class="font-medium text-foreground underline-offset-4 hover:underline" @click="emit('close')">Back to the canvas</button>
     </div>
-    <div v-else-if="!data" class="grid gap-3 p-4">
+    <div v-else-if="!data" class="grid gap-3 p-5">
       <Skeleton class="h-5 w-2/3" />
       <Skeleton class="h-9 w-full" />
       <Skeleton class="h-40 w-full" />
     </div>
 
     <div v-else class="min-h-0 flex-1 overflow-y-auto">
-      <div class="grid gap-5 p-4">
+      <div class="grid gap-6 p-5">
         <!-- Where it is reached, and the buttons of its page. -->
         <section class="grid gap-3" aria-label="Address and actions">
           <div class="flex min-w-0 items-center gap-1 text-sm">
             <template v-if="isWeb">
-              <a :href="data.url" target="_blank" rel="noopener noreferrer" class="truncate font-mono text-[13px] hover:underline">{{ hostOf(data.url) }}</a>
+              <a :href="data.url" target="_blank" rel="noopener noreferrer" class="truncate font-medium hover:underline">{{ hostOf(data.url) }}</a>
               <CopyButton :value="data.url" what="Link copied" label="Copy link" icon class="size-7 text-muted-foreground" />
               <span v-if="data.protected" class="inline-flex items-center gap-1 text-xs text-muted-foreground"><Lock class="size-3.5" /> Private</span>
             </template>
@@ -180,7 +180,7 @@ watch(
               <Globe class="size-3.5 shrink-0" /> <span class="truncate">{{ openPort.text }}</span>
             </span>
             <span v-else-if="internalHostOf(data)" class="inline-flex min-w-0 items-center gap-1.5 text-muted-foreground">
-              <Lock class="size-3.5 shrink-0" /> Private, at <span class="truncate font-mono text-[13px] text-foreground">{{ internalHostOf(data) }}</span>
+              <Lock class="size-3.5 shrink-0" /> Private, at <span class="truncate font-mono text-xs text-foreground">{{ internalHostOf(data) }}</span>
             </span>
             <span v-else class="text-muted-foreground">Runs in the background, no web address</span>
           </div>
@@ -201,8 +201,8 @@ watch(
             </Button>
           </div>
           <p v-if="templateUpdate(data)" class="text-xs text-muted-foreground" data-testid="template-update">{{ templateUpdate(data)!.title }}</p>
-          <div v-if="pending.reasons.value.length" role="status" class="flex items-center gap-2 rounded-lg border border-warning/40 bg-warning/10 px-3 py-2 text-xs">
-            <RotateCw class="size-3.5 shrink-0" aria-hidden="true" />
+          <div v-if="pending.reasons.value.length" role="status" class="flex items-center gap-2.5 rounded-xl border border-warning/30 bg-warning/6 px-3.5 py-2.5 text-xs">
+            <RotateCw class="size-3.5 shrink-0 text-warning-text" aria-hidden="true" />
             <template v-if="pending.needsBuild.value">
               <span class="min-w-0 flex-1">Your changes to {{ pending.text.value }} apply after a new deploy.</span>
               <button type="button" class="shrink-0 font-medium underline-offset-4 hover:underline" :disabled="busy || !canRebuild" @click="rebuild()">Deploy again</button>
@@ -217,38 +217,38 @@ watch(
         <!-- The latest deployment. -->
         <section class="grid gap-2" aria-labelledby="panel-deploy">
           <div class="flex items-center justify-between gap-2">
-            <h3 id="panel-deploy" class="text-xs font-medium text-muted-foreground">Latest deployment</h3>
-            <RouterLink :to="appRoute(data, 'app-deployments')" class="text-xs font-medium hover:underline">All deployments</RouterLink>
+            <h3 id="panel-deploy" class="text-[13px] font-medium text-muted-foreground">Latest deployment</h3>
+            <RouterLink :to="appRoute(data, 'app-deployments')" class="text-xs font-medium text-muted-foreground hover:text-foreground">All deployments</RouterLink>
           </div>
           <Skeleton v-if="deployments.isPending.value" class="h-16 w-full" />
-          <p v-else-if="!latest" class="rounded-lg border border-dashed px-3 py-3 text-sm text-muted-foreground">Not deployed yet.</p>
-          <div v-else class="grid gap-2 rounded-lg border bg-card p-3">
+          <p v-else-if="!latest" class="rounded-xl border border-dashed px-4 py-3.5 text-sm text-muted-foreground">Not deployed yet.</p>
+          <div v-else class="grid gap-2.5 rounded-xl border bg-card px-4 py-3.5 shadow-card">
             <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
               <StatusBadge v-bind="deploymentStateInfo(latest.state, shownStatus)" :pulse="building" />
-              <span class="text-muted-foreground">Version {{ latest.seq }}</span>
+              <span class="text-muted-foreground tabular-nums">Version {{ latest.seq }}</span>
               <span v-if="latest.commit_sha" class="font-mono text-xs">{{ shortSha(latest.commit_sha) }}</span>
               <span class="ml-auto text-xs text-muted-foreground"><RelativeTime :date="latest.finished_at ?? latest.started_at ?? latest.queued_at" /> {{ deployedVia(latest.channel) }}</span>
             </div>
             <p v-if="latest.commit_message" class="truncate text-xs text-muted-foreground">{{ latest.commit_message }}</p>
-            <div v-if="latest.error && latest.state === 'failed'" class="rounded-md bg-destructive/10 p-2 text-xs text-destructive" role="alert">
+            <div v-if="latest.error && latest.state === 'failed'" class="rounded-lg border border-destructive/30 bg-destructive/6 px-3 py-2 text-xs text-destructive" role="alert">
               <p class="font-medium">{{ latest.error.message }}</p>
-              <p v-if="plainHint(latest.error.code, latest.error.hint)" class="mt-0.5">{{ plainHint(latest.error.code, latest.error.hint) }}</p>
+              <p v-if="plainHint(latest.error.code, latest.error.hint)" class="mt-0.5 text-muted-foreground">{{ plainHint(latest.error.code, latest.error.hint) }}</p>
             </div>
-            <div v-if="(building || latest.state === 'failed') && buildLog.length" class="max-h-40 overflow-auto rounded-md border bg-background/60 p-2 font-mono text-[11px] leading-relaxed"><LogLines :lines="buildLog" /></div>
+            <div v-if="(building || latest.state === 'failed') && buildLog.length" class="max-h-40 overflow-auto rounded-lg border bg-muted/40 p-2.5 font-mono text-[11px] leading-relaxed"><LogLines :lines="buildLog" /></div>
           </div>
         </section>
 
         <!-- The running app's log. -->
         <section v-if="dep && !building" class="grid gap-2" aria-labelledby="panel-log">
           <div class="flex items-center justify-between gap-2">
-            <h3 id="panel-log" class="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
+            <h3 id="panel-log" class="inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground">
               <span v-if="data.status === 'running'" class="size-1.5 animate-pulse rounded-full bg-success" aria-hidden="true" /> {{ data.status === 'running' ? 'Log' : 'Last log lines' }}
             </h3>
-            <RouterLink :to="appRoute(data, 'app-logs')" class="text-xs font-medium hover:underline">Open logs</RouterLink>
+            <RouterLink :to="appRoute(data, 'app-logs')" class="text-xs font-medium text-muted-foreground hover:text-foreground">Open logs</RouterLink>
           </div>
           <div
             ref="logEl"
-            class="h-44 overflow-auto rounded-lg border bg-card p-2.5 font-mono text-[11px] leading-relaxed text-foreground/85"
+            class="h-44 overflow-auto rounded-xl border bg-card p-3 font-mono text-[11px] leading-relaxed text-foreground/85 shadow-card"
             data-testid="panel-log"
           >
             <LogLines v-if="tail.length" :lines="tail" />
@@ -259,14 +259,14 @@ watch(
         <!-- Who it talks to. -->
         <!-- A database or cache: the card below says who uses it, and connects more. -->
         <section v-if="(talks.length || users.length) && !(data.template && !fallback)" class="grid gap-2 text-sm" aria-labelledby="panel-links">
-          <h3 id="panel-links" class="text-xs font-medium text-muted-foreground">Connections</h3>
+          <h3 id="panel-links" class="text-[13px] font-medium text-muted-foreground">Connections</h3>
           <p v-if="talks.length" class="flex flex-wrap items-center gap-1.5">
             <Cable class="size-3.5 text-muted-foreground" /> <span class="text-muted-foreground">Talks to</span>
-            <RouterLink v-for="t in talks" :key="t.id" :to="panelOf(t.slug)" class="rounded-md border bg-muted/50 px-1.5 py-0.5 font-mono text-xs hover:border-foreground/30">{{ aliasOf(t) }}</RouterLink>
+            <RouterLink v-for="t in talks" :key="t.id" :to="panelOf(t.slug)" class="rounded-md border bg-muted/50 px-1.5 py-0.5 text-xs hover:border-foreground/25">{{ aliasOf(t) }}</RouterLink>
           </p>
           <p v-if="users.length" class="flex flex-wrap items-center gap-1.5">
             <Cable class="size-3.5 text-muted-foreground" /> <span class="text-muted-foreground">Used by</span>
-            <RouterLink v-for="t in users" :key="t.id" :to="panelOf(t.slug)" class="rounded-md border bg-muted/50 px-1.5 py-0.5 font-mono text-xs hover:border-foreground/30">{{ aliasOf(t) }}</RouterLink>
+            <RouterLink v-for="t in users" :key="t.id" :to="panelOf(t.slug)" class="rounded-md border bg-muted/50 px-1.5 py-0.5 text-xs hover:border-foreground/25">{{ aliasOf(t) }}</RouterLink>
           </p>
         </section>
         <ConnectionCard v-if="data.template && !fallback" :app="data" />
@@ -275,8 +275,8 @@ watch(
         <!-- The last backup of a database service. -->
         <section v-if="dumpTool" class="grid gap-2" aria-labelledby="panel-backups">
           <div class="flex items-center justify-between gap-2">
-            <h3 id="panel-backups" class="text-xs font-medium text-muted-foreground">Backups</h3>
-            <RouterLink :to="appRoute(data, 'app-storage')" class="text-xs font-medium hover:underline">All backups</RouterLink>
+            <h3 id="panel-backups" class="text-[13px] font-medium text-muted-foreground">Backups</h3>
+            <RouterLink :to="appRoute(data, 'app-storage')" class="text-xs font-medium text-muted-foreground hover:text-foreground">All backups</RouterLink>
           </div>
           <p class="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm" data-testid="panel-backup">
             <Archive class="size-3.5 text-muted-foreground" aria-hidden="true" />
@@ -292,17 +292,17 @@ watch(
         <!-- Its variables. A database or cache lists them in the card above. -->
         <section v-if="!(data.template && !fallback)" class="grid gap-2" aria-labelledby="panel-vars">
           <div class="flex items-center justify-between gap-2">
-            <h3 id="panel-vars" class="text-xs font-medium text-muted-foreground">Variables</h3>
-            <RouterLink :to="appRoute(data, 'app-variables')" class="text-xs font-medium hover:underline">Edit variables</RouterLink>
+            <h3 id="panel-vars" class="text-[13px] font-medium text-muted-foreground">Variables</h3>
+            <RouterLink :to="appRoute(data, 'app-variables')" class="text-xs font-medium text-muted-foreground hover:text-foreground">Edit variables</RouterLink>
           </div>
           <Skeleton v-if="!vars" class="h-16 w-full" />
-          <p v-else-if="!vars.length" class="rounded-lg border border-dashed px-3 py-3 text-sm text-muted-foreground">No variables.</p>
-          <ul v-else class="divide-y rounded-lg border text-xs">
-            <li v-for="v in vars.slice(0, 10)" :key="`${v.service}:${v.name}`" class="flex min-w-0 items-center gap-2 px-3 py-1.5">
+          <p v-else-if="!vars.length" class="rounded-xl border border-dashed px-4 py-3.5 text-sm text-muted-foreground">No variables.</p>
+          <ul v-else class="divide-y rounded-xl border bg-card text-xs shadow-card">
+            <li v-for="v in vars.slice(0, 10)" :key="`${v.service}:${v.name}`" class="flex min-w-0 items-center gap-2 px-3.5 py-2">
               <span class="truncate font-mono font-medium">{{ v.name }}</span>
               <span class="ml-auto flex min-w-0 shrink items-center justify-end gap-1">
                 <template v-if="envReferences(v).length">
-                  <span v-for="r in envReferences(v)" :key="r.raw" class="inline-flex items-center gap-1 truncate rounded border border-primary/25 bg-primary/10 px-1 font-mono text-[11px]">
+                  <span v-for="r in envReferences(v)" :key="r.raw" class="inline-flex items-center gap-1 truncate rounded-md border border-brand/30 bg-brand/10 px-1 font-mono text-[11px]">
                     <Cable class="size-3 shrink-0 text-primary-text" /> {{ r.app }}.{{ r.variable }}
                   </span>
                 </template>
@@ -310,20 +310,20 @@ watch(
                 <span v-else class="inline-flex items-center gap-1 font-mono text-muted-foreground" title="Hidden: the value is never shown again">{{ v.masked }}<Lock class="size-3" /></span>
               </span>
             </li>
-            <li v-if="vars.length > 10" class="px-3 py-1.5 text-muted-foreground">and {{ vars.length - 10 }} more</li>
+            <li v-if="vars.length > 10" class="px-3.5 py-2 text-muted-foreground tabular-nums">and {{ vars.length - 10 }} more</li>
           </ul>
         </section>
 
         <!-- The rest of its page. -->
         <nav class="grid gap-2" aria-label="Pages of this app">
-          <h3 class="text-xs font-medium text-muted-foreground">More</h3>
+          <h3 class="text-[13px] font-medium text-muted-foreground">More</h3>
           <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-3">
             <RouterLink
               v-for="t in TABS"
               :key="t.name"
               :to="appRoute(data, t.name)"
-              class="inline-flex items-center justify-between gap-1 rounded-md border bg-card px-2.5 py-1.5 text-xs transition-colors hover:border-foreground/25"
-            >{{ t.label }} <ArrowUpRight class="size-3 text-muted-foreground" /></RouterLink>
+              class="inline-flex items-center justify-between gap-1 rounded-lg border bg-card px-3 py-2 text-[13px] font-medium shadow-card transition-[border-color,box-shadow] hover:border-foreground/20 hover:shadow-raised"
+            >{{ t.label }} <ArrowUpRight class="size-3.5 text-muted-foreground" /></RouterLink>
           </div>
         </nav>
 

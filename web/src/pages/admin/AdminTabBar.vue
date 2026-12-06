@@ -9,6 +9,12 @@ import type { AdminTab } from './adminTabs'
 
 // page: this bar sits on a page of its own (not AdminPage), under tab.
 const props = defineProps<{ tab: AdminTab; page?: boolean }>()
+
+// Underline tabs: plain text, the open one darker with a 2px bar on the hairline below.
+const UNDERLINE_LIST = 'h-auto! items-end gap-6 p-0'
+const UNDERLINE_TRIGGER =
+  'h-auto flex-none rounded-none border-0 px-1 pt-1 pb-3 text-muted-foreground hover:text-foreground data-active:text-foreground group-data-horizontal/tabs:after:bottom-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset'
+
 const router = useRouter()
 
 const tabs: { value: AdminTab; label: string }[] = [
@@ -50,8 +56,8 @@ watch(() => props.tab, showActive)
 <template>
   <Tabs :model-value="tab" class="min-w-0 gap-0" @update:model-value="onTab">
     <div ref="bar" class="overflow-x-auto overflow-y-hidden border-b [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      <TabsList variant="line" class="-ml-1.5">
-        <TabsTrigger v-for="t in tabs" :key="t.value" :value="t.value" @click="onTrigger(t.value)">{{ t.label }}</TabsTrigger>
+      <TabsList variant="line" :class="UNDERLINE_LIST">
+        <TabsTrigger v-for="t in tabs" :key="t.value" :value="t.value" :class="UNDERLINE_TRIGGER" @click="onTrigger(t.value)">{{ t.label }}</TabsTrigger>
       </TabsList>
     </div>
     <slot />

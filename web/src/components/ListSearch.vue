@@ -50,7 +50,7 @@ defineExpose({ focus })
     <button
       v-if="model"
       type="button"
-      class="absolute top-1/2 right-1 flex size-6 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
+      class="absolute top-1/2 right-1 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
       aria-label="Clear search"
       @click="model = ''; input?.focus()"
     >

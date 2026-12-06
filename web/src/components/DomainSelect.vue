@@ -33,12 +33,12 @@ const after = computed(() => addressParts(me.data.value, model.value).after)
 
 <template>
   <Select v-if="choices.length > 1" v-model="selected" :disabled="disabled">
-    <SelectTrigger class="max-w-[60%] shrink-0 font-mono text-sm" aria-label="Domain">
+    <SelectTrigger class="max-w-[60%] shrink-0 text-sm" aria-label="Domain">
       <SelectValue />
     </SelectTrigger>
     <SelectContent>
-      <SelectItem v-for="c in choices" :key="c.domain" :value="c.domain" class="font-mono">{{ c.after }}</SelectItem>
+      <SelectItem v-for="c in choices" :key="c.domain" :value="c.domain">{{ c.after }}</SelectItem>
     </SelectContent>
   </Select>
-  <span v-else class="max-w-[50%] shrink-0 truncate font-mono text-sm text-muted-foreground">{{ after }}</span>
+  <span v-else class="max-w-[50%] shrink-0 truncate text-sm text-muted-foreground">{{ after }}</span>
 </template>

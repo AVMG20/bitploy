@@ -13,7 +13,7 @@ import PageHeader from '@/components/PageHeader.vue'
 import QueryError from '@/components/QueryError.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 import { FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form'
 import { Input } from '@/components/ui/input'
@@ -175,16 +175,20 @@ const submit = form.handleSubmit((v) => {
       <PageHeader :title="entry.data.value.name" :description="entry.data.value.tagline">
         <template #icon><CatalogMonogram :name="entry.data.value.name" :id="entry.data.value.id" size="lg" /></template>
       </PageHeader>
-      <p v-if="bringsServices" class="-mt-3 text-sm text-muted-foreground" data-testid="catalog-services">
+      <p v-if="bringsServices" class="-mt-2 text-[13px] text-muted-foreground" data-testid="catalog-services">
         Comes with
         <template v-for="(sv, i) in entry.data.value.services" :key="sv.name">
-          {{ i ? ', ' : '' }}<span class="font-mono text-foreground/85">{{ sv.name }}</span> ({{ sv.image }}, {{ formatMB(sv.memory_mb) }})
+          {{ i ? ', ' : '' }}<span class="font-medium text-foreground">{{ sv.name }}</span> (<span class="font-mono text-xs">{{ sv.image }}</span>, {{ formatMB(sv.memory_mb) }})
         </template>.
         They run next to it in {{ target ? target.name : 'its new project' }}, already connected to it.
       </p>
 
       <form novalidate class="grid gap-6" @submit.prevent="submit">
         <Card>
+          <CardHeader>
+            <CardTitle>Where it goes</CardTitle>
+            <CardDescription>Its name, its address and the project it joins.</CardDescription>
+          </CardHeader>
           <CardContent class="grid items-start gap-5 lg:grid-cols-2">
             <div v-if="inProjects" class="grid gap-2">
               <Label for="catalog-project">Project</Label>
@@ -196,14 +200,14 @@ const submit = form.handleSubmit((v) => {
                   <SelectItem v-for="p in projects.data.value?.projects ?? []" :key="p.id" :value="p.id">{{ p.name }}</SelectItem>
                 </SelectContent>
               </Select>
-              <p class="text-[0.8rem] text-muted-foreground">{{ target ? `It joins the apps of ${target.name} on their private network.` : 'A project of its own. You can add databases and other apps to it later.' }}</p>
+              <p class="text-xs text-muted-foreground">{{ target ? `It joins the apps of ${target.name} on their private network.` : 'A project of its own. You can add databases and other apps to it later.' }}</p>
             </div>
             <div v-if="inProjects && target" class="grid gap-2">
               <Label for="catalog-alias">Short name</Label>
-              <Input id="catalog-alias" v-model="alias" class="font-mono" autocapitalize="off" autocomplete="off" spellcheck="false" :disabled="deploy.isPending.value" :aria-invalid="!!aliasError || undefined" @input="aliasTouched = true" />
-              <p v-if="aliasError" class="text-[0.8rem] text-destructive">{{ aliasError }}</p>
-              <p v-else class="text-[0.8rem] text-muted-foreground">
-                <template v-if="renamed">Named <span class="font-mono">{{ alias.trim() }}</span> because {{ target.name }} already has an app called <span class="font-mono">{{ entry.data.value.id }}</span>. </template>The other apps of {{ target.name }} reach it at this name.
+              <Input id="catalog-alias" v-model="alias" autocapitalize="off" autocomplete="off" spellcheck="false" :disabled="deploy.isPending.value" :aria-invalid="!!aliasError || undefined" @input="aliasTouched = true" />
+              <p v-if="aliasError" class="text-xs text-destructive">{{ aliasError }}</p>
+              <p v-else class="text-xs text-muted-foreground">
+                <template v-if="renamed">Named <span class="font-medium text-foreground">{{ alias.trim() }}</span> because {{ target.name }} already has an app called <span class="font-medium text-foreground">{{ entry.data.value.id }}</span>. </template>The other apps of {{ target.name }} reach it at this name.
               </p>
             </div>
             <FormField v-slot="{ componentField }" name="name">
@@ -221,10 +225,10 @@ const submit = form.handleSubmit((v) => {
                   <Button v-if="!editingAddress" type="button" variant="ghost" size="sm" class="-my-1 h-6 px-2 text-xs" :disabled="deploy.isPending.value" @click="editAddress">Change</Button>
                 </div>
                 <div v-if="editingAddress" class="flex min-w-0 items-center gap-2">
-                  <FormControl><Input autocapitalize="off" autocomplete="off" spellcheck="false" class="min-w-0 font-mono" :disabled="deploy.isPending.value" v-bind="componentField" /></FormControl>
+                  <FormControl><Input autocapitalize="off" autocomplete="off" spellcheck="false" class="min-w-0" :disabled="deploy.isPending.value" v-bind="componentField" /></FormControl>
                   <DomainSelect v-model="domain" :disabled="deploy.isPending.value" />
                 </div>
-                <p class="truncate rounded-lg border bg-muted/30 px-3 py-2 font-mono text-[13px] text-muted-foreground" data-testid="address-preview">
+                <p class="truncate rounded-lg border bg-muted/40 px-3 py-2 text-[13px] text-muted-foreground dark:bg-white/[0.03]" data-testid="address-preview">
                   {{ addressParts.before }}<span class="font-medium text-foreground">{{ form.values.slug || 'your-app' }}</span>{{ addressParts.after }}
                 </p>
                 <FormDescription v-if="!editingAddress">Where people open the app. It follows the name until you change it.</FormDescription>
@@ -235,11 +239,14 @@ const submit = form.handleSubmit((v) => {
         </Card>
 
         <Card>
-          <CardContent class="grid gap-4 text-sm">
-            <p class="text-muted-foreground">{{ entry.data.value.description }}</p>
-            <dl class="grid grid-cols-[8rem_1fr] gap-x-4 gap-y-2.5">
+          <CardHeader>
+            <CardTitle>About {{ entry.data.value.name }}</CardTitle>
+            <CardDescription>{{ entry.data.value.description }}</CardDescription>
+          </CardHeader>
+          <CardContent class="grid gap-5 text-[13px]">
+            <dl class="grid grid-cols-[7rem_minmax(0,1fr)] gap-x-4 gap-y-3 sm:grid-cols-[9rem_minmax(0,1fr)]">
               <dt class="text-muted-foreground">Version</dt>
-              <dd class="font-mono">{{ entry.data.value.version }}</dd>
+              <dd class="tabular-nums">{{ entry.data.value.version }}</dd>
               <dt class="text-muted-foreground">Memory</dt>
               <dd>{{ formatMB(entry.data.value.memory_mb) }}</dd>
               <dt class="text-muted-foreground">Storage</dt>
@@ -249,18 +256,18 @@ const submit = form.handleSubmit((v) => {
               </dd>
               <dt class="text-muted-foreground">Website</dt>
               <dd class="min-w-0">
-                <a :href="entry.data.value.website" target="_blank" rel="noopener noreferrer" class="inline-flex max-w-full items-center gap-1 hover:underline">
-                  <span class="truncate">{{ entry.data.value.website }}</span> <ExternalLink class="size-3.5 shrink-0" />
+                <a :href="entry.data.value.website" target="_blank" rel="noopener noreferrer" class="inline-flex max-w-full items-center gap-1 text-primary-text hover:underline">
+                  <span class="truncate">{{ entry.data.value.website }}</span> <ExternalLink class="size-3.5 shrink-0 opacity-70" />
                 </a>
               </dd>
             </dl>
 
             <div v-if="entry.data.value.env.length" class="grid gap-2">
-              <p class="text-xs font-medium tracking-wide text-muted-foreground uppercase">Environment variables it adds</p>
+              <p class="text-[13px] font-medium text-muted-foreground">Environment variables it adds</p>
               <ul class="divide-y rounded-lg border">
-                <li v-for="v in entry.data.value.env" :key="v.name" class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-2">
-                  <span class="font-mono text-[13px] font-medium">{{ v.name }}</span>
-                  <span v-if="v.generated" class="text-xs text-muted-foreground">generated for you</span>
+                <li v-for="v in entry.data.value.env" :key="v.name" class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-2.5">
+                  <span class="font-mono text-xs font-medium">{{ v.name }}</span>
+                  <span v-if="v.generated" class="rounded-full border border-brand/30 bg-brand/8 px-1.5 text-[11px] leading-5 text-primary-text">generated for you</span>
                   <span v-if="v.description" class="basis-full text-xs text-muted-foreground">{{ v.description }}</span>
                 </li>
               </ul>
@@ -268,7 +275,7 @@ const submit = form.handleSubmit((v) => {
 
             <Collapsible v-model:open="showFile">
               <CollapsibleTrigger as-child>
-                <button type="button" class="inline-flex items-center gap-1 text-sm font-medium hover:underline">
+                <button type="button" class="-ml-1 inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground">
                   <ChevronRight :class="['size-4 transition-transform', showFile && 'rotate-90']" /> Dockerfile
                 </button>
               </CollapsibleTrigger>
@@ -289,8 +296,8 @@ const submit = form.handleSubmit((v) => {
         </Alert>
 
         <div class="flex flex-wrap items-center gap-3">
-          <Button type="submit" :disabled="deploy.isPending.value || noOwn">{{ deploy.isPending.value ? 'Creating the app...' : target ? `Deploy to ${target.name}` : `Deploy ${entry.data.value?.name ?? 'app'}` }}</Button>
-          <Button as-child variant="ghost" :disabled="deploy.isPending.value"><RouterLink :to="target ? projectRoute(target.id) : { name: 'ready-made' }">Cancel</RouterLink></Button>
+          <Button type="submit" size="lg" class="px-4" :disabled="deploy.isPending.value || noOwn">{{ deploy.isPending.value ? 'Creating the app...' : target ? `Deploy to ${target.name}` : `Deploy ${entry.data.value?.name ?? 'app'}` }}</Button>
+          <Button as-child variant="ghost" size="lg" :disabled="deploy.isPending.value"><RouterLink :to="target ? projectRoute(target.id) : { name: 'ready-made' }">Cancel</RouterLink></Button>
         </div>
       </form>
     </template>

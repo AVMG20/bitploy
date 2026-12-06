@@ -16,18 +16,18 @@ function set(type: string, on: boolean) {
 
 <template>
   <fieldset class="grid gap-4">
-    <legend class="mb-2 text-sm font-medium">Events</legend>
-    <p v-if="type === 'discord'" class="-mt-2 text-sm text-muted-foreground">Emergencies ping @here. Other messages ping nobody.</p>
+    <legend class="mb-2 text-[13px] font-medium">Events</legend>
+    <p v-if="type === 'discord'" class="-mt-2 text-xs text-muted-foreground">Emergencies ping @here. Other messages ping nobody.</p>
     <!-- Admins get two labelled sections, so it is clear what is about their own apps and what about the server. -->
     <template v-if="sections.admin.length">
-      <section class="grid gap-4 rounded-md border p-3">
+      <section class="grid gap-4 rounded-xl border p-3.5">
         <div class="grid gap-0.5">
           <p class="text-sm font-medium">Your apps</p>
           <p class="text-xs text-muted-foreground">Deployments, backups and crashes of your apps and the projects shared with you.</p>
         </div>
         <EventGroupRows v-for="g in sections.own" :key="g.group" :group="g" :selected="selected" :mark="mark" :id-prefix="idPrefix" @toggle="set" />
       </section>
-      <section class="grid gap-4 rounded-md border bg-muted/30 p-3">
+      <section class="grid gap-4 rounded-xl border bg-muted/40 p-3.5 dark:bg-white/[0.02]">
         <div class="grid gap-0.5">
           <p class="text-sm font-medium">Server (admin)</p>
           <p class="text-xs text-muted-foreground">Only admins see these. They are about the whole server, not your own apps.</p>

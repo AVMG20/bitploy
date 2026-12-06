@@ -36,19 +36,19 @@ const panel = (a: App) => appRoute(a)
   <div v-else class="grid gap-6 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] xl:items-start">
     <Card class="xl:sticky xl:top-16">
       <CardHeader>
-        <CardTitle class="flex items-center gap-2"><Cable class="size-4 text-muted-foreground" /> Connections</CardTitle>
-        <CardDescription>
+        <CardTitle class="flex items-center gap-2.5"><span class="flex size-7 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground"><Cable class="size-3.5" /></span> Connections</CardTitle>
+        <CardDescription class="text-[13px]">
           An app reads another app's variable through a reference like
-          <span class="font-mono text-foreground/80">{{ referenceText('postgres', 'DATABASE_URL') }}</span>. It keeps working when the value changes.
+          <span class="font-mono text-xs text-foreground/85">{{ referenceText('postgres', 'DATABASE_URL') }}</span>. It keeps working when the value changes.
         </CardDescription>
       </CardHeader>
       <CardContent>
         <ul v-if="connections.length" class="divide-y rounded-lg border text-sm" data-testid="project-connections">
-          <li v-for="c in connections" :key="c.key" class="grid gap-1 px-3 py-2.5">
+          <li v-for="c in connections" :key="c.key" class="grid gap-1.5 px-3.5 py-3">
             <span class="flex min-w-0 items-center gap-1.5">
-              <RouterLink :to="panel(c.from)" class="truncate rounded-md border bg-muted/50 px-1.5 py-0.5 font-mono text-xs hover:border-foreground/30">{{ aliasOf(c.from) }}</RouterLink>
+              <RouterLink :to="panel(c.from)" class="truncate rounded-md border bg-muted/50 px-1.5 py-0.5 text-xs font-medium hover:border-foreground/25">{{ aliasOf(c.from) }}</RouterLink>
               <ArrowRight class="size-3.5 shrink-0 text-muted-foreground" aria-label="reads from" />
-              <RouterLink :to="panel(c.to)" class="truncate rounded-md border bg-muted/50 px-1.5 py-0.5 font-mono text-xs hover:border-foreground/30">{{ aliasOf(c.to) }}</RouterLink>
+              <RouterLink :to="panel(c.to)" class="truncate rounded-md border bg-muted/50 px-1.5 py-0.5 text-xs font-medium hover:border-foreground/25">{{ aliasOf(c.to) }}</RouterLink>
             </span>
             <span class="truncate font-mono text-xs text-muted-foreground">{{ c.vars.join(', ') }}</span>
           </li>
@@ -59,27 +59,27 @@ const panel = (a: App) => appRoute(a)
 
     <div class="grid gap-4">
       <Card v-for="a in apps" :key="a.id" class="gap-0 py-0">
-        <div class="flex min-w-0 items-center gap-3 border-b px-4 py-3">
+        <div class="flex min-w-0 items-center gap-3 border-b px-5 py-3.5">
           <ServiceIcon :role="roleOf(a).key" size="sm" />
-          <RouterLink :to="panel(a)" class="truncate font-medium hover:underline">{{ a.name }}</RouterLink>
-          <span v-if="aliasOf(a) !== a.name" class="truncate font-mono text-xs text-muted-foreground">{{ aliasOf(a) }}</span>
-          <span v-if="env[a.slug]" class="text-xs text-muted-foreground">{{ env[a.slug]!.length === 1 ? '1 variable' : `${env[a.slug]!.length} variables` }}</span>
+          <RouterLink :to="panel(a)" class="truncate text-[15px] font-semibold tracking-tight hover:underline">{{ a.name }}</RouterLink>
+          <span v-if="aliasOf(a) !== a.name" class="truncate text-xs text-muted-foreground">{{ aliasOf(a) }}</span>
+          <span v-if="env[a.slug]" class="shrink-0 rounded-full border bg-muted/50 px-2 py-0.5 text-[11px] text-muted-foreground tabular-nums">{{ env[a.slug]!.length === 1 ? '1 variable' : `${env[a.slug]!.length} variables` }}</span>
           <Button variant="ghost" size="sm" class="ml-auto" as-child>
             <RouterLink :to="appRoute(a, 'app-variables')"><Pencil /> Edit</RouterLink>
           </Button>
         </div>
-        <div v-if="!env[a.slug]" class="grid gap-2 p-4"><Skeleton class="h-4 w-2/3" /><Skeleton class="h-4 w-1/2" /></div>
-        <p v-else-if="!env[a.slug]!.length" class="px-4 py-3 text-sm text-muted-foreground">No variables.</p>
+        <div v-if="!env[a.slug]" class="grid gap-2 px-5 py-4"><Skeleton class="h-4 w-2/3" /><Skeleton class="h-4 w-1/2" /></div>
+        <p v-else-if="!env[a.slug]!.length" class="px-5 py-4 text-sm text-muted-foreground">No variables.</p>
         <ul v-else class="divide-y text-sm">
-          <li v-for="v in env[a.slug]" :key="`${v.service}:${v.name}`" class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2">
-            <span class="font-mono font-medium break-all">{{ v.name }}</span>
-            <span v-if="v.service" class="rounded border px-1 text-[11px] text-muted-foreground">{{ v.service }}</span>
+          <li v-for="v in env[a.slug]" :key="`${v.service}:${v.name}`" class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2.5 transition-colors hover:bg-muted/40">
+            <span class="font-mono text-[13px] font-medium break-all">{{ v.name }}</span>
+            <span v-if="v.service" class="rounded-md border bg-muted/50 px-1.5 text-[11px] text-muted-foreground">{{ v.service }}</span>
             <span class="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
               <template v-if="envReferences(v).length">
                 <span
                   v-for="r in envReferences(v)"
                   :key="r.raw"
-                  class="inline-flex items-center gap-1 rounded-md border border-primary/25 bg-primary/10 px-1.5 py-0.5 font-mono text-[11px] text-foreground/90"
+                  class="inline-flex items-center gap-1 rounded-md border border-brand/30 bg-brand/10 px-1.5 py-0.5 font-mono text-[11px] text-foreground/90"
                   :title="`The value of ${r.variable} in ${r.app}`"
                 ><Cable class="size-3 text-primary-text" /> {{ r.app }}.{{ r.variable }}</span>
               </template>

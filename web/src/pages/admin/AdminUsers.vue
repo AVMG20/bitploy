@@ -41,7 +41,7 @@ function onRow(e: MouseEvent, u: AdminUser) {
     <div v-else class="overflow-x-auto rounded-xl border bg-card shadow-card">
       <Table>
         <TableHeader>
-          <TableRow>
+          <TableRow class="bg-muted/40 hover:bg-muted/40">
             <TableHead>Person</TableHead>
             <TableHead>Apps</TableHead>
             <TableHead>Memory for apps</TableHead>

@@ -140,7 +140,7 @@ const deleteOpen = ref(false)
 </script>
 
 <template>
-  <div class="grid grid-cols-[minmax(0,1fr)] gap-5">
+  <div class="grid grid-cols-[minmax(0,1fr)] gap-6">
     <EmptyState v-if="notFound" title="App not found." description="It may have been deleted, or the address has a typo.">
       <Button as-child><RouterLink to="/">Back to your projects</RouterLink></Button>
     </EmptyState>
@@ -157,32 +157,32 @@ const deleteOpen = ref(false)
           <button
             v-if="data.catalog_update"
             type="button"
-            class="inline-flex h-5.5 items-center gap-1 rounded-md border border-primary/25 bg-primary/10 px-2 text-xs font-medium text-primary-text transition-colors hover:bg-primary/15"
+            class="inline-flex h-6 items-center gap-1.5 rounded-full border border-brand/30 bg-brand/8 px-2.5 text-xs font-medium whitespace-nowrap text-primary-text transition-colors hover:bg-brand/15 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
             @click="updateOpen = true"
           >
-            <ArrowUpCircle class="size-3.5" aria-hidden="true" /> Update to {{ data.catalog_update }}
+            <ArrowUpCircle class="size-3" aria-hidden="true" /> Update to {{ data.catalog_update }}
           </button>
         </template>
         <template #meta>
           <span v-if="isWeb" class="inline-flex max-w-full items-center gap-1">
-            <a :href="data.url" target="_blank" rel="noopener noreferrer" class="truncate font-mono text-[13px] text-foreground hover:underline">{{ hostOf(data.url) }}</a>
-            <CopyButton :value="data.url" what="Link copied" label="Copy link" icon class="size-6 shrink-0 text-muted-foreground" />
-            <span v-if="data.protected" class="inline-flex shrink-0 items-center gap-1 text-xs" :title="`Password-protected. Visitors sign in as ${data.protected_username}.`">
-              <Lock class="size-3.5" aria-hidden="true" /> Private
+            <a :href="data.url" target="_blank" rel="noopener noreferrer" class="truncate font-medium text-foreground underline-offset-4 hover:underline">{{ hostOf(data.url) }}</a>
+            <CopyButton :value="data.url" what="Link copied" label="Copy link" icon class="size-6 shrink-0 text-muted-foreground hover:text-foreground" />
+            <span v-if="data.protected" class="inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-medium" :title="`Password-protected. Visitors sign in as ${data.protected_username}.`">
+              <Lock class="size-3" aria-hidden="true" /> Private
             </span>
           </span>
           <span v-else-if="openPort" class="inline-flex items-center gap-1 font-medium text-primary-text" :title="openPort.title" data-testid="header-public-port">
             <Globe class="size-3.5" aria-hidden="true" /> {{ openPort.text }}
           </span>
           <span v-else-if="internalHostOf(data)" class="inline-flex items-center gap-1" :title="`The other apps of the project reach it at ${internalHostOf(data)}. The internet cannot.`">
-            <Lock class="size-3.5" aria-hidden="true" /> Private, at <span class="font-mono text-[13px] text-foreground">{{ internalHostOf(data) }}</span>
+            <Lock class="size-3.5" aria-hidden="true" /> Private, at <span class="font-mono text-[12.5px] text-foreground">{{ internalHostOf(data) }}</span>
           </span>
           <span v-else>Runs in the background, no web address</span>
           <span v-if="data.git_source || dep?.commit_sha || dep?.commit_message" class="inline-flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <span v-if="data.git_source" class="inline-flex items-center gap-1"><GitBranch class="size-3.5" aria-hidden="true" /> {{ data.git_source.branch }}</span>
             <template v-if="dep?.commit_sha">
-              <a v-if="commitUrl(data, dep.commit_sha)" :href="commitUrl(data, dep.commit_sha)" target="_blank" rel="noopener noreferrer" class="font-mono text-[13px] text-foreground hover:underline">{{ shortSha(dep.commit_sha) }}</a>
-              <span v-else class="font-mono text-[13px] text-foreground">{{ shortSha(dep.commit_sha) }}</span>
+              <a v-if="commitUrl(data, dep.commit_sha)" :href="commitUrl(data, dep.commit_sha)" target="_blank" rel="noopener noreferrer" class="font-mono text-[12.5px] text-foreground underline-offset-4 hover:underline">{{ shortSha(dep.commit_sha) }}</a>
+              <span v-else class="font-mono text-[12.5px] text-foreground">{{ shortSha(dep.commit_sha) }}</span>
             </template>
             <span v-if="dep?.commit_message" class="max-w-[18rem] truncate" :title="dep.commit_message">{{ dep.commit_message.split('\n')[0] }}</span>
           </span>
@@ -255,17 +255,24 @@ const deleteOpen = ref(false)
         @restart="restart"
       />
 
-      <Tabs :model-value="current" class="min-w-0">
+      <!-- Underline tabs: the hairline under the row is an inset shadow, so the active bar sits on it exactly. -->
+      <Tabs :model-value="current" class="min-w-0 gap-0">
         <div
           ref="tabBar"
           :class="[
-            'scrollbar-none overflow-x-auto overflow-y-hidden border-b',
+            'scrollbar-none overflow-x-auto overflow-y-hidden pt-1 shadow-[inset_0_-1px_0_var(--border)]',
             fade.left && fade.right ? 'tabs-fade-both' : fade.right ? 'tabs-fade-right' : fade.left ? 'tabs-fade-left' : '',
           ]"
           data-testid="app-tabs"
         >
-          <TabsList variant="line" class="-ml-1.5">
-            <TabsTrigger v-for="t in shownTabs" :key="t.name" :value="t.name" as-child>
+          <TabsList variant="line" class="h-auto! items-end gap-6 rounded-none p-0 px-0.5">
+            <TabsTrigger
+              v-for="t in shownTabs"
+              :key="t.name"
+              :value="t.name"
+              as-child
+              class="h-auto flex-none rounded-md border-0 px-1 pt-0.5 pb-3 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:ring-inset data-active:text-foreground group-data-horizontal/tabs:after:bottom-0 group-data-horizontal/tabs:after:inset-x-0 after:h-0.5 dark:text-muted-foreground"
+            >
               <RouterLink :to="{ name: t.to, params: { slug } }">{{ t.label }}</RouterLink>
             </TabsTrigger>
           </TabsList>

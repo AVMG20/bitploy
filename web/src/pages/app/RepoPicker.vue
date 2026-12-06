@@ -91,10 +91,10 @@ defineExpose({ canPick, configured, loading: computed(() => github.isPending.val
 <template>
   <div class="grid gap-4">
     <QueryError v-if="github.isError.value" :error="github.error.value" @retry="github.refetch()" />
-    <div v-else-if="github.isPending.value" class="grid gap-2"><Skeleton class="h-8 w-full" /><Skeleton class="h-24 w-full" /></div>
+    <div v-else-if="github.isPending.value" class="grid gap-2"><Skeleton class="h-8 w-full rounded-lg" /><Skeleton class="h-24 w-full rounded-lg" /></div>
 
     <template v-else-if="!canPick">
-      <p v-if="compact" class="text-sm text-muted-foreground">
+      <p v-if="compact" class="text-[13px] text-muted-foreground">
         <template v-if="configured">
           <RouterLink :to="{ name: 'settings-github' }" class="font-medium text-foreground underline underline-offset-4">Connect GitHub</RouterLink> in Settings to deploy a repository.
         </template>
@@ -104,7 +104,7 @@ defineExpose({ canPick, configured, loading: computed(() => github.isPending.val
         </template>
         <template v-else>GitHub is not set up on this server. Ask your admin, or upload your files.</template>
       </p>
-      <div v-else class="grid gap-3 rounded-lg border border-dashed p-4 text-sm">
+      <div v-else class="grid gap-3 rounded-lg border border-dashed bg-muted/20 p-4 text-[13px]">
         <p v-if="!configured && !isAdmin" class="text-muted-foreground">GitHub is not set up on this server. Ask your admin, or use a repository address.</p>
         <p v-else-if="!configured" class="text-muted-foreground">GitHub is not set up on this server. Create the GitHub App on the Admin page first.</p>
         <p v-else class="text-muted-foreground">Connect GitHub to pick one of your repositories and deploy on every push.</p>
@@ -123,24 +123,25 @@ defineExpose({ canPick, configured, loading: computed(() => github.isPending.val
         <Input v-model="search" class="pl-8" placeholder="Search your repositories" autocomplete="off" spellcheck="false" aria-label="Search your repositories" />
       </div>
       <QueryError v-if="repos.isError.value" :error="repos.error.value" @retry="repos.refetch()" />
-      <div v-else-if="repos.isPending.value" class="grid gap-2"><Skeleton v-for="i in 3" :key="i" class="h-10 w-full" /></div>
-      <p v-else-if="!repos.data.value?.length" class="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+      <div v-else-if="repos.isPending.value" class="grid gap-2"><Skeleton v-for="i in 3" :key="i" class="h-10 w-full rounded-lg" /></div>
+      <p v-else-if="!repos.data.value?.length" class="rounded-lg border border-dashed bg-muted/20 p-4 text-[13px] text-muted-foreground">
         {{ search.trim() ? 'No repository matches that.' : 'bitploy cannot read any of your repositories. Choose which ones it may read in Settings > GitHub.' }}
       </p>
-      <ul v-else class="max-h-72 divide-y overflow-y-auto rounded-lg border">
+      <ul v-else class="max-h-72 divide-y overflow-y-auto rounded-lg border bg-card">
         <li v-for="r in repos.data.value" :key="r.full_name">
-          <button type="button" class="flex w-full items-center gap-3 px-3 py-2 text-left text-sm hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:outline-none" @click="pick(r)">
+          <button type="button" class="flex w-full items-center gap-3 px-3.5 py-2.5 text-left text-sm transition-colors hover:bg-muted/50 focus-visible:bg-muted/50 focus-visible:outline-none" @click="pick(r)">
+            <Github class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span class="min-w-0 flex-1 truncate font-medium">{{ r.full_name }}</span>
             <Badge v-if="r.private" variant="outline"><Lock /> Private</Badge>
-            <span v-if="r.pushed_at" class="hidden shrink-0 text-xs text-muted-foreground sm:inline"><RelativeTime :date="r.pushed_at" /></span>
+            <span v-if="r.pushed_at" class="hidden shrink-0 text-xs text-muted-foreground tabular-nums sm:inline"><RelativeTime :date="r.pushed_at" /></span>
           </button>
         </li>
       </ul>
     </template>
 
     <div v-else class="grid gap-4">
-      <div class="flex items-center gap-3">
-        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-muted/50"><Github class="size-4" /></div>
+      <div class="flex items-center gap-3 rounded-lg border bg-muted/30 py-2 pr-2 pl-3 dark:bg-white/[0.02]">
+        <div class="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-card text-foreground/80 shadow-card" aria-hidden="true"><Github class="size-4" /></div>
         <p class="min-w-0 flex-1 truncate text-sm font-medium">{{ picked.full_name }}</p>
         <Button type="button" size="sm" variant="ghost" @click="picked = null">Change</Button>
       </div>
@@ -158,11 +159,11 @@ defineExpose({ canPick, configured, loading: computed(() => github.isPending.val
         <div v-if="showFolder" class="grid gap-1.5">
           <Label :for="`${idPrefix}-subdir`">Folder (optional)</Label>
           <Input :id="`${idPrefix}-subdir`" v-model="subdir" placeholder="Whole repository" autocapitalize="off" autocomplete="off" spellcheck="false" class="font-mono" />
-          <p class="text-[0.8rem] text-muted-foreground">Only if your app is in a subfolder of the repository, like apps/web.</p>
+          <p class="text-xs text-muted-foreground">Only if your app is in a subfolder of the repository, like apps/web.</p>
         </div>
       </div>
-      <div class="flex items-center justify-between gap-4 text-sm">
-        <Label :for="`${idPrefix}-auto`" class="font-medium">Deploy on every push</Label>
+      <div class="flex items-center justify-between gap-4 rounded-lg border bg-muted/30 px-4 py-3 dark:bg-white/[0.02]">
+        <Label :for="`${idPrefix}-auto`" class="text-[13px] font-medium">Deploy on every push</Label>
         <Switch :id="`${idPrefix}-auto`" v-model="auto" />
       </div>
     </div>

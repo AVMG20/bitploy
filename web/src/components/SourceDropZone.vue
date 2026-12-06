@@ -267,45 +267,45 @@ onBeforeUnmount(() => abort?.abort())
 
 <template>
   <div class="grid min-w-0 gap-3">
-    <div v-if="packing" class="grid gap-2 rounded-lg border p-4">
+    <div v-if="packing" class="grid gap-2.5 rounded-xl border bg-card px-4 py-4 shadow-card">
       <p class="text-sm font-medium">Getting your files ready...</p>
       <Progress :model-value="(packing.done / Math.max(packing.total, 1)) * 100" />
-      <p class="text-xs text-muted-foreground">{{ packing.done.toLocaleString('en') }} of {{ packing.total.toLocaleString('en') }} files</p>
+      <p class="text-xs text-muted-foreground tabular-nums">{{ packing.done.toLocaleString('en') }} of {{ packing.total.toLocaleString('en') }} files</p>
     </div>
 
     <div
       v-else-if="choice"
-      class="flex min-w-0 items-center gap-3 rounded-lg border bg-card p-3"
+      class="flex min-w-0 items-center gap-3 rounded-xl border bg-card px-4 py-3 shadow-card"
     >
-      <div class="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-muted/50">
+      <div class="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground">
         <FileArchive v-if="choice.from === 'zip'" class="size-4" />
         <FileCode v-else-if="choice.from === 'page'" class="size-4" />
         <FolderUp v-else class="size-4" />
       </div>
       <div class="min-w-0 flex-1">
         <p class="truncate text-sm font-medium">{{ choice.name }}</p>
-        <p class="text-xs text-muted-foreground">
+        <p class="text-xs text-muted-foreground tabular-nums">
           <template v-if="choice.fileCount !== null">{{ choice.fileCount.toLocaleString('en') }} {{ choice.fileCount === 1 ? 'file' : 'files' }}, </template>{{ formatBytes(choice.zip.size) }}<template v-if="choice.from !== 'zip'"> zipped</template>
         </p>
       </div>
-      <Button type="button" size="sm" variant="ghost" :disabled="disabled" @click="reset"><X /> Remove</Button>
+      <Button type="button" size="sm" variant="ghost" class="text-muted-foreground" :disabled="disabled" @click="reset"><X /> Remove</Button>
     </div>
 
     <div
       v-else
-      class="flex flex-col items-center gap-3 rounded-lg border border-dashed px-4 py-8 text-center transition-colors"
-      :class="[over ? 'border-primary bg-primary/5' : 'bg-card/40', disabled && 'pointer-events-none opacity-60']"
+      class="flex flex-col items-center gap-3.5 rounded-xl border border-dashed px-4 py-10 text-center transition-colors"
+      :class="[over ? 'border-foreground/50 bg-muted/60 dark:bg-white/[0.05]' : 'bg-card/50 hover:border-foreground/25', disabled && 'pointer-events-none opacity-60']"
       @dragenter.prevent="over = true"
       @dragover.prevent="over = true"
       @dragleave.prevent="over = false"
       @drop.prevent="onDrop"
     >
-      <div class="flex size-10 items-center justify-center rounded-lg border bg-card text-muted-foreground shadow-card">
+      <div :class="['flex size-11 items-center justify-center rounded-full border bg-card shadow-card transition-transform', over ? 'scale-110 text-foreground' : 'text-muted-foreground']">
         <FolderUp class="size-5" />
       </div>
       <div>
         <p class="text-sm font-medium">Drop your code folder here</p>
-        <p class="mt-1 text-xs text-muted-foreground">or a .zip, or a single .html page, up to {{ Math.round(MAX_ZIP_BYTES / MB) }} MB</p>
+        <p class="mt-1 text-[13px] text-muted-foreground">or a .zip, or a single .html page, up to {{ Math.round(MAX_ZIP_BYTES / MB) }} MB</p>
       </div>
       <div class="flex flex-wrap justify-center gap-2">
         <Button type="button" size="sm" variant="outline" :disabled="disabled" @click="folderInput?.click()">Choose a folder</Button>
@@ -324,7 +324,7 @@ onBeforeUnmount(() => abort?.abort())
       @change="onFilePicked"
     />
 
-    <p v-if="error" class="flex items-start gap-2 rounded-lg bg-destructive/10 p-3 text-sm text-destructive" role="alert">
+    <p v-if="error" class="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/6 px-4 py-3 text-[13px] text-destructive" role="alert">
       <TriangleAlert class="mt-0.5 size-4 shrink-0" />
       <span>{{ error }}</span>
     </p>
@@ -334,7 +334,7 @@ onBeforeUnmount(() => abort?.abort())
         Left out: {{ choice.skipped.join(', ') }}.<template v-if="choice.skipped.some((s) => s.toLowerCase().startsWith('.env'))"> Put the values from .env in the app's Variables tab: it can read a pasted .env file.</template>
       </p>
 
-      <div v-if="detected && !composeChosen" class="grid min-w-0 gap-2 rounded-lg border p-3 text-sm">
+      <div v-if="detected && !composeChosen" class="grid min-w-0 gap-2 rounded-xl border bg-muted/30 px-4 py-3 text-[13px] dark:bg-white/[0.02]">
         <p class="flex items-start gap-2">
           <TriangleAlert v-if="detected.kind === 'none'" class="mt-0.5 size-4 shrink-0 text-destructive" />
           <TriangleAlert v-else-if="guess" class="mt-0.5 size-4 shrink-0 text-warning-text" />

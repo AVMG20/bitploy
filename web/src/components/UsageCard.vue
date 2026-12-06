@@ -37,8 +37,8 @@ const emit = defineEmits<{ open: [] }>()
 
 const bar = computed(() => usageBar(props.used, props.allocated, props.max))
 const hasMax = computed(() => props.max !== null && props.max > 0)
-const tone = computed(() => ({ ok: 'bg-primary', warn: 'bg-warning', full: 'bg-destructive', over: 'bg-destructive' })[bar.value.level])
-const toneLight = computed(() => ({ ok: 'bg-primary/30', warn: 'bg-warning/35', full: 'bg-destructive/30', over: 'bg-destructive/30' })[bar.value.level])
+const tone = computed(() => ({ ok: 'bg-brand', warn: 'bg-warning', full: 'bg-destructive', over: 'bg-destructive' })[bar.value.level])
+const toneLight = computed(() => ({ ok: 'bg-brand/30', warn: 'bg-warning/35', full: 'bg-destructive/30', over: 'bg-destructive/30' })[bar.value.level])
 // The bar in words; the numbers themselves are in the text around it.
 const barText = computed(() => {
   const share = (n: number, of: number) => `${of > 0 ? Math.round((n / of) * 100) : 0}%`
@@ -48,7 +48,7 @@ const barText = computed(() => {
 </script>
 
 <template>
-  <Card :class="openLabel && 'relative transition-colors hover:border-foreground/25 has-focus-visible:ring-2 has-focus-visible:ring-ring'">
+  <Card :class="openLabel && 'relative transition-[border-color,box-shadow] hover:border-foreground/20 hover:shadow-raised has-focus-visible:ring-2 has-focus-visible:ring-ring'">
     <!-- Covers the card, so the whole card opens the details. -->
     <button
       v-if="openLabel"
@@ -58,8 +58,8 @@ const barText = computed(() => {
       :title="hint ? `${hint}\n\n${openLabel}` : openLabel"
       @click="emit('open')"
     />
-    <CardHeader class="pb-1">
-      <CardTitle class="flex items-center justify-between gap-2 text-xs font-medium tracking-wide text-muted-foreground uppercase" :title="hint">
+    <CardHeader class="pb-0">
+      <CardTitle class="flex items-center justify-between gap-2 text-[13px] font-medium tracking-normal text-muted-foreground" :title="hint">
         {{ title }}
         <ChevronRight v-if="openLabel" class="size-3.5 shrink-0" aria-hidden="true" />
       </CardTitle>
@@ -72,7 +72,7 @@ const barText = computed(() => {
       </template>
       <template v-else>
         <div class="flex flex-wrap items-baseline gap-x-1.5">
-          <span class="text-2xl leading-tight font-semibold tracking-tight tabular-nums sm:text-[1.65rem]">{{ value }}</span>
+          <span class="text-2xl leading-tight font-semibold tracking-[-0.02em] tabular-nums sm:text-[1.75rem]">{{ value }}</span>
           <span class="inline-flex items-center gap-1.5 text-sm whitespace-nowrap text-muted-foreground">
             <span :class="['size-2 shrink-0 rounded-[2px]', tone]" aria-hidden="true" />{{ valueLabel }}
           </span>

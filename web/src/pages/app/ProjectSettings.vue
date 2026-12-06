@@ -69,11 +69,11 @@ useSaveBarEntry({
         </template>
         <div class="grid gap-2">
           <Label for="app-alias" class="sr-only">Short name</Label>
-          <Input id="app-alias" v-model="alias" class="max-w-xs font-mono" autocapitalize="off" autocomplete="off" spellcheck="false" :aria-invalid="!!aliasError || undefined" />
-          <p v-if="aliasError" class="text-[0.8rem] text-destructive">{{ aliasError }}</p>
-          <p v-else-if="aliasFail" class="text-[0.8rem] text-destructive">{{ aliasFail }}</p>
-          <p v-else-if="users.length && alias.trim() !== aliasOf(app)" class="text-[0.8rem] text-warning-text">
-            {{ listWords(users.map((u) => u.name)) }} {{ users.length === 1 ? 'uses' : 'use' }} <span class="font-mono">{{ aliasOf(app) }}</span> in {{ users.length === 1 ? 'its' : 'their' }} variables. Change those too, or they lose the connection.
+          <Input id="app-alias" v-model="alias" class="max-w-xs" autocapitalize="off" autocomplete="off" spellcheck="false" :aria-invalid="!!aliasError || undefined" />
+          <p v-if="aliasError" class="text-xs text-destructive">{{ aliasError }}</p>
+          <p v-else-if="aliasFail" class="text-xs text-destructive">{{ aliasFail }}</p>
+          <p v-else-if="users.length && alias.trim() !== aliasOf(app)" class="text-xs text-warning-text">
+            {{ listWords(users.map((u) => u.name)) }} {{ users.length === 1 ? 'uses' : 'use' }} <span class="font-medium">{{ aliasOf(app) }}</span> in {{ users.length === 1 ? 'its' : 'their' }} variables. Change those too, or they lose the connection.
           </p>
         </div>
       </FormCard>

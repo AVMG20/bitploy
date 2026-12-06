@@ -70,7 +70,7 @@ function openProject(id: string) {
   <div class="overflow-x-auto rounded-xl border bg-card shadow-card">
     <table class="w-full border-collapse text-sm">
       <thead>
-        <tr class="border-b text-left text-[11px] font-semibold tracking-wider text-muted-foreground/80 uppercase">
+        <tr class="border-b bg-muted/40 text-left text-xs font-medium text-muted-foreground dark:bg-white/[0.02]">
           <th class="px-4 py-2.5">Project</th>
           <th class="hidden px-3 py-2.5 md:table-cell">Services</th>
           <th class="px-3 py-2.5 text-right whitespace-nowrap">{{ metricMeta.label }}</th>
@@ -82,10 +82,10 @@ function openProject(id: string) {
         <tr
           v-for="r in rows"
           :key="r.project.id"
-          class="cursor-pointer transition-colors hover:bg-muted/40"
+          class="cursor-pointer transition-colors hover:bg-muted/50"
           @click="openProject(r.project.id)"
         >
-          <td class="px-4 py-2.5">
+          <td class="px-4 py-3">
             <div class="flex min-w-0 items-center gap-2.5">
               <StatusDot :status="r.status" :building="r.phase" />
               <div class="min-w-0">
@@ -97,7 +97,7 @@ function openProject(id: string) {
                   :href="r.publicMain.url"
                   target="_blank"
                   rel="noopener noreferrer"
-                  class="inline-flex max-w-52 items-center gap-1 font-mono text-xs text-muted-foreground hover:text-foreground hover:underline"
+                  class="inline-flex max-w-52 items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
                   @click.stop
                 >
                   <span class="truncate">{{ hostOf(r.publicMain.url) }}</span>
@@ -108,15 +108,15 @@ function openProject(id: string) {
             </div>
           </td>
 
-          <td class="hidden max-w-52 truncate px-3 py-2.5 font-mono text-xs text-muted-foreground md:table-cell">
+          <td class="hidden max-w-52 truncate px-3 py-3 text-xs text-muted-foreground md:table-cell">
             {{ r.services }}
           </td>
 
-          <td class="px-3 py-2.5 text-right whitespace-nowrap">
+          <td class="px-3 py-3 text-right whitespace-nowrap">
             <div
               v-if="r.metric"
               :class="cn(
-                'inline-flex items-center justify-end gap-2.5 font-mono text-xs tabular-nums',
+                'inline-flex items-center justify-end gap-2.5 text-[13px] tabular-nums',
                 r.metric.tone === 'danger'
                   ? 'font-semibold text-destructive'
                   : r.metric.active
@@ -137,10 +137,10 @@ function openProject(id: string) {
               />
               <span :title="r.metric.title">{{ r.metric.display }}</span>
             </div>
-            <span v-else class="font-mono text-xs text-muted-foreground/60">–</span>
+            <span v-else class="text-xs text-muted-foreground/60">–</span>
           </td>
 
-          <td class="hidden max-w-64 px-3 py-2.5 text-xs text-muted-foreground lg:table-cell">
+          <td class="hidden max-w-64 px-3 py-3 text-xs text-muted-foreground lg:table-cell">
             <div v-if="r.last" class="flex min-w-0 items-center gap-1.5">
               <Sparkles v-if="r.last.channel === 'mcp'" class="size-3.5 shrink-0 text-primary-text" aria-hidden="true" />
               <GitCommitHorizontal v-else-if="r.last.channel === 'github'" class="size-3.5 shrink-0" aria-hidden="true" />
@@ -150,7 +150,7 @@ function openProject(id: string) {
             <span v-else class="text-muted-foreground/60">Nothing deployed yet</span>
           </td>
 
-          <td class="px-4 py-2.5 text-right font-mono text-xs whitespace-nowrap text-muted-foreground/80 tabular-nums">
+          <td class="px-4 py-3 text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums">
             <time
               v-if="r.last"
               :datetime="r.last.at"
