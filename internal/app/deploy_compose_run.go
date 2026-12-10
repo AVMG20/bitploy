@@ -383,6 +383,14 @@ func (p *pipeline) writeCompose(ctx context.Context, q *db.Queries, now int64) e
 			if err := q.DeleteAppVolumeRow(ctx, db.DeleteAppVolumeRowParams{AppID: id, Name: r.Name}); err != nil {
 				return err
 			}
+			// What backups leave out goes with the Docker volume to its new name.
+			for _, v := range p.vols {
+				if v.VolumeName == r.VolumeName {
+					if err := q.RenameBackupExcludeVolume(ctx, db.RenameBackupExcludeVolumeParams{Volume: v.Name, AppID: id, Volume_2: r.Name}); err != nil {
+						return err
+					}
+				}
+			}
 		default:
 			if err := q.DetachAppVolume(ctx, db.DetachAppVolumeParams{AppID: id, Name: r.Name}); err != nil {
 				return err

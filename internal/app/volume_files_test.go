@@ -92,6 +92,55 @@ func (f *fsVol) ListFiles(_ context.Context, _, dir string, max int) (dockerx.Di
 	return l, nil
 }
 
+// TreeDir counts every byte of a file as space on disk.
+func (f *fsVol) TreeDir(_ context.Context, _, dir string, depth, max int) (dockerx.VolumeTree, error) {
+	f.fmu.Lock()
+	defer f.fmu.Unlock()
+	f.calls = append(f.calls, "tree:"+dir)
+	switch f.kindLocked(dir) {
+	case "":
+		return dockerx.VolumeTree{}, dockerx.ErrNotFound
+	case "file":
+		return dockerx.VolumeTree{}, dockerx.ErrNotDir
+	}
+	var t dockerx.VolumeTree
+	sizes := map[string]int64{}
+	for p, b := range f.tree {
+		if p == "" || p == dir || (dir != "" && !within(p, dir)) {
+			continue
+		}
+		r := p
+		if dir != "" {
+			r = p[len(dir)+1:]
+		}
+		t.Bytes += int64(len(b))
+		parts := strings.Split(r, "/")
+		for i := 1; i <= len(parts) && i <= depth; i++ {
+			if i == len(parts) && b != nil && i > 1 {
+				break // only the files directly in the folder
+			}
+			sizes[strings.Join(parts[:i], "/")] += int64(len(b))
+		}
+	}
+	for p, n := range sizes {
+		full := p
+		if dir != "" {
+			full = dir + "/" + p
+		}
+		t.Entries = append(t.Entries, dockerx.TreeEntry{Path: p, Dir: f.tree[full] == nil, Bytes: n})
+	}
+	sort.Slice(t.Entries, func(i, j int) bool {
+		if t.Entries[i].Bytes != t.Entries[j].Bytes {
+			return t.Entries[i].Bytes > t.Entries[j].Bytes
+		}
+		return t.Entries[i].Path < t.Entries[j].Path
+	})
+	if len(t.Entries) > max {
+		t.Entries, t.Truncated = t.Entries[:max], true
+	}
+	return t, nil
+}
+
 func (f *fsVol) OpenFile(_ context.Context, _, rel string) (io.ReadCloser, int64, time.Time, error) {
 	f.fmu.Lock()
 	defer f.fmu.Unlock()

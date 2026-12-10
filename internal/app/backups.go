@@ -52,8 +52,11 @@ type volumeStore interface {
 	HasVolume(ctx context.Context, volume string) (bool, error)
 	// PrepareArchive does the slow setup of reading a volume, so that an app is
 	// only paused for the reading itself.
-	PrepareArchive(ctx context.Context, volume string) (volumeArchive, error)
-	ReplaceVolume(ctx context.Context, volume string, archive io.Reader, fixOwner bool) error
+	// The paths in exclude are left out with what is below them.
+	PrepareArchive(ctx context.Context, volume string, exclude []string) (volumeArchive, error)
+	// ReplaceVolume empties the volume, except the paths in keep (and the
+	// folders above them), and unpacks the archive into it.
+	ReplaceVolume(ctx context.Context, volume string, archive io.Reader, fixOwner bool, keep []string) error
 }
 
 type volumeArchive interface {
@@ -67,12 +70,12 @@ func (d dockerVolumes) HasVolume(ctx context.Context, volume string) (bool, erro
 	return d.c.VolumeExists(ctx, volume)
 }
 
-func (d dockerVolumes) PrepareArchive(ctx context.Context, volume string) (volumeArchive, error) {
-	return d.c.PrepareArchive(ctx, volume)
+func (d dockerVolumes) PrepareArchive(ctx context.Context, volume string, exclude []string) (volumeArchive, error) {
+	return d.c.PrepareArchive(ctx, volume, exclude)
 }
 
-func (d dockerVolumes) ReplaceVolume(ctx context.Context, volume string, archive io.Reader, fixOwner bool) error {
-	return d.c.ReplaceVolume(ctx, volume, archive, fixOwner)
+func (d dockerVolumes) ReplaceVolume(ctx context.Context, volume string, archive io.Reader, fixOwner bool, keep []string) error {
+	return d.c.ReplaceVolume(ctx, volume, archive, fixOwner, keep)
 }
 
 // backupConcurrency is how many automatic backups run at the same time.
@@ -294,6 +297,9 @@ func (s *Service) ListBackups(ctx context.Context, a Actor, ref string) (BackupL
 	if eng := dumpEngineOf(row); eng != nil {
 		out.DumpTool = eng.tool
 	}
+	if out.Excludes, err = s.backupExcludeList(ctx, row); err != nil {
+		return BackupList{}, apperr.Internal(err)
+	}
 	out.UploadMaxBytes, _ = s.uploadLimit(ctx, row, owner)
 	out.Volumes = []BackupVolume{}
 	if _, vols, err := s.appSpecs(ctx, row); err == nil {
@@ -508,7 +514,7 @@ func (s *Service) createBackups(ctx context.Context, a Actor, ref, volume string
 					continue
 				}
 			}
-			if err := s.finishBackup(ctx, row, owner, b.ID, left, false); err != nil {
+			if err := s.finishBackup(ctx, row, owner, b.ID, left, false, false); err != nil {
 				s.Log.Warn("backup failed", "app", row.Slug, "volume", b.Volume, "err", err)
 			}
 		}

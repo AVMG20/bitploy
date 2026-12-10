@@ -163,6 +163,9 @@ func (s *Service) dropVolume(ctx context.Context, row db.App) error {
 	if err := s.Q.DeleteBackupsByApp(bg, row.ID); err != nil {
 		s.Log.Error("removing backup rows failed", "app", row.Slug, "err", err)
 	}
+	if err := s.Q.DeleteBackupExcludesByApp(bg, row.ID); err != nil {
+		s.Log.Error("removing backup excludes failed", "app", row.Slug, "err", err)
+	}
 	s.backup.mu.Lock()
 	delete(s.backup.restore, row.ID)
 	s.backup.mu.Unlock()

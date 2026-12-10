@@ -34,10 +34,12 @@ func (s *Service) stopping() bool {
 
 // finishBackup makes the archive for the (running) row backupID and records
 // the outcome on the row. appLocked says that the caller holds the app lock
-// already (a restore does). It returns the error, already recorded.
-func (s *Service) finishBackup(ctx context.Context, app db.App, owner db.User, backupID string, room int64, appLocked bool) error {
+// already (a restore does). withExcluded keeps what backups leave out in this
+// one (a before-restore backup of a restore that overwrites it). It returns
+// the error, already recorded.
+func (s *Service) finishBackup(ctx context.Context, app db.App, owner db.User, backupID string, room int64, appLocked, withExcluded bool) error {
 	defer s.publishBackup(ctx, app.ID)
-	_, err := s.makeBackup(ctx, app, owner, backupID, room, appLocked)
+	_, err := s.makeBackup(ctx, app, owner, backupID, room, appLocked, withExcluded)
 	if err == nil {
 		s.notifyBackup(ctx, app.ID, backupID)
 		return nil
@@ -88,7 +90,7 @@ func backupErrText(err error) string {
 // records the row as ready. A running app is paused while its files are being
 // read, so the copy is consistent; it is always resumed. The helper container
 // (and the image it needs) is made before the pause: that is the slow part.
-func (s *Service) makeBackup(ctx context.Context, app db.App, owner db.User, id string, room int64, appLocked bool) (int64, error) {
+func (s *Service) makeBackup(ctx context.Context, app db.App, owner db.User, id string, room int64, appLocked, withExcluded bool) (int64, error) {
 	volName := singleVolume
 	if b, err := s.Q.GetBackup(ctx, db.GetBackupParams{ID: id, AppID: app.ID}); err == nil {
 		if b.Format == formatDump {
@@ -114,9 +116,18 @@ func (s *Service) makeBackup(ctx context.Context, app db.App, owner db.User, id 
 		_ = os.Remove(tmp)
 		return 0, dockerx.ErrNoVolume
 	}
+	var excl excludeSet
+	if !withExcluded {
+		if excl, err = s.backupExcludes(ctx, app.ID, vol.Name); err != nil {
+			_ = os.Remove(tmp)
+			return 0, err
+		}
+	}
 	size, err := func() (int64, error) {
 		defer f.Close()
-		arch, err := vs.PrepareArchive(ctx, vol.VolumeName)
+		// The helper leaves the paths out itself: they are not read, and a
+		// hard link outside them keeps its data.
+		arch, err := vs.PrepareArchive(ctx, vol.VolumeName, excl)
 		if err != nil {
 			return 0, err
 		}
@@ -141,8 +152,13 @@ func (s *Service) makeBackup(ctx context.Context, app db.App, owner db.User, id 
 		defer rc.Close()
 		gz := gzip.NewWriter(&limitWriter{w: f, left: room})
 		tw := tar.NewWriter(gz)
-		if _, err := sanitizeTar(tw, tar.NewReader(rc), tarLimits{SkipSpecial: true, Trusted: true, Ctx: ctx}); err != nil {
+		if _, err := sanitizeTar(tw, tar.NewReader(rc), tarLimits{SkipSpecial: true, Trusted: true, Ctx: ctx, Skip: excl.skip()}); err != nil {
 			return 0, err
+		}
+		if fin, ok := rc.(interface{ Finish() error }); ok {
+			if err := fin.Finish(); err != nil {
+				return 0, err
+			}
 		}
 		resume() // everything has been read; do not hold the app for the gzip tail
 		if err := tw.Close(); err != nil {
@@ -357,8 +373,37 @@ func (s *Service) restoreLimits(ctx context.Context, app db.App, b db.AppBackup)
 }
 
 // checkBackupFile reads the whole backup once without writing anything, so a
-// damaged or invalid file is found before the volume is emptied.
-func (s *Service) checkBackupFile(ctx context.Context, app db.App, b db.AppBackup) error {
+// damaged or invalid file is found before the volume is emptied. touches says
+// that unpacking it changes what backups leave out: it holds such a path, or
+// a file where a left-out path has a folder above it.
+func (s *Service) checkBackupFile(ctx context.Context, app db.App, b db.AppBackup) (touches bool, err error) {
+	vol, _ := s.volumeOf(ctx, app, b.Volume)
+	excl, err := s.backupExcludes(ctx, app.ID, vol.Name)
+	if err != nil {
+		return false, err
+	}
+	lim := s.restoreLimits(ctx, app, b)
+	if len(excl) > 0 {
+		lim.Visit = func(name string, dir bool) {
+			if touches {
+				return
+			}
+			if excl.has(name) {
+				touches = true
+				return
+			}
+			for _, p := range excl {
+				if !dir && within(p, name) {
+					touches = true
+					return
+				}
+			}
+		}
+	}
+	return touches, s.readBackupFile(ctx, app, b, lim)
+}
+
+func (s *Service) readBackupFile(ctx context.Context, app db.App, b db.AppBackup, lim tarLimits) error {
 	f, err := os.Open(s.backupPath(app.ID, b.ID))
 	if err != nil {
 		return errors.New("the file of the backup is gone")
@@ -369,7 +414,7 @@ func (s *Service) checkBackupFile(ctx context.Context, app db.App, b db.AppBacku
 		return problem("the backup file is damaged")
 	}
 	defer gz.Close()
-	_, err = sanitizeTar(nil, tar.NewReader(gz), s.restoreLimits(ctx, app, b))
+	_, err = sanitizeTar(nil, tar.NewReader(gz), lim)
 	if errors.Is(err, errTarTooBig) {
 		return problem("the files in the backup are bigger than the /data limit of the app")
 	}
@@ -416,7 +461,8 @@ func (s *Service) runRestore(ctx context.Context, row db.App, owner db.User, b d
 	if err != nil {
 		return err
 	}
-	if err := s.checkBackupFile(ctx, row, b); err != nil {
+	touches, err := s.checkBackupFile(ctx, row, b)
+	if err != nil {
 		if ctx.Err() != nil {
 			return errors.New("The restore was stopped. Nothing was changed.")
 		}
@@ -468,7 +514,9 @@ func (s *Service) runRestore(ctx context.Context, row db.App, owner db.User, b d
 	if err != nil {
 		return errors.New("A server error stopped the restore before it began. Nothing was changed.")
 	}
-	if err := s.finishBackup(ctx, app, owner, safe.ID, room, true); err != nil {
+	// When the backup overwrites what backups leave out, this one keeps it,
+	// so that undoing the restore puts it back too.
+	if err := s.finishBackup(ctx, app, owner, safe.ID, room, true, touches); err != nil {
 		if errors.Is(err, dockerx.ErrNoVolume) {
 			return errors.New("This app has no /data folder yet, so there is nothing to restore into. Start the app once and try again.")
 		}
@@ -521,8 +569,8 @@ func restoreErrText(err error) string {
 	return strings.TrimSuffix(apperr.Redact(dockerx.DescribeError(err)), ".")
 }
 
-// replaceFrom empties the volume and unpacks backup b into it. The archive is
-// checked again on the way in.
+// replaceFrom empties the volume (except what backups leave out) and unpacks
+// backup b into it. The archive is checked again on the way in.
 func (s *Service) replaceFrom(ctx context.Context, vs volumeStore, app db.App, b db.AppBackup) error {
 	f, err := os.Open(s.backupPath(app.ID, b.ID))
 	if err != nil {
@@ -551,7 +599,15 @@ func (s *Service) replaceFrom(ctx context.Context, vs volumeStore, app db.App, b
 		<-done
 		return dockerx.ErrNoVolume
 	}
-	err = vs.ReplaceVolume(ctx, vol.VolumeName, pr, b.Kind == BackupUploaded)
+	// What backups leave out is not deleted first; the backup overwrites it
+	// only where it holds the same files.
+	keep, err := s.backupExcludes(ctx, app.ID, vol.Name)
+	if err != nil {
+		_ = pr.CloseWithError(err)
+		<-done
+		return err
+	}
+	err = vs.ReplaceVolume(ctx, vol.VolumeName, pr, b.Kind == BackupUploaded, keep)
 	// The file and the gzip reader are closed on return: let the copier stop first.
 	_ = pr.Close()
 	<-done

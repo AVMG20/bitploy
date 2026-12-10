@@ -56,3 +56,26 @@ UPDATE apps SET restore_backup_id = ?, restore_safe_id = ?, restore_resume = ? W
 
 -- name: ListRestoringApps :many
 SELECT * FROM apps WHERE restore_backup_id != '';
+
+-- name: ListBackupExcludes :many
+-- What backups of an app leave out (internal/app/backups_exclude.go).
+SELECT * FROM backup_excludes WHERE app_id = ? ORDER BY volume, path;
+
+-- name: AddBackupExclude :exec
+INSERT INTO backup_excludes (app_id, volume, path, created_at) VALUES (?, ?, ?, ?)
+ON CONFLICT (app_id, volume, path) DO NOTHING;
+
+-- name: DeleteBackupExclude :execrows
+DELETE FROM backup_excludes WHERE app_id = ? AND volume = ? AND path = ?;
+
+-- name: CountBackupExcludes :one
+SELECT COUNT(*) FROM backup_excludes WHERE app_id = ? AND volume = ?;
+
+-- name: DeleteBackupExcludesByApp :exec
+-- The volume is gone (/data turned off): a new one starts without excludes.
+DELETE FROM backup_excludes WHERE app_id = ?;
+
+-- name: RenameBackupExcludeVolume :exec
+-- The Docker volume is kept under another name (a single-service app that
+-- becomes a compose app): its excludes go with it.
+UPDATE OR IGNORE backup_excludes SET volume = ? WHERE app_id = ? AND volume = ?;

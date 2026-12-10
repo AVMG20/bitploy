@@ -36,6 +36,13 @@ type tarLimits struct {
 	// Uploads are never trusted. Nothing may be placed below a symlink either way.
 	Trusted bool
 	Ctx     context.Context // stops the copy when it ends (a client that went away); nil: never
+	// Skip leaves out the entries it returns true for (a cleaned name relative
+	// to /data). A hard link to one is refused: its data went with the name
+	// left out. nil: keep everything.
+	Skip func(name string) bool
+	// Visit is told every entry that is kept (a cleaned name; dir for a
+	// folder). nil: nobody asks.
+	Visit func(name string, dir bool)
 }
 
 type tarStats struct {
@@ -228,6 +235,9 @@ func sanitizeTar(dst *tar.Writer, src *tar.Reader, lim tarLimits) (tarStats, err
 		if err := addName(name); err != nil {
 			return st, err
 		}
+		if lim.Skip != nil && lim.Skip(name) {
+			continue // the reader skips the body of a file
+		}
 		if i := strings.LastIndexByte(name, '/'); strings.HasPrefix(name[i+1:], whiteoutPrefix) {
 			if len(skipped) < maxSkippedNames {
 				skipped[name] = struct{}{}
@@ -246,6 +256,9 @@ func sanitizeTar(dst *tar.Writer, src *tar.Reader, lim tarLimits) (tarStats, err
 			}
 		}
 
+		if lim.Visit != nil {
+			lim.Visit(name, h.Typeflag == tar.TypeDir)
+		}
 		nh := &tar.Header{
 			Typeflag: h.Typeflag, Name: name, Mode: h.Mode & 0o1777, // no setuid or setgid
 			Uid: h.Uid, Gid: h.Gid, ModTime: h.ModTime,
@@ -273,6 +286,11 @@ func sanitizeTar(dst *tar.Writer, src *tar.Reader, lim tarLimits) (tarStats, err
 			}
 			if _, gone := skipped[target]; gone {
 				continue // a link to a file that was left out
+			}
+			if lim.Skip != nil && lim.Skip(target) {
+				// The data went with the first name, which was left out:
+				// leaving this name out too would lose a file that is backed up.
+				return st, problem("%s is a hard link to %s, which backups leave out. Back that folder up again, or remove the link.", shorten(name), shorten(target))
 			}
 			if lim.Trusted {
 				if target == "" {

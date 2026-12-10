@@ -416,3 +416,96 @@ func (c *Client) RemoveVolumePath(ctx context.Context, volume, dir, name string)
 	_, err := c.runScript(ctx, volume, false, removeScript, dir, name)
 	return err
 }
+
+// $1 folder, $2 depth, $3 how many lines to print at most: the folders up to
+// depth levels down and the files directly in the folder. du counts the
+// space on disk (in KB) and does not follow links. awk keeps only the
+// biggest lines as they stream by, so a folder with a million files fits in
+// the helper's memory; sort then orders those few. The folders come again
+// after the "--" line so files and folders can be told apart, and "--end"
+// says the script got to the end.
+const treeScript = filesPrelude + `chk "$1" || exit 5
+d=/data${1:+/$1}
+[ -e "$d" ] || exit 4
+[ -d "$d" ] || exit 3
+cd "$d" || exit 4
+{ du -k -d "$2" .; find . -mindepth 1 -maxdepth 1 ! -type d -exec du -k {} +; } 2>/dev/null | awk -v n="$3" '
+function low(  i) { m = 0; for (i = 1; i < c; i++) if (v[i] < v[m]) m = i }
+BEGIN { n += 0; c = 0 }
+{ s = $1 + 0 }
+c < n { v[c] = s; l[c] = $0; c++; if (c == n) low(); next }
+s > v[m] { v[m] = s; l[m] = $0; low() }
+END { for (i = 0; i < c; i++) print l[i] }' | sort -rn
+echo --
+find . -mindepth 1 -maxdepth "$2" -type d 2>/dev/null | head -n 100000
+echo --end
+`
+
+// TreeEntry is a file or folder below the folder a tree was made of.
+type TreeEntry struct {
+	Path  string // relative to that folder
+	Dir   bool
+	Bytes int64 // space on disk; a folder's with everything in it
+}
+
+// VolumeTree is the space a folder and what is in it take, biggest first.
+type VolumeTree struct {
+	Bytes     int64 // the folder itself, with everything in it
+	Entries   []TreeEntry
+	Truncated bool // there are more items than the entries returned
+}
+
+// TreeVolumeDir measures the folder rel (relative to /data), its folders up to
+// depth levels down and the files directly in it. It returns the max biggest
+// entries.
+func (c *Client) TreeVolumeDir(ctx context.Context, volume, rel string, depth, max int) (VolumeTree, error) {
+	out, err := c.runScript(ctx, volume, true, treeScript, rel, strconv.Itoa(depth), strconv.Itoa(max+2))
+	if err != nil {
+		return VolumeTree{}, err
+	}
+	return parseTree(out, max)
+}
+
+// parseTree reads the output of treeScript. Lines that do not fit (a name
+// with a line break) are skipped.
+func parseTree(out string, max int) (VolumeTree, error) {
+	body, ok := strings.CutSuffix(out, "--end\n")
+	if !ok {
+		return VolumeTree{}, errors.New("measuring the folder stopped before the end")
+	}
+	sizes, dirsPart, _ := strings.Cut(body, "\n--\n")
+	if !strings.Contains(body, "\n--\n") && strings.HasPrefix(body, "--\n") {
+		sizes, dirsPart = "", body[3:]
+	}
+	dirs := map[string]bool{}
+	for _, line := range strings.Split(dirsPart, "\n") {
+		if p, ok := strings.CutPrefix(line, "./"); ok && p != "" {
+			dirs[p] = true
+		}
+	}
+	var t VolumeTree
+	for _, line := range strings.Split(sizes, "\n") {
+		kb, name, ok := strings.Cut(line, "\t")
+		if !ok {
+			continue
+		}
+		n, err := strconv.ParseInt(kb, 10, 64)
+		if err != nil {
+			continue
+		}
+		if name == "." {
+			t.Bytes = n << 10
+			continue
+		}
+		p, ok := strings.CutPrefix(name, "./")
+		if !ok || p == "" {
+			continue
+		}
+		if len(t.Entries) == max {
+			t.Truncated = true
+			continue
+		}
+		t.Entries = append(t.Entries, TreeEntry{Path: p, Dir: dirs[p], Bytes: n << 10})
+	}
+	return t, nil
+}

@@ -549,7 +549,7 @@ func (s *Service) runDumpRestore(ctx context.Context, row db.App, owner db.User,
 	if err != nil {
 		return errors.New("A server error stopped the restore before it began. Nothing was changed.")
 	}
-	if err := s.finishBackup(ctx, app, owner, safe.ID, room, true); err != nil {
+	if err := s.finishBackup(ctx, app, owner, safe.ID, room, true, false); err != nil {
 		return errors.New("The current databases could not be dumped first, so nothing was restored. " + backupErrText(err))
 	}
 	s.setRestoreMarker(ctx, app.ID, b.ID, safe.ID, false)

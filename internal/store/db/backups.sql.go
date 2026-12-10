@@ -10,12 +10,78 @@ import (
 	"database/sql"
 )
 
+const addBackupExclude = `-- name: AddBackupExclude :exec
+INSERT INTO backup_excludes (app_id, volume, path, created_at) VALUES (?, ?, ?, ?)
+ON CONFLICT (app_id, volume, path) DO NOTHING
+`
+
+type AddBackupExcludeParams struct {
+	AppID     string
+	Volume    string
+	Path      string
+	CreatedAt int64
+}
+
+func (q *Queries) AddBackupExclude(ctx context.Context, arg AddBackupExcludeParams) error {
+	_, err := q.db.ExecContext(ctx, addBackupExclude,
+		arg.AppID,
+		arg.Volume,
+		arg.Path,
+		arg.CreatedAt,
+	)
+	return err
+}
+
+const countBackupExcludes = `-- name: CountBackupExcludes :one
+SELECT COUNT(*) FROM backup_excludes WHERE app_id = ? AND volume = ?
+`
+
+type CountBackupExcludesParams struct {
+	AppID  string
+	Volume string
+}
+
+func (q *Queries) CountBackupExcludes(ctx context.Context, arg CountBackupExcludesParams) (int64, error) {
+	row := q.db.QueryRowContext(ctx, countBackupExcludes, arg.AppID, arg.Volume)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const deleteBackup = `-- name: DeleteBackup :exec
 DELETE FROM app_backups WHERE id = ?
 `
 
 func (q *Queries) DeleteBackup(ctx context.Context, id string) error {
 	_, err := q.db.ExecContext(ctx, deleteBackup, id)
+	return err
+}
+
+const deleteBackupExclude = `-- name: DeleteBackupExclude :execrows
+DELETE FROM backup_excludes WHERE app_id = ? AND volume = ? AND path = ?
+`
+
+type DeleteBackupExcludeParams struct {
+	AppID  string
+	Volume string
+	Path   string
+}
+
+func (q *Queries) DeleteBackupExclude(ctx context.Context, arg DeleteBackupExcludeParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, deleteBackupExclude, arg.AppID, arg.Volume, arg.Path)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const deleteBackupExcludesByApp = `-- name: DeleteBackupExcludesByApp :exec
+DELETE FROM backup_excludes WHERE app_id = ?
+`
+
+// The volume is gone (/data turned off): a new one starts without excludes.
+func (q *Queries) DeleteBackupExcludesByApp(ctx context.Context, appID string) error {
+	_, err := q.db.ExecContext(ctx, deleteBackupExcludesByApp, appID)
 	return err
 }
 
@@ -145,6 +211,39 @@ func (q *Queries) LatestScheduledBackupAt(ctx context.Context, appID string) (in
 	return column_1, err
 }
 
+const listBackupExcludes = `-- name: ListBackupExcludes :many
+SELECT app_id, volume, path, created_at FROM backup_excludes WHERE app_id = ? ORDER BY volume, path
+`
+
+// What backups of an app leave out (internal/app/backups_exclude.go).
+func (q *Queries) ListBackupExcludes(ctx context.Context, appID string) ([]BackupExclude, error) {
+	rows, err := q.db.QueryContext(ctx, listBackupExcludes, appID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []BackupExclude{}
+	for rows.Next() {
+		var i BackupExclude
+		if err := rows.Scan(
+			&i.AppID,
+			&i.Volume,
+			&i.Path,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listBackupsByApp = `-- name: ListBackupsByApp :many
 SELECT id, app_id, kind, status, size_bytes, error, interrupted, created_at, finished_at, volume, format, tool FROM app_backups WHERE app_id = ? ORDER BY created_at DESC, id DESC
 `
@@ -265,6 +364,23 @@ func (q *Queries) ListRestoringApps(ctx context.Context) ([]App, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const renameBackupExcludeVolume = `-- name: RenameBackupExcludeVolume :exec
+UPDATE OR IGNORE backup_excludes SET volume = ? WHERE app_id = ? AND volume = ?
+`
+
+type RenameBackupExcludeVolumeParams struct {
+	Volume   string
+	AppID    string
+	Volume_2 string
+}
+
+// The Docker volume is kept under another name (a single-service app that
+// becomes a compose app): its excludes go with it.
+func (q *Queries) RenameBackupExcludeVolume(ctx context.Context, arg RenameBackupExcludeVolumeParams) error {
+	_, err := q.db.ExecContext(ctx, renameBackupExcludeVolume, arg.Volume, arg.AppID, arg.Volume_2)
+	return err
 }
 
 const setBackupTool = `-- name: SetBackupTool :exec

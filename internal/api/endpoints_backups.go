@@ -88,6 +88,20 @@ func (a *API) backupRoutes() {
 	}) (*Out[app.BackupSettings], error) {
 		return okOrNil(a.svc.UpdateBackupSettings(ctx, act, in.App, in.Body))
 	})
+	reg(a, anyAuth, huma.Operation{
+		OperationID: "setBackupExclude", Method: http.MethodPut, Path: "/apps/{app}/backup-excludes", Tags: []string{"Backups"},
+		Summary: "Leave a file or folder out of backups, or back it up again",
+		Description: "`path` is relative to /data (or the volume's root) and does not have to exist yet; a folder is left out with everything in it. " +
+			"A restore does not delete what is left out; a backup that holds it (made before) overwrites it. Up to 50 paths per volume (409 backup_excludes_limit). " +
+			"Something inside a left-out folder cannot be backed up again on its own (409 exclude_parent). A database service's dumps cannot leave files out (409 exclude_not_supported). " +
+			"Returns every left-out path of the app; they are also in `excludes` of the backup list, and `excluded` marks them in the file list.",
+	}, func(ctx context.Context, act app.Actor, in *struct {
+		AppRef
+		Volume string `query:"volume" doc:"Name of one volume of an app with several (see volumes in get app). Default: the app's first volume."`
+		Body   app.BackupExcludeInput
+	}) (*Out[app.BackupExcludeList], error) {
+		return okOrNil(a.svc.SetBackupExclude(ctx, act, in.App, in.Body, in.Volume))
+	})
 }
 
 // backupFileRoutes registers the two streaming endpoints below /api/v1. They

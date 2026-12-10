@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { RouterLink } from 'vue-router'
-import { ChevronRight, Database, Download, File as FileIcon, Folder, FolderPlus, Link as LinkIcon, Loader2, Trash2, Upload } from 'lucide-vue-next'
+import { ArchiveRestore, ArchiveX, ChevronRight, Database, Download, File as FileIcon, FileX, Folder, FolderPlus, FolderX, Link as LinkIcon, Loader2, Trash2, Upload } from 'lucide-vue-next'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import QueryError from '@/components/QueryError.vue'
@@ -34,7 +34,11 @@ const props = withDefaults(defineProps<{
   canOpenDatabase?: boolean
   /** Where the service sees the volume. */
   mountPath?: string
-}>(), { canOpenDatabase: true, volume: '', mountPath: '' })
+  /** Backups are made of this volume, so files and folders can be left out of them. */
+  backups?: boolean
+  /** A backup, upload or restore runs: what backups leave out cannot change meanwhile. */
+  backupBusy?: boolean
+}>(), { canOpenDatabase: true, volume: '', mountPath: '', backups: true, backupBusy: false })
 const root = computed(() => props.mountPath || '/data')
 const vol = computed(() => props.volume || undefined)
 const qc = useQueryClient()
@@ -83,8 +87,15 @@ function isDatabase(f: DataFile) {
 }
 const viewerTo = (f: DataFile) => ({ name: 'app-database', params: { slug: props.slug }, query: { path: child(f.name) } })
 
+// Left out of backups: itself, or the folder shown is. Such rows are greyed out with a crossed-out icon.
+function off(f: DataFile) {
+  return props.backups && !!(f.excluded || list.value?.excluded)
+}
+
 function icon(f: DataFile) {
-  return f.type === 'dir' ? Folder : f.type === 'symlink' ? LinkIcon : FileIcon
+  if (f.type === 'symlink') return LinkIcon
+  if (f.type === 'dir') return off(f) ? FolderX : Folder
+  return off(f) ? FileX : FileIcon
 }
 
 // ---------------------------------------------------------------- upload
@@ -92,7 +103,7 @@ const fileInput = ref<HTMLInputElement | null>(null)
 const uploading = ref(false)
 const progress = ref(0)
 const uploadName = ref('')
-const busy = computed(() => uploading.value || remove.isPending.value || makeFolder.isPending.value)
+const busy = computed(() => uploading.value || remove.isPending.value || makeFolder.isPending.value || exclude.isPending.value)
 
 const overwriteName = ref<string | null>(null)
 let overwriteAnswer: ((yes: boolean) => void) | null = null
@@ -221,6 +232,19 @@ function submitFolder() {
   if (name) makeFolder.mutate(name)
 }
 
+// ---------------------------------------------------------------- leave out of backups
+// Inside a left-out folder everything is left out with it: only the folder itself can be backed up again.
+const canToggleExclude = computed(() => props.backups && !list.value?.excluded)
+const exclude = useMutation({
+  mutationFn: (v: { path: string; excluded: boolean }) => api.setBackupExclude(props.slug, v.path, v.excluded, vol.value),
+  onSuccess: (_, v) => {
+    toastOk(v.excluded ? `Backups leave out ${v.path}` : `${v.path} is backed up again`)
+    void qc.invalidateQueries({ queryKey: ['files', props.slug] })
+    void qc.invalidateQueries({ queryKey: keys.backups(props.slug) })
+  },
+  onError: (e) => toastError(e),
+})
+
 // ---------------------------------------------------------------- delete
 // The row and its path as it was clicked.
 const toDelete = ref<(DataFile & { path: string }) | null>(null)
@@ -316,7 +340,7 @@ const remove = useMutation({
               </TableRow>
             </TableHeader>
             <TableBody>
-              <TableRow v-for="f in list.items" :key="f.name">
+              <TableRow v-for="f in list.items" :key="f.name" :class="off(f) && 'text-muted-foreground'">
                 <TableCell class="max-w-0 min-w-40 whitespace-normal">
                   <button
                     v-if="f.type === 'dir'"
@@ -325,15 +349,17 @@ const remove = useMutation({
                     :disabled="loadingFolder"
                     @click="path = child(f.name)"
                   >
-                    <component :is="icon(f)" class="size-4 shrink-0 text-muted-foreground" />
-                    <span class="min-w-0 font-mono text-[13px] break-all">{{ f.name }}</span>
+                    <component :is="icon(f)" class="size-4 shrink-0" :class="off(f) ? 'text-muted-foreground/60' : 'text-muted-foreground'" :title="off(f) ? 'Left out of backups' : undefined" />
+                    <span class="min-w-0 font-mono text-[13px] break-all" :class="off(f) && 'font-normal'">{{ f.name }}</span>
+                    <span v-if="off(f)" class="sr-only">(left out of backups)</span>
                   </button>
                   <span v-else class="flex items-center gap-2.5">
-                    <Database v-if="isDatabase(f)" class="size-4 shrink-0 text-primary-text" />
-                    <component :is="icon(f)" v-else class="size-4 shrink-0 text-muted-foreground" />
+                    <Database v-if="isDatabase(f) && !off(f)" class="size-4 shrink-0 text-primary-text" />
+                    <component :is="icon(f)" v-else class="size-4 shrink-0" :class="off(f) ? 'text-muted-foreground/60' : 'text-muted-foreground'" :title="off(f) ? 'Left out of backups' : undefined" />
                     <span class="min-w-0 font-mono text-[13px] break-all">{{ f.name }}</span>
                     <span v-if="f.type === 'symlink'" class="shrink-0 text-xs text-muted-foreground">link</span>
                     <span v-else-if="f.type === 'other'" class="shrink-0 text-xs text-muted-foreground">special</span>
+                    <span v-if="off(f)" class="sr-only">(left out of backups)</span>
                   </span>
                 </TableCell>
                 <TableCell class="text-right text-muted-foreground tabular-nums">{{ f.type === 'file' ? formatBytes(f.size) : '' }}</TableCell>
@@ -356,6 +382,18 @@ const remove = useMutation({
                       </Button>
                     </template>
                     <Button
+                      v-if="canToggleExclude"
+                      size="icon-sm"
+                      variant="ghost"
+                      :class="f.excluded && 'text-primary-text'"
+                      :disabled="busy || loadingFolder || backupBusy"
+                      :title="backupBusy ? 'Wait until the backup or restore has finished' : f.excluded ? 'Back up again' : 'Leave out of backups'"
+                      :aria-label="f.excluded ? `Back up ${f.name} again` : `Leave ${f.name} out of backups`"
+                      @click="exclude.mutate({ path: child(f.name), excluded: !f.excluded })"
+                    >
+                      <ArchiveRestore v-if="f.excluded" /><ArchiveX v-else />
+                    </Button>
+                    <Button
                       size="icon-sm"
                       variant="ghost"
                       :class="quietDestructive"
@@ -373,6 +411,7 @@ const remove = useMutation({
           </Table>
         </div>
 
+        <p v-if="backups && list.excluded" class="text-xs text-muted-foreground">Backups leave out this folder and everything in it.</p>
         <p v-if="list.truncated" class="text-xs text-muted-foreground">Showing the first {{ list.items.length }} items of this folder.</p>
         <p v-if="running && hasDatabase" class="text-xs text-muted-foreground">
           Stop the app before you replace a database file. A download while it runs can miss recent changes.

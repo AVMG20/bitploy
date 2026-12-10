@@ -414,7 +414,7 @@ func (s *Service) scheduledBackupOf(ctx context.Context, app db.App, owner db.Us
 		fail("Skipped: there is no storage left for a backup. Delete an old backup or lower the /data limit of an app.")
 		return false
 	}
-	if err := s.finishBackup(ctx, app, owner, b.ID, room, false); err != nil {
+	if err := s.finishBackup(ctx, app, owner, b.ID, room, false, false); err != nil {
 		if errors.Is(err, dockerx.ErrNoVolume) || errors.Is(err, errDeployBusy) {
 			_ = s.Q.DeleteBackup(context.WithoutCancel(ctx), b.ID) // not started: nothing to report, tried again at the next check
 			return false

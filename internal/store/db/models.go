@@ -170,6 +170,13 @@ type AuditLog struct {
 	OwnerID    sql.NullString
 }
 
+type BackupExclude struct {
+	AppID     string
+	Volume    string
+	Path      string
+	CreatedAt int64
+}
+
 type BuildHistory struct {
 	DeploymentID string
 	AppID        string

@@ -622,6 +622,8 @@ function needProject(id: string, owner = false): ProjectRow {
 const apps: App[] = []
 const env: Record<string, EnvVar[]> = {}
 const deployments: Record<string, Deployment[]> = {}
+// What backups leave out, per app.
+const backupExcludes: Record<string, string[]> = {}
 
 function service(extra: Partial<AppService> & { name: string }): AppService {
   return { kind: 'build', public: false, port: null, health_path: '/', memory_mb: 256, cpu_millis: 250, volumes: [], depends_on: [], ...extra }
@@ -2571,21 +2573,47 @@ async function handle(req: IncomingMessage, res: ServerResponse, noProjects: boo
         total_bytes: dumps.reduce((n, b) => n + b.size_bytes, 0),
         dump_tool: dumpTool,
         upload_max_bytes: 512 * 1024 * 1024,
+        excludes: (backupExcludes[a.slug] ?? []).map((path) => ({ path })),
         volumes: a.volumes.map((v) => ({ ...v, upload_max_bytes: 512 * 1024 * 1024 })),
       } satisfies BackupList & { volumes: unknown[] })
+    }
+    case 'PUT /apps/:id/backup-excludes': {
+      const a = needApp(id)
+      const p = String(body.path ?? '').replace(/^\/+|\/+$/g, '')
+      if (!p) throw new HttpError(400, 'path_invalid', 'The whole folder cannot be left out of its own backups.')
+      const list = (backupExcludes[a.slug] ??= [])
+      const i = list.indexOf(p)
+      if (body.excluded && i < 0) list.push(p)
+      if (!body.excluded && i >= 0) list.splice(i, 1)
+      return send(res, 200, { items: list.map((path) => ({ path })) })
     }
     case 'GET /apps/:id/files': {
       const a = needApp(id)
       const at = q.get('path') ?? ''
+      const excl = backupExcludes[a.slug] ?? []
+      const isExcl = (p: string) => excl.some((e) => p === e || p.startsWith(e + '/'))
       // An app of your own with saved files keeps a SQLite database and an uploads folder at the top of /data.
-      const top: DataFileList['items'] =
-        a.volume && !a.catalog_id && !a.template && !at
-          ? [
-              { name: 'app.db', type: 'file', size: 24_576, modified_at: ago(25) },
-              { name: 'uploads', type: 'dir', size: 0, modified_at: ago(60 * 24) },
-            ]
-          : []
-      return send(res, 200, { path: at, items: top, truncated: false, upload_max_bytes: 100 * 1024 * 1024 } satisfies DataFileList)
+      // Below it, a media folder with generated thumbnails (worth leaving out of backups).
+      const tree: Record<string, DataFileList['items']> = {
+        '': [
+          { name: 'backups', type: 'dir', size: 0, modified_at: ago(60 * 4) },
+          { name: 'media', type: 'dir', size: 0, modified_at: ago(60 * 24 * 10) },
+          { name: 'uploads', type: 'dir', size: 0, modified_at: ago(60 * 24) },
+          { name: 'app.db', type: 'file', size: 24_576, modified_at: ago(25) },
+        ],
+        media: [
+          { name: 'cache', type: 'dir', size: 0, modified_at: ago(60 * 19) },
+          { name: 'originals', type: 'dir', size: 0, modified_at: ago(60 * 24 * 11) },
+        ],
+        'media/cache': [
+          { name: 'thumb-640x480-1a2b.webp', type: 'file', size: 48_211, modified_at: ago(60 * 19) },
+          { name: 'thumb-1280x960-1a2b.webp', type: 'file', size: 152_904, modified_at: ago(60 * 19) },
+        ],
+        backups: [{ name: 'app-2026-12-10.db', type: 'file', size: 24_576, modified_at: ago(60 * 4) }],
+      }
+      const top: DataFileList['items'] = a.volume && !a.catalog_id && !a.template ? (tree[at] ?? []) : []
+      const items = top.map((f) => ({ ...f, excluded: isExcl(at ? `${at}/${f.name}` : f.name) }))
+      return send(res, 200, { path: at, items, truncated: false, upload_max_bytes: 100 * 1024 * 1024, excluded: !!at && isExcl(at) } satisfies DataFileList)
     }
     case 'GET /apps/:id/db': {
       const a = needApp(id)

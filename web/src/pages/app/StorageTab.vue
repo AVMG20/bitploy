@@ -5,7 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { useForm } from 'vee-validate'
 import { toTypedSchema } from '@vee-validate/zod'
 import { z } from 'zod'
-import { Archive, Database, Download, HardDrive, Loader2, RotateCcw, Trash2, Upload } from 'lucide-vue-next'
+import { Archive, Database, Download, HardDrive, Loader2, RotateCcw, Trash2, Upload, X } from 'lucide-vue-next'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import FormCard from '@/components/FormCard.vue'
@@ -86,6 +86,23 @@ const list = computed(() => {
   if (!l || !multi.value) return l
   const first = volumes.value[0]?.name
   return { ...l, items: l.items.filter((b) => (b.volume || first) === volName.value) }
+})
+
+// What backups of the shown volume leave out; one without a volume is of the first.
+const excludes = computed(() => {
+  const all = allBackups.value?.excludes ?? []
+  if (!multi.value) return all
+  const first = volumes.value[0]?.name
+  return all.filter((x) => (x.volume || first) === volName.value)
+})
+const include = useMutation({
+  mutationFn: (path: string) => api.setBackupExclude(props.slug, path, false, multi.value ? volName.value : undefined),
+  onSuccess: (_, path) => {
+    toastOk(`${path} is backed up again`)
+    void qc.invalidateQueries({ queryKey: keys.backups(props.slug) })
+    void qc.invalidateQueries({ queryKey: ['files', props.slug] })
+  },
+  onError: (e) => toastError(e),
 })
 
 // ---------------------------------------------------------------- /data on or off, and its limit
@@ -601,8 +618,8 @@ const restoreText = computed(() => {
       </form>
     </FormScope>
 
-    <DataFiles v-if="multi && vol" :key="vol.name" :slug="slug" :running="data.status === 'running'" :volume="vol.name" :mount-path="vol.mount_path" :can-open-database="isFirstVolume" />
-    <DataFiles v-else-if="!multi && data.volume && !service" :slug="slug" :running="data.status === 'running'" />
+    <DataFiles v-if="multi && vol" :key="vol.name" :slug="slug" :running="data.status === 'running'" :volume="vol.name" :mount-path="vol.mount_path" :can-open-database="isFirstVolume" :backups="!noBackupsText" :backup-busy="working" />
+    <DataFiles v-else-if="!multi && data.volume && !service" :slug="slug" :running="data.status === 'running'" :backups="!noBackupsText" :backup-busy="working" />
 
     <p v-if="noBackupsText" class="px-1 text-[13px] text-muted-foreground" data-testid="no-backups">{{ noBackupsText }}</p>
     <Card v-else id="backups" class="scroll-mt-4">
@@ -693,6 +710,28 @@ const restoreText = computed(() => {
             </div>
           </form>
         </FormScope>
+
+        <div v-if="hasData && excludes.length" class="grid gap-2">
+          <Label as="span">Left out of backups</Label>
+          <ul class="flex flex-wrap gap-1.5">
+            <li v-for="x in excludes" :key="x.path">
+              <Badge variant="outline" class="gap-1 py-0.5 pr-1 font-mono text-xs font-normal">
+                {{ x.path }}
+                <button
+                  type="button"
+                  class="rounded-sm p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
+                  :disabled="include.isPending.value || working"
+                  :title="`Back up ${x.path} again`"
+                  :aria-label="`Back up ${x.path} again`"
+                  @click="include.mutate(x.path)"
+                >
+                  <X class="size-3" />
+                </button>
+              </Badge>
+            </li>
+          </ul>
+          <p class="text-xs text-muted-foreground">A restore keeps these as they are, unless the backup holds them.</p>
+        </div>
 
         <QueryError v-if="backups.isError.value && !list" :error="backups.error.value" @retry="backups.refetch()" />
         <Skeleton v-else-if="!list" class="h-24 w-full rounded-lg" />

@@ -1048,6 +1048,8 @@ type BackupList struct {
 	UploadMaxBytes int64 `json:"upload_max_bytes"`
 	// Volumes are the app's volumes with the biggest backup file each can take.
 	Volumes []BackupVolume `json:"volumes"`
+	// Excludes are the files and folders backups leave out.
+	Excludes []BackupExclude `json:"excludes" doc:"Files and folders backups leave out. A restore does not delete them; a backup that holds them overwrites them."`
 	// DumpTool is set for a database service: its backups are dumps made
 	// with this tool while it runs (a copy of the files while it is stopped).
 	DumpTool string `json:"dump_tool,omitempty" doc:"Database services: backups are dumps made with this tool (pg_dumpall, mariadb-dump, mysqldump) while the database runs, a copy of the files while it is stopped"`

@@ -24,6 +24,7 @@ type listFilesIn struct {
 	App    string `json:"app" jsonschema:"The app's slug or ID (app_...). Find it with list_apps."`
 	Path   string `json:"path,omitempty" jsonschema:"Folder relative to /data, like uploads or db. Leave it out for /data itself."`
 	Volume string `json:"volume,omitempty" jsonschema:"Only for an app with several volumes (get_app lists them): the volume's name. Default: the app's first volume."`
+	Depth  int    `json:"depth,omitempty" jsonschema:"1 to 5: measure instead of list. Returns the space on disk of the folder, of the files directly in it and of its folders up to depth levels below it (a folder's with everything in it), biggest first. Start with 2, then look deeper into the biggest folders."`
 }
 
 type setDockerfileIn struct {
@@ -137,9 +138,13 @@ func (s *srv) registerStorageTools() {
 
 	addTool(s, "list_files", "List files in /data",
 		"Lists one folder of an app's /data volume: name, type (file, dir, symlink), size in bytes, modified_at; folders first, at most 1000 items (truncated says there are more). "+
+			"excluded marks what backups leave out. With depth (1 to 5) it measures instead: the space of the folder, the files directly in it and its folders up to depth levels below it, biggest first (at most 300), to find what takes the space and what backups could leave out (set_backup_schedule exclude). "+
 			"Use it to find the SQLite file for query_db (often .db, .sqlite or .sqlite3), or to see what takes the space in /data. Needs the volume on and the app started once. Reading, downloading and uploading files are done by the user in the dashboard (Storage tab).",
 		readOnly(), false, nil,
 		func(ctx context.Context, a app.Actor, in listFilesIn) (*result, error) {
+			if in.Depth != 0 {
+				return fileTreeResult(ctx, svc, a, in)
+			}
 			l, err := svc.ListFiles(ctx, a, in.App, in.Path, in.Volume)
 			if err != nil {
 				return nil, err
@@ -206,4 +211,63 @@ func isSQLiteName(name string) bool {
 		}
 	}
 	return false
+}
+
+// fileTreeResult is list_files with depth: what a folder and what is in it take.
+func fileTreeResult(ctx context.Context, svc *app.Service, a app.Actor, in listFilesIn) (*result, error) {
+	t, err := svc.FileTree(ctx, a, in.App, in.Path, in.Depth, in.Volume)
+	if err != nil {
+		return nil, err
+	}
+	t.Items = nonNil(t.Items)
+	where := "/data"
+	if t.Path != "" {
+		where += "/" + t.Path
+	}
+	summary := fmt.Sprintf("%s of %s takes %s; %d item(s) up to %d level(s) down, biggest first.", where, in.App, humanBytes(t.Bytes), len(t.Items), t.Depth)
+	if t.Truncated {
+		summary += " The smallest are left out."
+	}
+	if t.Excluded {
+		summary += " Backups leave out this folder."
+	}
+	next := []string{"Look deeper into a big folder with list_files path=<folder> depth=2."}
+	// The topmost left-out items: what is below them is in their size already.
+	var excluded int64
+	if !t.Excluded {
+		for _, e := range t.Items {
+			if !e.Excluded {
+				continue
+			}
+			top := true
+			for _, o := range t.Items {
+				if o.Excluded && o.Path != e.Path && strings.HasPrefix(e.Path, o.Path+"/") {
+					top = false
+					break
+				}
+			}
+			if top {
+				excluded += e.Bytes
+			}
+		}
+	}
+	if excluded > 0 {
+		summary += fmt.Sprintf(" %s of it is left out of backups.", humanBytes(excluded))
+	}
+	next = append(next, "If a big folder holds data that can be made again (a cache, generated thumbnails, the app's own backups), suggest leaving it out of backups: set_backup_schedule app="+in.App+" exclude=[<path>], after the user agrees.")
+	return &result{Summary: summary, Data: toMap(t), Next: next}, nil
+}
+
+// humanBytes is a size in plain words, like 1.4 GB or 120 KB.
+func humanBytes(n int64) string {
+	const k = 1024
+	switch {
+	case n >= k*k*k:
+		return fmt.Sprintf("%.1f GB", float64(n)/(k*k*k))
+	case n >= k*k:
+		return fmt.Sprintf("%.1f MB", float64(n)/(k*k))
+	case n >= k:
+		return fmt.Sprintf("%d KB", n/k)
+	}
+	return fmt.Sprintf("%d bytes", n)
 }

@@ -21,6 +21,7 @@ import type {
   CreateAppInput,
   CreateTokenInput,
   Backup,
+  BackupExclude,
   ComposeCheck,
   BackupList,
   BackupRestore,
@@ -164,6 +165,7 @@ export const paths = {
   appBackupRestore: (slug: string, id: string) => `${V1}/apps/${enc(slug)}/backups/${enc(id)}/restore`,
   appBackupUpload: (slug: string) => `${V1}/apps/${enc(slug)}/backups/upload`,
   appBackupSettings: (slug: string) => `${V1}/apps/${enc(slug)}/backup-settings`,
+  appBackupExcludes: (slug: string) => `${V1}/apps/${enc(slug)}/backup-excludes`,
   appBackupRestoreState: (slug: string) => `${V1}/apps/${enc(slug)}/backup-restore`,
   appDockerfile: (slug: string) => `${V1}/apps/${enc(slug)}/dockerfile`,
   appCatalogUpdate: (slug: string) => `${V1}/apps/${enc(slug)}/catalog-update`,
@@ -655,6 +657,9 @@ export const api = {
   restoreBackup: (slug: string, id: string) => request<BackupRestore>('POST', paths.appBackupRestore(slug, id)),
   updateBackupSettings: (slug: string, input: Partial<Pick<BackupSettings, 'schedule' | 'keep_mode' | 'keep'>>) =>
     request<BackupSettings>('PUT', paths.appBackupSettings(slug), { body: input }),
+  /** Leave a file or folder (relative to the volume's root) out of backups, or back it up again. */
+  setBackupExclude: (slug: string, path: string, excluded: boolean, volume?: string) =>
+    request<{ items: BackupExclude[] }>('PUT', paths.appBackupExcludes(slug), { body: { path, excluded }, query: { volume } }),
   dismissBackupRestore: (slug: string) => request<void>('DELETE', paths.appBackupRestoreState(slug)),
   uploadBackup: (slug: string, file: File, onProgress?: (fraction: number) => void, onSent?: () => void, volume?: string) =>
     uploadFile<Backup>(buildUrl(paths.appBackupUpload(slug), { volume }), file, onProgress, onSent),

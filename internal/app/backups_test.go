@@ -35,6 +35,7 @@ type fakeVol struct {
 	replaceN   int
 	failAt     map[int]bool // ReplaceVolume calls (1-based) that fail
 	fixOwner   []bool
+	excluded   [][]string // what each PrepareArchive was asked to leave out
 }
 
 func (f *fakeVol) HasVolume(_ context.Context, _ string) (bool, error) {
@@ -43,12 +44,13 @@ func (f *fakeVol) HasVolume(_ context.Context, _ string) (bool, error) {
 	return !f.noVolume, nil
 }
 
-func (f *fakeVol) PrepareArchive(_ context.Context, _ string) (volumeArchive, error) {
+func (f *fakeVol) PrepareArchive(_ context.Context, _ string, exclude []string) (volumeArchive, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.noVolume {
 		return nil, dockerx.ErrNoVolume
 	}
+	f.excluded = append(f.excluded, exclude)
 	f.prepared++
 	f.events = append(f.events, "prepare")
 	return &fakeArchive{f}, nil
@@ -78,7 +80,14 @@ func (a *fakeArchive) Open(ctx context.Context) (io.ReadCloser, error) {
 	var buf bytes.Buffer
 	tw := tar.NewWriter(&buf)
 	_ = tw.WriteHeader(&tar.Header{Name: "./", Typeflag: tar.TypeDir, Mode: 0o1777})
+	skip := excludeSet(nil)
+	if n := len(f.excluded); n > 0 {
+		skip = f.excluded[n-1] // like the tar helper: left out, not read
+	}
 	for name, body := range f.files {
+		if skip.has(name) {
+			continue
+		}
 		_ = tw.WriteHeader(&tar.Header{Name: "./" + name, Typeflag: tar.TypeReg, Mode: 0o644, Size: int64(len(body)), Uid: 1000, Gid: 1000})
 		_, _ = tw.Write([]byte(body))
 	}
@@ -107,7 +116,7 @@ func (a *fakeArchive) Close() error {
 	return nil
 }
 
-func (f *fakeVol) ReplaceVolume(_ context.Context, _ string, archive io.Reader, fixOwner bool) error {
+func (f *fakeVol) ReplaceVolume(_ context.Context, _ string, archive io.Reader, fixOwner bool, keep []string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.replaceN++
@@ -116,6 +125,11 @@ func (f *fakeVol) ReplaceVolume(_ context.Context, _ string, archive io.Reader, 
 		return errors.New("Error response from daemon: no space left on device")
 	}
 	files := map[string]string{}
+	for name, body := range f.files {
+		if excludeSet(keep).has(name) {
+			files[name] = body
+		}
+	}
 	tr := tar.NewReader(archive)
 	for {
 		h, err := tr.Next()

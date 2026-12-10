@@ -37,6 +37,19 @@ func (a *API) filesRoutes() {
 		return okOrNil(a.svc.ListFiles(ctx, act, in.App, in.Path, in.Volume))
 	})
 	reg(a, anyAuth, huma.Operation{
+		OperationID: "fileTree", Method: http.MethodGet, Path: "/apps/{app}/files/tree", Tags: []string{"Files"},
+		Summary: "Measure a folder of /data",
+		Description: "The space on disk of the folder `path` (relative to /data; leave it out for /data itself), of the files directly in it and of its folders up to `depth` levels below it (1 to 5, default 2), " +
+			"a folder's with everything in it. Biggest first, at most 300 items (`truncated` says the smallest were left out). `excluded` marks what backups leave out (PUT /apps/{app}/backup-excludes).",
+	}, func(ctx context.Context, act app.Actor, in *struct {
+		AppRef
+		Path   string `query:"path" doc:"Folder, relative to /data (default: /data itself)"`
+		Depth  int    `query:"depth" doc:"Levels below the folder to list, 1 to 5 (default 2)"`
+		Volume string `query:"volume" doc:"Name of one volume of an app with several (see volumes in get app). Default: the app's first volume."`
+	}) (*Out[app.FileTree], error) {
+		return okOrNil(a.svc.FileTree(ctx, act, in.App, in.Path, in.Depth, in.Volume))
+	})
+	reg(a, anyAuth, huma.Operation{
 		OperationID: "createFolder", Method: http.MethodPost, Path: "/apps/{app}/files/folder", Tags: []string{"Files"},
 		Summary:       "Make a folder in /data",
 		Description:   "Makes the folder `name` inside the existing folder `path` (relative to /data). It gets the owner of the folder around it.",

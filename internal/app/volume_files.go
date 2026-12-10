@@ -42,6 +42,7 @@ type fileStore interface {
 	PutFile(ctx context.Context, volume, dir, name string, size int64, body io.Reader, overwrite bool) error
 	MakeDir(ctx context.Context, volume, dir, name string) error
 	RemoveFile(ctx context.Context, volume, dir, name string) error
+	TreeDir(ctx context.Context, volume, dir string, depth, max int) (dockerx.VolumeTree, error)
 }
 
 func (d dockerVolumes) ListFiles(ctx context.Context, volume, dir string, max int) (dockerx.DirListing, error) {
@@ -68,12 +69,17 @@ func (d dockerVolumes) RemoveFile(ctx context.Context, volume, dir, name string)
 	return d.c.RemoveVolumePath(ctx, volume, dir, name)
 }
 
+func (d dockerVolumes) TreeDir(ctx context.Context, volume, dir string, depth, max int) (dockerx.VolumeTree, error) {
+	return d.c.TreeVolumeDir(ctx, volume, dir, depth, max)
+}
+
 // FileEntry is one item of a folder in /data.
 type FileEntry struct {
 	Name       string    `json:"name"`
 	Type       string    `json:"type" enum:"file,dir,symlink,other" doc:"file, dir, symlink or other (a pipe or socket)"`
 	Size       int64     `json:"size" doc:"Bytes; 0 for everything but a file"`
 	ModifiedAt time.Time `json:"modified_at"`
+	Excluded   bool      `json:"excluded" doc:"Backups leave it out (itself, or a folder it is in)"`
 }
 
 // FileList is one folder of /data.
@@ -82,6 +88,7 @@ type FileList struct {
 	Items          []FileEntry `json:"items" doc:"Folders first, then by name"`
 	Truncated      bool        `json:"truncated" doc:"There are more items in this folder than the list holds"`
 	UploadMaxBytes int64       `json:"upload_max_bytes" doc:"The biggest file that can be uploaded now"`
+	Excluded       bool        `json:"excluded" doc:"Backups leave out this folder with everything in it (it or a folder above it is left out)"`
 }
 
 // FileDownload is a file being sent to the user. Close it.
@@ -296,11 +303,82 @@ func (s *Service) ListFiles(ctx context.Context, a Actor, ref, dir string, volum
 	if err != nil {
 		return FileList{}, filesErr(err)
 	}
-	out := FileList{Path: rel, Items: make([]FileEntry, 0, len(l.Entries)), Truncated: l.Truncated}
+	excl, err := s.backupExcludes(ctx, row.ID, vol.Name)
+	if err != nil {
+		return FileList{}, apperr.Internal(err)
+	}
+	out := FileList{Path: rel, Items: make([]FileEntry, 0, len(l.Entries)), Truncated: l.Truncated, Excluded: rel != "" && excl.has(rel)}
 	for _, e := range l.Entries {
-		out.Items = append(out.Items, FileEntry{Name: e.Name, Type: e.Kind, Size: e.Size, ModifiedAt: e.Mtime})
+		out.Items = append(out.Items, FileEntry{Name: e.Name, Type: e.Kind, Size: e.Size, ModifiedAt: e.Mtime, Excluded: excl.has(path.Join(rel, e.Name))})
 	}
 	out.UploadMaxBytes, _ = s.fileUploadLimit(ctx, row, vol)
+	return out, nil
+}
+
+// ---- sizes ----
+
+const (
+	maxTreeDepth   = 5
+	maxTreeEntries = 300
+)
+
+// FileTreeEntry is a file or folder below the measured folder.
+type FileTreeEntry struct {
+	Path     string `json:"path" doc:"Relative to /data (or the volume's root), like media/cache"`
+	Type     string `json:"type" enum:"file,dir" doc:"file or dir (a link or special file counts as a file)"`
+	Bytes    int64  `json:"bytes" doc:"Space on disk; a folder's with everything in it"`
+	Excluded bool   `json:"excluded" doc:"Backups leave it out (itself, or a folder it is in)"`
+}
+
+// FileTree is what a folder of /data and everything in it take, biggest first.
+type FileTree struct {
+	Path      string          `json:"path" doc:"The measured folder, relative to /data; empty for /data itself"`
+	Depth     int             `json:"depth" doc:"How many levels of folders below the folder are listed (files only directly in it)"`
+	Bytes     int64           `json:"bytes" doc:"Space on disk of the folder with everything in it"`
+	Excluded  bool            `json:"excluded" doc:"Backups leave out this folder with everything in it"`
+	Items     []FileTreeEntry `json:"items" doc:"Biggest first, at most 300"`
+	Truncated bool            `json:"truncated" doc:"There are more files and folders than the list holds (the smallest are left out)"`
+}
+
+// FileTree measures a folder of /data: the files directly in it and its
+// folders up to depth levels down (1 to 5), biggest first, so it shows what
+// takes the space and what backups could leave out.
+func (s *Service) FileTree(ctx context.Context, a Actor, ref, dir string, depth int, volume ...string) (FileTree, error) {
+	if depth == 0 {
+		depth = 2
+	}
+	if depth < 1 || depth > maxTreeDepth {
+		return FileTree{}, apperr.BadRequest("depth_invalid", fmt.Sprintf("depth must be from 1 to %d.", maxTreeDepth), "Start with depth 2 and look deeper into the biggest folders.")
+	}
+	if _, err := cleanFilePath(dir); err != nil {
+		return FileTree{}, err
+	}
+	row, _, fs, vol, err := s.filesTarget(ctx, a, ref, false, firstOpt(volume))
+	if err != nil {
+		return FileTree{}, err
+	}
+	// Paths come back relative to the volume, so /data/media is media.
+	rel, err := cleanFilePath(volumeRelative(dir, vol))
+	if err != nil {
+		return FileTree{}, err
+	}
+	t, err := fs.TreeDir(ctx, vol.VolumeName, rel, depth, maxTreeEntries)
+	if err != nil {
+		return FileTree{}, filesErr(err)
+	}
+	excl, err := s.backupExcludes(ctx, row.ID, vol.Name)
+	if err != nil {
+		return FileTree{}, apperr.Internal(err)
+	}
+	out := FileTree{Path: rel, Depth: depth, Bytes: t.Bytes, Excluded: rel != "" && excl.has(rel), Items: make([]FileTreeEntry, 0, len(t.Entries)), Truncated: t.Truncated}
+	for _, e := range t.Entries {
+		p := path.Join(rel, e.Path)
+		typ := "file"
+		if e.Dir {
+			typ = "dir"
+		}
+		out.Items = append(out.Items, FileTreeEntry{Path: p, Type: typ, Bytes: e.Bytes, Excluded: excl.has(p)})
+	}
 	return out, nil
 }
 

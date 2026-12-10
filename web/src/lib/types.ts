@@ -1352,6 +1352,16 @@ export interface BackupList {
   upload_max_bytes: number
   /** Database services: backups are dumps made with this tool while the database runs. */
   dump_tool?: string
+  /** Files and folders backups leave out. A restore does not delete them; a backup that holds them overwrites them. */
+  excludes?: BackupExclude[]
+}
+
+/** A file or folder that backups leave out. */
+export interface BackupExclude {
+  /** The volume of a project with several; empty for the first. */
+  volume?: string
+  /** Relative to the volume's root (/data), like media/cache. A folder goes with everything in it. */
+  path: string
 }
 
 // ---------------------------------------------------------------------------
@@ -1365,6 +1375,8 @@ export interface DataFile {
   /** Bytes; 0 for everything but a file. */
   size: number
   modified_at: string
+  /** Backups leave it out (itself, or a folder it is in). */
+  excluded?: boolean
 }
 
 export interface DataFileList {
@@ -1375,6 +1387,8 @@ export interface DataFileList {
   truncated: boolean
   /** The biggest file that can be uploaded now. */
   upload_max_bytes: number
+  /** Backups leave out this folder with everything in it (it or a folder above it is left out). */
+  excluded?: boolean
 }
 
 // ---------------------------------------------------------------------------

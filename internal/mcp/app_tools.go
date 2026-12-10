@@ -2,11 +2,13 @@ package mcp
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
 
 	"github.com/AVMG20/bitploy/internal/app"
+	"github.com/AVMG20/bitploy/internal/apperr"
 )
 
 // The tools for env names, traffic, the backup schedule and catalog updates.
@@ -24,10 +26,28 @@ type trafficIn struct {
 }
 
 type backupScheduleIn struct {
-	App      string `json:"app" jsonschema:"The app's slug or ID (app_...). Find it with list_apps."`
-	Schedule string `json:"schedule,omitempty" jsonschema:"off, every_6h or every_12h (at the app's own backup time and every 6 or 12 hours after it), daily (every night), weekly (every Sunday) or monthly (on the 1st), at the app's own backup time between 02:00 and 06:00 UTC. Leave it out to keep the current schedule."`
-	KeepMode string `json:"keep_mode,omitempty" jsonschema:"last: keep the newest keep backups; days: keep backups for keep days. Leave it out to keep the current one."`
-	Keep     *int64 `json:"keep,omitempty" jsonschema:"How many backups (keep_mode last, 1 to 100) or how many days (keep_mode days, 1 to 365). Leave it out to keep the current number."`
+	App      string   `json:"app" jsonschema:"The app's slug or ID (app_...). Find it with list_apps."`
+	Schedule string   `json:"schedule,omitempty" jsonschema:"off, every_6h or every_12h (at the app's own backup time and every 6 or 12 hours after it), daily (every night), weekly (every Sunday) or monthly (on the 1st), at the app's own backup time between 02:00 and 06:00 UTC. Leave it out to keep the current schedule."`
+	KeepMode string   `json:"keep_mode,omitempty" jsonschema:"last: keep the newest keep backups; days: keep backups for keep days. Leave it out to keep the current one."`
+	Keep     *int64   `json:"keep,omitempty" jsonschema:"How many backups (keep_mode last, 1 to 100) or how many days (keep_mode days, 1 to 365). Leave it out to keep the current number."`
+	Exclude  []string `json:"exclude,omitempty" jsonschema:"Files or folders (relative to /data, like media/cache) that backups leave out from now on: caches, generated thumbnails, the app's own backup folder. A folder goes with everything in it. A restore does not delete them."`
+	Include  []string `json:"include,omitempty" jsonschema:"Left-out files or folders to back up again."`
+	Volume   string   `json:"volume,omitempty" jsonschema:"Only with exclude or include, for an app with several volumes (get_app lists them): the volume's name. Default: the app's first volume."`
+}
+
+// excludesLine says in one sentence what backups leave out.
+func excludesLine(items []app.BackupExclude) string {
+	if len(items) == 0 {
+		return "Backups leave nothing out."
+	}
+	paths := make([]string, len(items))
+	for i, e := range items {
+		paths[i] = e.Path
+		if e.Volume != "" {
+			paths[i] = e.Volume + ":" + e.Path
+		}
+	}
+	return "Backups leave out: " + strings.Join(paths, ", ") + "."
 }
 
 // scheduleLine says in one sentence when an app's automatic backups run.
@@ -160,7 +180,8 @@ func (s *srv) registerAppTools() {
 			"schedule off, every_6h, every_12h, daily, weekly (Sunday) or monthly (the 1st), at the app's own time between 02:00 and 06:00 UTC (time_utc); keep_mode last keeps the newest keep backups, days keeps them keep days. "+
 			"Retention applies to automatic and before-restore backups; manual ones (create_backup) stay until the user deletes them. Fields left out stay as they are. "+
 			"Only turn backups off when the user asks: once set here, bitploy never changes the schedule by itself. Backups count towards the storage allowance (whoami). "+
-			"Valkey, Redis, Meilisearch, Typesense and Mailpit get no backups (backups_not_needed). list_backups shows the settings and next_at.",
+			"Valkey, Redis, Meilisearch, Typesense and Mailpit get no backups (backups_not_needed). list_backups shows the settings, next_at and excludes. "+
+			"exclude leaves files or folders out of the backups (a cache, thumbnails that can be made again, the app's own backup folder), include backs them up again; list_files shows what takes the space (excluded marks what is left out). Only leave out what the user agrees can be lost.",
 		idempotent(), true,
 		enums(map[string][]string{"schedule": {"off", "every_6h", "every_12h", "daily", "weekly", "monthly"}, "keep_mode": {"last", "days"}}),
 		func(ctx context.Context, a app.Actor, in backupScheduleIn) (*result, error) {
@@ -172,15 +193,68 @@ func (s *srv) registerAppTools() {
 				body.KeepMode = &in.KeepMode
 			}
 			body.Keep = in.Keep
-			st, err := svc.UpdateBackupSettings(ctx, a, in.App, body)
-			if err != nil {
-				return nil, err
+			var changes []app.BackupExcludeInput
+			for _, p := range in.Exclude {
+				changes = append(changes, app.BackupExcludeInput{Path: p, Excluded: true})
+			}
+			for _, p := range in.Include {
+				changes = append(changes, app.BackupExcludeInput{Path: p})
+			}
+			if in.Volume != "" && len(changes) == 0 {
+				return nil, apperr.BadRequest("volume_without_paths", "volume only picks the volume for exclude and include; the schedule is the same for every volume.",
+					"Leave volume out, or send exclude or include with it.")
+			}
+			scheduled := body.Schedule != nil || body.KeepMode != nil || body.Keep != nil
+			var excl *app.BackupExcludeList
+			if len(changes) > 0 {
+				// Check them first, so a refused schedule leaves them unsaved too.
+				if _, err := svc.SetBackupExcludes(ctx, a, in.App, changes, in.Volume, true); err != nil {
+					return nil, err
+				}
+			}
+			var st app.BackupSettings
+			if scheduled {
+				var err error
+				if st, err = svc.UpdateBackupSettings(ctx, a, in.App, body); err != nil {
+					return nil, err
+				}
+			}
+			if len(changes) > 0 {
+				l, err := svc.SetBackupExcludes(ctx, a, in.App, changes, in.Volume, false)
+				if err != nil {
+					var ae *apperr.Error
+					if scheduled && errors.As(err, &ae) {
+						c := *ae
+						c.Message = "The schedule was saved, but what backups leave out was not changed: " + c.Message
+						return nil, &c
+					}
+					return nil, err
+				}
+				l.Items = nonNil(l.Items)
+				excl = &l
+			}
+			// Saving the settings marks the schedule as the user's: only when one of them is given.
+			if !scheduled {
+				if excl == nil {
+					return nil, apperr.BadRequest("nothing_to_change", "There is nothing to change.", "Send schedule, keep_mode, keep, exclude or include.")
+				}
+				return &result{
+					Summary: in.App + ": " + excludesLine(excl.Items),
+					Data:    data("excludes", excl.Items),
+					Next:    []string{"Tell the user what backups leave out from now on. A restore does not delete those files; a backup made before still holds them."},
+				}, nil
 			}
 			next := []string{"Tell the user when the backups run. They download and restore them in the dashboard (Storage tab of the app)."}
 			if st.Schedule == "off" {
 				next = []string{"Tell the user bitploy no longer backs up this app by itself; create_backup makes one when they ask."}
 			}
-			return &result{Summary: in.App + ": " + scheduleLine(st), Data: data("settings", st), Next: next}, nil
+			d := data("settings", st)
+			sum := in.App + ": " + scheduleLine(st)
+			if excl != nil {
+				d["excludes"] = excl.Items
+				sum += " " + excludesLine(excl.Items)
+			}
+			return &result{Summary: sum, Data: d, Next: next}, nil
 		})
 
 	addTool(s, "update_catalog_app", "Update a one-click app",

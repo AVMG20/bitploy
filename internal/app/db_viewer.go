@@ -652,10 +652,12 @@ func (d dbOnlyVolumes) RunDBServer(ctx context.Context, container string, req []
 	return d.run(ctx, container, req)
 }
 func (dbOnlyVolumes) HasVolume(context.Context, string) (bool, error) { return true, nil }
-func (dbOnlyVolumes) PrepareArchive(context.Context, string) (volumeArchive, error) {
+func (dbOnlyVolumes) PrepareArchive(context.Context, string, []string) (volumeArchive, error) {
 	return nil, errDBOnly
 }
-func (dbOnlyVolumes) ReplaceVolume(context.Context, string, io.Reader, bool) error { return errDBOnly }
+func (dbOnlyVolumes) ReplaceVolume(context.Context, string, io.Reader, bool, []string) error {
+	return errDBOnly
+}
 func (dbOnlyVolumes) ListFiles(context.Context, string, string, int) (dockerx.DirListing, error) {
 	return dockerx.DirListing{}, errDBOnly
 }
@@ -667,3 +669,6 @@ func (dbOnlyVolumes) PutFile(context.Context, string, string, string, int64, io.
 }
 func (dbOnlyVolumes) MakeDir(context.Context, string, string, string) error    { return errDBOnly }
 func (dbOnlyVolumes) RemoveFile(context.Context, string, string, string) error { return errDBOnly }
+func (dbOnlyVolumes) TreeDir(context.Context, string, string, int, int) (dockerx.VolumeTree, error) {
+	return dockerx.VolumeTree{}, errDBOnly
+}
