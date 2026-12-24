@@ -350,14 +350,6 @@ func describeDependents(deps []Dependent) string {
 	return strings.Join(parts, ", ")
 }
 
-func dependentSlugs(deps []Dependent) []string {
-	out := make([]string, len(deps))
-	for i, d := range deps {
-		out[i] = d.Slug
-	}
-	return out
-}
-
 // appInUse is the answer to deleting an app that other apps refer to.
 func appInUse(row db.App, deps []Dependent) *apperr.Error {
 	first := deps[0]

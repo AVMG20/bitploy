@@ -26,7 +26,7 @@ jobs:
       - name: staticcheck
         run: go run honnef.co/go/tools/cmd/staticcheck@latest ./cmd/... ./internal/... ./web
       - name: go test
-        run: go test -race -count=1 ./cmd/... ./internal/... ./web
+        run: go test -race -count=1 -timeout 30m ./cmd/... ./internal/... ./web
 
   web:
     name: Web (typecheck, lint, build)

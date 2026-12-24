@@ -1021,10 +1021,7 @@ func TestUpdateLongText(t *testing.T) {
 	long := strings.Repeat("ab\n", MaxCellBytes/3)
 	raw, _ := json.Marshal(long)
 	do[UpdateResult](t, file, Request{Op: OpUpdate, Table: "users", Key: map[string]json.RawMessage{"rowid": json.RawMessage("1")}, Values: map[string]json.RawMessage{"note": raw}})
-	var got struct {
-		Value any `json:"value"`
-	}
-	got = do[struct {
+	got := do[struct {
 		Value any `json:"value"`
 	}](t, file, Request{Op: OpCell, Table: "users", Column: "note", Key: map[string]json.RawMessage{"rowid": json.RawMessage("1")}})
 	if got.Value != long {

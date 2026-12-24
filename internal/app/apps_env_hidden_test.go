@@ -95,7 +95,9 @@ func TestEnvHidden(t *testing.T) {
 	if _, err := e.s.SetEnv(ctx, e.user, app.Slug, map[string]string{"NODE_ENV": "x"}, nil); err != nil {
 		t.Fatal(err)
 	}
-	vars, _ = change(EnvChange{Hidden: map[string]bool{"NODE_ENV": true}})
+	if _, err := change(EnvChange{Hidden: map[string]bool{"NODE_ENV": true}}); err != nil {
+		t.Fatal(err)
+	}
 	vars, _ = change(EnvChange{Set: map[string]string{"NODE_ENV": "y"}, GuessHidden: guess})
 	if !envByName(vars)["NODE_ENV"].Hidden {
 		t.Fatal("a guess made a hidden variable readable")

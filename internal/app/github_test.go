@@ -365,8 +365,6 @@ func (g *ghEnv) deployments(t *testing.T, app App) []string {
 var sha1a = strings.Repeat("a", 40)
 var sha1b = strings.Repeat("b", 40)
 
-func alice(g *ghEnv) Actor { return g.user }
-
 // ---- the admin: creating the app ----
 
 func TestGitHubManifestFlow(t *testing.T) {

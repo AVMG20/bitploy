@@ -95,17 +95,6 @@ func freeAlias(ctx context.Context, q *db.Queries, projectID, base, exceptID str
 
 // ---- names on the project network ----
 
-// hostNames are the names an app takes on its project network: its alias,
-// and for an app with several services <alias>-<service> for each (see
-// projectAliases).
-func hostNames(alias string, services []string) []string {
-	out := []string{alias}
-	for _, sv := range services {
-		out = append(out, alias+"-"+sv)
-	}
-	return out
-}
-
 // heldName is a name on a project network and the app that holds it.
 type heldName struct {
 	app     db.App

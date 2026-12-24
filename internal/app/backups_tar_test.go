@@ -186,7 +186,8 @@ func TestSanitizeTarDropsExtras(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(h.PAXRecords) != 0 || len(h.Xattrs) != 0 || h.Uname != "" || h.Gname != "" { //nolint:staticcheck // Xattrs is checked on purpose
+	//lint:ignore SA1019 Xattrs is checked on purpose
+	if len(h.PAXRecords) != 0 || len(h.Xattrs) != 0 || h.Uname != "" || h.Gname != "" {
 		t.Errorf("extended attributes survived: %+v", h)
 	}
 }
