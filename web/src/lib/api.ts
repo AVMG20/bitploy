@@ -256,14 +256,44 @@ function fallbackMessage(status: number): string {
 // Session state (CSRF token lives in memory only)
 // ---------------------------------------------------------------------------
 let csrfToken = ''
+/** Whose session the token above is of. */
+let sessionUser = ''
 let unauthorizedHandler: (() => void) | null = null
+let otherUserHandler: (() => void) | null = null
 
-export function setCsrfToken(token: string) {
-  csrfToken = token
+/** Logged out: the next session may be anyone's. */
+export function forgetSession() {
+  csrfToken = ''
+  sessionUser = ''
 }
 
 export function onUnauthorized(fn: () => void) {
   unauthorizedHandler = fn
+}
+
+/** Someone else logged in with this browser in another tab: what this tab shows is not theirs. */
+export function onOtherUser(fn: () => void) {
+  otherUserHandler = fn
+}
+
+function rememberSession(s: { user: User; csrf_token: string }) {
+  csrfToken = s.csrf_token
+  sessionUser = s.user.id
+}
+
+/**
+ * The server refused the CSRF token: another tab logged in again, so this
+ * browser has a new session with a token of its own. Fetches it. True when it
+ * is the same person's, and the refused request may be sent once more.
+ */
+async function renewCsrfToken(): Promise<boolean> {
+  const before = sessionUser
+  try {
+    const s = await api.session()
+    return !before || s.user.id === before
+  } catch {
+    return false
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -287,7 +317,7 @@ function buildUrl(path: string, query?: RequestOptions['query']): string {
   return s ? `${path}?${s}` : path
 }
 
-async function send(method: string, path: string, opts: RequestOptions = {}, accept = 'application/json'): Promise<Response> {
+async function send(method: string, path: string, opts: RequestOptions = {}, accept = 'application/json', again = false): Promise<Response> {
   const headers: Record<string, string> = { Accept: accept }
   if (opts.body !== undefined) headers['Content-Type'] = 'application/json'
   if (method !== 'GET' && method !== 'HEAD' && csrfToken) headers['X-CSRF-Token'] = csrfToken
@@ -318,6 +348,7 @@ async function send(method: string, path: string, opts: RequestOptions = {}, acc
     } catch {
       // not JSON (proxy error page, empty body)
     }
+    if (body.code === 'csrf_token' && !again && (await renewCsrfToken())) return send(method, path, opts, accept, true)
     if (!body.message) body.message = fallbackMessage(res.status)
     if (!body.code) body.code = `http_${res.status}`
     // The framework's own complaints (an unexpected field, a bad type) are for developers: say it plainly, keep the details in the console.
@@ -354,6 +385,7 @@ function uploadFile<T>(
   onSent?: () => void,
   contentType = 'application/gzip',
   signal?: AbortSignal,
+  again = false,
 ): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const xhr = new XMLHttpRequest()
@@ -384,7 +416,12 @@ function uploadFile<T>(
       if (!body.message) body.message = xhr.status === 413 ? 'That file is too big.' : fallbackMessage(xhr.status)
       if (!body.code) body.code = `http_${xhr.status}`
       if (xhr.status === 401 || body.code === 'account_suspended') unauthorizedHandler?.()
-      reject(new ApiError(xhr.status, body))
+      const error = new ApiError(xhr.status, body)
+      if (body.code === 'csrf_token' && !again) {
+        void renewCsrfToken().then((ok) => (ok ? resolve(uploadFile<T>(path, file, onProgress, onSent, contentType, signal, true)) : reject(error)))
+        return
+      }
+      reject(error)
     }
     xhr.onabort = () => reject(new DOMException('Upload cancelled', 'AbortError'))
     signal?.addEventListener('abort', () => xhr.abort(), { once: true })
@@ -428,28 +465,32 @@ function missingEndpoint(e: unknown): boolean {
 export const api = {
   // auth
   async session(): Promise<SessionInfo> {
+    const before = sessionUser
     const s = await request<SessionInfo>('GET', paths.session, { noRedirect: true })
-    setCsrfToken(s.csrf_token)
+    rememberSession(s)
+    if (before && s.user.id !== before) otherUserHandler?.()
     return s
   },
   async login(email: string, password: string): Promise<void> {
     await request('POST', paths.login, { body: { email, password }, noRedirect: true })
+    forgetSession() // a new one, maybe of someone else: the caller asks for it
   },
   async logout(): Promise<void> {
     await request('POST', paths.logout, { noRedirect: true })
-    setCsrfToken('')
+    forgetSession()
   },
   /** Who can make an account here (no login needed). */
   signupRules: () => request<SignupRules>('GET', paths.signupRules, { noRedirect: true }),
-  acceptInvite(code: string, input: { name: string; email: string; password: string }): Promise<unknown> {
-    return request('POST', paths.acceptInvite(code), { body: input, noRedirect: true })
+  async acceptInvite(code: string, input: { name: string; email: string; password: string }): Promise<void> {
+    await request('POST', paths.acceptInvite(code), { body: input, noRedirect: true })
+    forgetSession()
   },
   /** Whose account a password reset link is for; works without a login. */
   passwordResetInfo: (code: string) => request<PasswordResetInfo>('GET', paths.passwordReset(code), { noRedirect: true }),
   /** Sets the new password, signs out every other session and logs in. */
   async usePasswordReset(code: string, password: string): Promise<SessionInfo> {
     const s = await request<SessionInfo>('POST', paths.usePasswordReset(code), { body: { password }, noRedirect: true })
-    setCsrfToken(s.csrf_token)
+    rememberSession(s)
     return s
   },
 
@@ -547,7 +588,7 @@ export const api = {
   /** Makes the account, joins the project and logs in. */
   async signupProjectInvite(code: string, input: { name: string; email: string; password: string }): Promise<ProjectSignup> {
     const out = await request<ProjectSignup>('POST', paths.signupProjectInvite(code), { body: input, noRedirect: true })
-    setCsrfToken(out.csrf_token)
+    rememberSession(out)
     return out
   },
   /** Makes an app from a template in the project, wires "Connect to" and deploys it. */

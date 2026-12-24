@@ -7,6 +7,8 @@ import { queryClient } from './lib/queryClient'
 import { rememberToken } from './lib/mcp'
 import { clearSqlHistory } from './lib/dbvalue'
 import { safeNext } from './lib/utils'
+import { toastError } from './lib/notify'
+import { isMissingChunk, openWithNewBuild } from './lib/staleBuild'
 import { SESSION_KEY } from './composables/useSession'
 import type { SessionInfo } from './lib/types'
 
@@ -212,4 +214,11 @@ router.afterEach((to, from) => {
   const slug = typeof to.params.slug === 'string' ? to.params.slug : ''
   const title = to.meta.title || slug
   document.title = title ? `${title} - bitploy` : 'bitploy'
+})
+
+router.onError((e, to) => {
+  if (!isMissingChunk(e)) return
+  void openWithNewBuild(to.fullPath).then((opened) => {
+    if (!opened) toastError(new Error('This page could not be loaded. Check your internet connection and try again.'))
+  })
 })

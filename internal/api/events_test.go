@@ -18,6 +18,7 @@ type eventStream struct {
 	resp   *http.Response
 	events chan string // "name\tdata"
 	lines  chan string // every raw line, for comments
+	ended  chan struct{}
 }
 
 func openEvents(t *testing.T, srvURL string, set func(*http.Request)) *eventStream {
@@ -29,11 +30,12 @@ func openEvents(t *testing.T, srvURL string, set func(*http.Request)) *eventStre
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { resp.Body.Close() })
-	es := &eventStream{resp: resp, events: make(chan string, 100), lines: make(chan string, 1000)}
+	es := &eventStream{resp: resp, events: make(chan string, 100), lines: make(chan string, 1000), ended: make(chan struct{})}
 	if resp.StatusCode != 200 {
 		return es
 	}
 	go func() {
+		defer close(es.ended)
 		sc := bufio.NewScanner(resp.Body)
 		name := ""
 		for sc.Scan() {
@@ -243,4 +245,45 @@ func decodeUserID(t *testing.T, e *env) string {
 		t.Fatalf("me: %d %s", w.Code, w.Body)
 	}
 	return decode[app.Me](t, w).User.ID
+}
+
+// "Sign out everywhere else" is for a lost laptop: its open streams must end too.
+func TestStreamsEndWhenSignedOut(t *testing.T) {
+	old := eventsHeartbeat
+	eventsHeartbeat = 30 * time.Millisecond
+	defer func() { eventsHeartbeat = old }()
+	for _, tt := range []struct {
+		name string
+		out  func(e *env)
+		ends bool
+	}{
+		{"still signed in", func(e *env) {}, false},
+		{"session revoked", func(e *env) { e.asSession("POST", "/api/v1/auth/logout", nil) }, true},
+		{"suspended", func(e *env) { _, _ = e.svc.Store.DB.Exec(`UPDATE users SET status = 'suspended'`) }, true},
+		{"expired", func(e *env) { _, _ = e.svc.Store.DB.Exec(`UPDATE sessions SET expires_at = 1`) }, true},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			e := newEnv(t)
+			e.login("me@example.nl", false)
+			srv := httptest.NewServer(e.h)
+			t.Cleanup(srv.Close)
+			es := openEvents(t, srv.URL, func(r *http.Request) { r.AddCookie(e.cookie) })
+			es.next(t) // hello
+			tt.out(e)
+			wait := 3 * time.Second
+			if !tt.ends {
+				wait = 200 * time.Millisecond
+			}
+			select {
+			case <-es.ended:
+				if !tt.ends {
+					t.Fatal("the stream ended")
+				}
+			case <-time.After(wait):
+				if tt.ends {
+					t.Fatal("the stream goes on")
+				}
+			}
+		})
+	}
 }

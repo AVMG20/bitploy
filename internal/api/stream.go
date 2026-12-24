@@ -3,6 +3,7 @@ package api
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"strings"
@@ -15,6 +16,10 @@ import (
 )
 
 var heartbeatEvery = 15 * time.Second
+
+// streamWriteTimeout: a browser that stopped reading must not hold a stream
+// for longer than this.
+var streamWriteTimeout = 30 * time.Second
 
 // maxStreamsPerUser caps concurrent ?follow=1 streams per user: each one holds
 // a connection, a goroutine and (for runtime logs) a Docker log stream.
@@ -120,6 +125,9 @@ func (a *API) follow(next http.Handler) http.Handler {
 			defer release()
 			id := parts[1]
 			a.sse(w, r, func(ctx context.Context) error {
+				if !auth.StillValid(a.svc, r) {
+					return errSignedOut
+				}
 				_, err := a.svc.GetDeployment(ctx, actor, id, 0)
 				return err
 			}, func(ctx context.Context, emit func(app.LogLine) error) error {
@@ -143,6 +151,9 @@ func (a *API) follow(next http.Handler) http.Handler {
 			}
 			tail = tailOrDefault(tail, 200)
 			a.sse(w, r, func(ctx context.Context) error {
+				if !auth.StillValid(a.svc, r) {
+					return errSignedOut
+				}
 				_, err := a.svc.LoadApp(ctx, actor, ref, false)
 				return err
 			}, func(ctx context.Context, emit func(app.LogLine) error) error {
@@ -153,6 +164,9 @@ func (a *API) follow(next http.Handler) http.Handler {
 		}
 	})
 }
+
+// errSignedOut ends a log stream whose session or token stopped working.
+var errSignedOut = errors.New("signed out")
 
 func truthy(s string) bool { return s == "1" || strings.EqualFold(s, "true") }
 
@@ -196,6 +210,9 @@ func (a *API) sse(w http.ResponseWriter, r *http.Request, precheck func(context.
 	write := func(s string) error {
 		mu.Lock()
 		defer mu.Unlock()
+		// Lifted again after the write, as in events.
+		_ = rc.SetWriteDeadline(time.Now().Add(streamWriteTimeout))
+		defer func() { _ = rc.SetWriteDeadline(time.Time{}) }()
 		if _, err := io.WriteString(w, s); err != nil {
 			return err
 		}
@@ -217,7 +234,7 @@ func (a *API) sse(w http.ResponseWriter, r *http.Request, precheck func(context.
 				return
 			case <-t.C:
 				// Access is checked again with every heartbeat: a member removed
-				// from the app's project stops getting lines within 15 s.
+				// from the app's project, or someone who logged out, stops getting lines within 15 s.
 				if precheck(ctx) != nil || write(": ping\n\n") != nil {
 					cancel()
 					return

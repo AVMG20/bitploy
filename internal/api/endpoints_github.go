@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"net/http"
+	"time"
 
 	"github.com/danielgtaylor/huma/v2"
 
@@ -128,6 +129,9 @@ func (a *API) githubRoutes() {
 	})
 }
 
+// webhookTimeout is how long bitploy may work on one event.
+const webhookTimeout = 2 * time.Minute
+
 // githubWebhook is POST /api/v1/github/webhook. GitHub calls it, so it sits
 // outside session and token auth: the HMAC signature is the credential. The
 // body is read once, capped, and checked before anything is parsed.
@@ -143,7 +147,12 @@ func (a *API) githubWebhook(w http.ResponseWriter, r *http.Request) {
 		auth.WriteError(w, apperr.BadRequest("github_payload_invalid", "The event could not be read.", ""))
 		return
 	}
-	msg, err := a.svc.HandleGitHubWebhook(r.Context(), r.Header.Get("X-GitHub-Event"), r.Header.Get("X-GitHub-Delivery"), r.Header.Get("X-Hub-Signature-256"), body)
+	// GitHub hangs up after 10 seconds. A push that matches several apps goes on
+	// without it: cut off halfway, the rest would not deploy, and the delivery
+	// would count as handled when GitHub sends it again.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), webhookTimeout)
+	defer cancel()
+	msg, err := a.svc.HandleGitHubWebhook(ctx, r.Header.Get("X-GitHub-Event"), r.Header.Get("X-GitHub-Delivery"), r.Header.Get("X-Hub-Signature-256"), body)
 	if err != nil {
 		auth.WriteError(w, err)
 		return

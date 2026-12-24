@@ -445,6 +445,32 @@ func TestIdempotencyKeyConcurrentRetries(t *testing.T) {
 	}
 }
 
+// The retry an Idempotency-Key is for: the connection broke after the server
+// did the work. The answer must be stored although the request is gone.
+func TestIdempotencyKeyAfterLostConnection(t *testing.T) {
+	e := newEnv(t)
+	calls := 0
+	ctx, hangUp := context.WithCancel(auth.WithActor(context.Background(), app.Actor{UserID: "usr_1", Scope: app.ScopeDeploy}))
+	h := idempotency(e.svc, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		hangUp()
+		w.WriteHeader(http.StatusCreated)
+		w.Write([]byte(`{"slug":"first"}`))
+	}))
+	post := func(ctx context.Context) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("POST", "/api/v1/apps", strings.NewReader(`{}`)).WithContext(ctx)
+		r.Header.Set("Idempotency-Key", "lost-1")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w
+	}
+	post(ctx)
+	w := post(context.WithoutCancel(ctx))
+	if calls != 1 || w.Code != 201 || w.Header().Get("Idempotent-Replayed") != "true" {
+		t.Fatalf("the retry ran the request again (%d runs): %d %s", calls, w.Code, w.Body)
+	}
+}
+
 func TestKeyLocksReleaseTheirEntries(t *testing.T) {
 	var k keyLocks
 	unlock := k.lock("a")
@@ -976,8 +1002,15 @@ func TestRequestLogDoesNotLeakSecrets(t *testing.T) {
 	e.req("GET", "/api/v1/me?token="+tc.Value, nil, map[string]string{"Authorization": "Bearer " + tc.Value})
 	r := httptest.NewRequest("POST", "/u/upl_supersecretuploadid", strings.NewReader("x"))
 	e.h.ServeHTTP(httptest.NewRecorder(), r)
+	for _, path := range []string{"/invite/", "/join/", "/api/v1/project-invites/", "/reset/", "/api/v1/password-resets/"} {
+		e.req("GET", path+"secretlinkcode", nil, nil)
+	}
+	e.req("POST", "/api/v1/invites/secretlinkcode/accept", map[string]any{}, nil)
 	out := buf.String()
-	for _, secret := range []string{tc.Value, e.cookie.Value, e.csrf, "password-1234", "supersecretuploadid"} {
+	if !strings.Contains(out, `"path":"/api/v1/invites/[code]/accept"`) {
+		t.Fatalf("the rest of the path is gone:\n%s", out)
+	}
+	for _, secret := range []string{"secretlinkcode", tc.Value, e.cookie.Value, e.csrf, "password-1234", "supersecretuploadid"} {
 		if strings.Contains(out, secret) {
 			t.Fatalf("log contains a secret %q:\n%s", secret[:6], out)
 		}

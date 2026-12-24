@@ -71,6 +71,9 @@ func reg[I, O any](a *API, acc access, op huma.Operation, h func(ctx context.Con
 	if op.OperationID == "" {
 		op.OperationID = strings.ToLower(op.Method) + strings.NewReplacer("/", "-", "{", "", "}", "").Replace(op.Path)
 	}
+	if op.BodyReadTimeout == 0 {
+		op.BodyReadTimeout = apiReadTimeout // huma's own default is 5 s
+	}
 	huma.Register(a.h, op, func(ctx context.Context, in *I) (*O, error) {
 		var actor app.Actor
 		if acc == public {

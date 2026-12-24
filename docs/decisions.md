@@ -494,3 +494,10 @@ Choices made where SPEC.md was open or ambiguous. Newest at the bottom.
 - **The reconciler never deletes a volume.** Deleting an app removes its volumes before its rows, so a volume without an app only comes from putting back an older copy of the database, and then it holds the only copy of an app made since. It shows on Admin → Disk (`orphan_volumes`), where an admin deletes it by name.
 - **The reconciler decides again under the app lock.** A pass works on a list from its start; before it removes the resources of a "deleted" app or recreates a container it reads the app again.
 - **The nightly copy of the database is written as `bitploy-<time>.db.tmp` and renamed when it is complete**, so a copy cut short is never the newest one that `backup.sh` picks up.
+
+## Audit of the API and the dashboard's data layer (December 2026)
+
+- **bitploy compresses, not Traefik.** GET answers with text (JSON, HTML, plain text) over 1.4 KB go out as gzip; the dashboard's own files are compressed once and kept in memory. Event streams, downloads, uploads, WebSockets and answers to changes are never compressed. Traefik's `compress` middleware would do the same, but only after every server runs the installer again.
+- **The app and project lists have no `log_tail`.** `current_deployment` in `GET /apps`, `/projects`, `/projects/{id}` and `/admin/apps` leaves it out (nothing showed it, and it was most of the answer). `GET /apps/{app}`, `/apps/{app}/deployments` and `/deployments/{id}` still have it.
+- **Open streams look at the session again.** The event stream and the live logs end within 25 s after a logout, a revoked token or a suspension. Looking does not extend the session.
+- **A tab of an old build loads itself anew when needed.** Assets have a hash in their name and an update removes the old ones; opening a page that was not loaded yet then goes to the server for the new build. Nothing reloads by itself while a page works.

@@ -84,7 +84,7 @@ func (a *API) adminRoutes() {
 	})
 	reg(a, sessionOnly, huma.Operation{
 		OperationID: "adminCreateInvite", Method: http.MethodPost, Path: "/admin/invites", Tags: []string{"Admin"},
-		Summary: "Create a single-use invite link", Description: "Admin only. Valid 7 days. The url is returned once. Accepts an Idempotency-Key header.",
+		Summary: "Create a single-use invite link", Description: "Admin only. Valid 7 days. The url is returned once.",
 		DefaultStatus: http.StatusCreated,
 	}, func(ctx context.Context, act app.Actor, in *struct{ Body app.CreateInviteInput }) (*Out[app.Invite], error) {
 		return okOrNil(a.svc.CreateInvite(ctx, act, in.Body))
