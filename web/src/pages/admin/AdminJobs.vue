@@ -124,7 +124,7 @@ function nextText(at: string): string {
 
             <p
               v-if="j.last_run && !j.last_run.ok && j.last_run.error"
-              class="min-w-0 rounded-lg border border-destructive/25 bg-destructive/6 px-3 py-2 font-mono text-xs break-words text-destructive sm:col-span-3"
+              class="min-w-0 rounded-lg bg-destructive/8 px-3 py-2 font-mono text-xs break-words text-destructive sm:col-span-3"
             >
               {{ j.last_run.error }}
             </p>

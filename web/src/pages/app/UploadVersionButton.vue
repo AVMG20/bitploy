@@ -19,7 +19,7 @@ import type { BuildMode, Deployment } from '@/lib/types'
 
 // "Upload new version": the same drop zone as the New app form, for an app
 // whose files were uploaded. Apps that build from git are updated by pushing.
-const props = withDefaults(defineProps<{ slug: string; label?: string; variant?: 'default' | 'outline' }>(), { label: 'Upload new version', variant: 'outline' })
+const props = withDefaults(defineProps<{ slug: string; label?: string; variant?: 'default' | 'outline'; size?: 'default' | 'sm' }>(), { label: 'Upload new version', variant: 'outline', size: 'default' })
 const qc = useQueryClient()
 const app = useApp(() => props.slug)
 
@@ -98,7 +98,7 @@ async function deploy() {
 
 <template>
   <template v-if="visible">
-    <Button :variant="variant" @click="open = true"><Upload /> {{ label }}</Button>
+    <Button :variant="variant" :size="size" @click="open = true"><Upload /> {{ label }}</Button>
     <Dialog v-model:open="open">
       <DialogContent class="sm:max-w-lg">
         <DialogHeader>
@@ -110,7 +110,7 @@ async function deploy() {
         </DialogHeader>
         <SourceDropZone v-model="choice" v-model:mode="mode" v-model:home-page="homePage" :output-dir="outputDir" :disabled="busy" />
         <BuildTypeFields v-if="choice" v-model:mode="mode" v-model:output-dir="outputDir" :detected="detected" :later="!choice.paths" :disabled="busy" id-prefix="upload" />
-        <Alert v-if="error" variant="destructive" class="gap-1 rounded-lg border-destructive/30 bg-destructive/6 px-3.5 py-3">
+        <Alert v-if="error" variant="destructive" class="gap-1 rounded-lg bg-destructive/8 px-3.5 py-3">
           <AlertTitle class="text-sm font-semibold">{{ error.message }}</AlertTitle>
           <AlertDescription v-if="error.hint" class="text-[13px] text-muted-foreground">{{ error.hint }}</AlertDescription>
         </Alert>

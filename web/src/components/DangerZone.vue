@@ -4,7 +4,7 @@
 </script>
 
 <template>
-  <div data-slot="danger-zone" class="divide-y divide-destructive/20 overflow-hidden rounded-xl border border-destructive/40 bg-card shadow-card">
+  <div data-slot="danger-zone" class="sheet divide-y divide-destructive/20 overflow-hidden border-destructive/40">
     <slot />
   </div>
 </template>

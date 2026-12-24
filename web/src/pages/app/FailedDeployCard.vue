@@ -47,8 +47,8 @@ const fix = computed(() => {
 </script>
 
 <template>
-  <section class="overflow-hidden rounded-xl border border-destructive/30 bg-card shadow-card" data-testid="failed-deploy">
-    <div class="flex flex-wrap items-start justify-between gap-4 border-b border-destructive/15 bg-destructive/5 px-5 py-4 dark:bg-destructive/8">
+  <section class="sheet overflow-hidden border-destructive/30" data-testid="failed-deploy">
+    <div class="flex flex-wrap items-start justify-between gap-4 border-b bg-destructive/8 px-5 py-4 dark:bg-destructive/8">
       <div class="flex min-w-0 gap-3">
         <span class="flex size-9 shrink-0 items-center justify-center rounded-full bg-destructive/15 text-destructive"><Hammer class="size-4" aria-hidden="true" /></span>
         <div class="min-w-0">
@@ -77,7 +77,7 @@ const fix = computed(() => {
     </ol>
 
     <div class="grid gap-4 p-5 pt-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <div v-if="lines.length" class="min-w-0 rounded-lg border bg-muted/40 p-3 font-mono text-xs leading-relaxed dark:bg-white/[0.02]">
+      <div v-if="lines.length" class="min-w-0 rounded-lg bg-muted p-3 font-mono text-xs leading-relaxed">
         <div class="overflow-x-auto"><LogLines :lines="lines" /></div>
         <RouterLink :to="{ name: 'app-logs', params: { slug }, query: { kind: 'build' } }" class="mt-2.5 inline-flex items-center gap-1 font-sans text-xs font-medium text-muted-foreground transition-colors hover:text-foreground">
           Full build log <ArrowRight class="size-3.5" aria-hidden="true" />

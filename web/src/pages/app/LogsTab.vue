@@ -327,7 +327,7 @@ function download() {
     <div
       ref="scroller"
       :class="cn('min-h-64 overflow-auto', embedded ? 'h-[calc(100vh-22rem)]' : 'h-[60vh]')"
-      class="rounded-xl border bg-card px-4 py-3 font-mono text-xs leading-relaxed text-card-foreground shadow-card outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+      class="sheet px-4 py-3 font-mono text-xs leading-relaxed text-card-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       role="log"
       tabindex="0"
       :aria-label="kind === 'build' ? 'Build log' : logService ? `Log of ${logService}` : 'App log'"

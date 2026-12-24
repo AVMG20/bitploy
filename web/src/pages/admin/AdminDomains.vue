@@ -115,10 +115,10 @@ function certInfo(d: AppDomain): { label: string; tone: string } {
   <div class="grid gap-4">
     <QueryError v-if="list.isError.value" :error="list.error.value" @retry="list.refetch()" />
     <Skeleton v-else-if="list.isPending.value" class="h-24 w-full" />
-    <div v-else class="overflow-x-auto rounded-xl border bg-card shadow-card">
+    <div v-else class="sheet overflow-x-auto">
       <Table>
         <TableHeader>
-          <TableRow class="bg-muted/40 hover:bg-muted/40">
+          <TableRow class="hover:bg-transparent">
             <TableHead>Domain</TableHead>
             <TableHead>Apps</TableHead>
             <TableHead class="hidden sm:table-cell">Who can use it</TableHead>
@@ -171,7 +171,7 @@ function certInfo(d: AppDomain): { label: string; tone: string } {
           <li>
             In the DNS of {{ example }}, add a record of type <b>A</b>, name <span class="font-mono">*</span>, pointing at this server:
             <span v-if="ipv4" class="mt-1.5 flex items-center gap-1">
-              <code class="rounded-md border bg-muted/50 px-1.5 py-0.5 font-mono text-[13px]">{{ ipv4 }}</code>
+              <code class="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[13px]">{{ ipv4 }}</code>
               <CopyButton :value="ipv4" what="IP address copied" />
             </span>
             <span v-else class="mt-1 block text-muted-foreground">
@@ -180,7 +180,7 @@ function certInfo(d: AppDomain): { label: string; tone: string } {
             <span v-if="ipv6" class="mt-2 block">
               Add a record of type <b>AAAA</b>, name <span class="font-mono">*</span>, too:
               <span class="mt-1.5 flex items-center gap-1">
-                <code class="rounded-md border bg-muted/50 px-1.5 py-0.5 font-mono text-[13px] break-all">{{ ipv6 }}</code>
+                <code class="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[13px] break-all">{{ ipv6 }}</code>
                 <CopyButton :value="ipv6" what="IP address copied" />
               </span>
             </span>
@@ -197,7 +197,7 @@ function certInfo(d: AppDomain): { label: string; tone: string } {
           </div>
           <Collapsible v-model:open="showCert">
             <CollapsibleTrigger as-child>
-              <button type="button" class="inline-flex items-center gap-1 rounded-md text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none">
+              <button type="button" class="inline-flex items-center gap-1 rounded-md text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring">
                 <ChevronRight :class="['size-4 transition-transform', showCert && 'rotate-90']" /> Certificate for Cloudflare Full (strict), optional
               </button>
             </CollapsibleTrigger>

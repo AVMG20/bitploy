@@ -10,7 +10,7 @@ defineEmits<{ retry: [] }>()
 </script>
 
 <template>
-  <Alert variant="destructive" class="rounded-xl border-destructive/30 bg-destructive/6 px-4 py-3">
+  <Alert variant="destructive" class="rounded-xl bg-destructive/8 px-4 py-3">
     <TriangleAlert />
     <AlertTitle>The latest refresh failed: {{ friendlyError(error).message }}</AlertTitle>
     <AlertDescription>

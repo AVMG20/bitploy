@@ -109,7 +109,7 @@ const busy = computed(() => BUSY[code.value])
     <Button v-if="backTo" as-child variant="outline"><RouterLink :to="backTo">Back to {{ backLabel ?? 'Storage' }}</RouterLink></Button>
     <Button v-if="code === 'not_sqlite' && downloadHref" as-child variant="outline"><a :href="downloadHref" download>Download the file</a></Button>
   </EmptyState>
-  <Alert v-else-if="busy" variant="destructive" class="rounded-xl border-destructive/30 bg-destructive/6 px-4 py-3">
+  <Alert v-else-if="busy" variant="destructive" class="rounded-xl bg-destructive/8 px-4 py-3">
     <component :is="busy.icon" />
     <AlertTitle>{{ busy.title }}</AlertTitle>
     <AlertDescription>

@@ -133,11 +133,11 @@ const eventCount = (c: NotificationChannel) => (c.events.length === 1 ? '1 event
     <div v-else-if="options.isPending.value || channels.isPending.value" class="grid gap-2"><Skeleton v-for="i in 2" :key="i" class="h-20 w-full" /></div>
     <div v-else class="grid gap-4">
       <!-- This browser -->
-      <div v-if="browserOffered" class="flex flex-wrap items-center gap-3 rounded-xl border bg-card px-5 py-4 shadow-card" data-testid="this-browser">
+      <div v-if="browserOffered" class="sheet flex flex-wrap items-center gap-3 px-5 py-4" data-testid="this-browser">
         <div
           :class="cn(
             'flex size-8 shrink-0 items-center justify-center rounded-lg border',
-            thisBrowser?.enabled ? 'border-brand/30 bg-brand/10 text-primary-text' : 'bg-muted/50 text-muted-foreground',
+            thisBrowser?.enabled ? 'bg-brand/10 text-primary-text' : 'bg-muted/50 text-muted-foreground',
           )"
         >
           <BellRing class="size-4" />
@@ -165,16 +165,16 @@ const eventCount = (c: NotificationChannel) => (c.events.length === 1 ? '1 event
       </EmptyState>
 
       <ul v-else class="grid gap-3" aria-label="Notification channels">
-        <li v-for="c in channels.data.value" :key="c.id" class="overflow-hidden rounded-xl border bg-card shadow-card" :data-channel="c.id">
+        <li v-for="c in channels.data.value" :key="c.id" class="sheet overflow-hidden" :data-channel="c.id">
           <div class="flex flex-wrap items-start gap-3 px-5 py-4">
-            <div class="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground">
+            <div class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
               <component :is="CHANNEL_TYPES[c.type]?.icon ?? Bell" class="size-4" />
             </div>
             <div class="grid min-w-0 flex-1 gap-1">
               <div class="flex flex-wrap items-center gap-2">
                 <p class="truncate text-sm font-semibold">{{ c.name }}</p>
                 <Badge variant="secondary">{{ typeLabel(c.type) }}</Badge>
-                <Badge v-if="thisBrowser?.id === c.id" variant="outline" class="rounded-full border-brand/30 bg-brand/10 text-primary-text">This browser</Badge>
+                <Badge v-if="thisBrowser?.id === c.id" variant="outline" class="rounded-full bg-brand/10 text-primary-text">This browser</Badge>
               </div>
               <p class="text-[13px] text-muted-foreground">
                 {{ [channelTarget(c), c.events.length ? eventCount(c) : 'No events'].filter(Boolean).join(' · ') }}
@@ -192,7 +192,7 @@ const eventCount = (c: NotificationChannel) => (c.events.length === 1 ? '1 event
               @update:model-value="(on: boolean) => toggle.mutate({ c, on })"
             />
           </div>
-          <div class="flex flex-wrap gap-2 border-t bg-muted/40 px-5 py-2.5 dark:bg-white/[0.02]">
+          <div class="flex flex-wrap gap-2 border-t bg-muted/40 px-5 py-2.5">
             <Button size="sm" variant="outline" :disabled="testing === c.id" @click="test.mutate(c)">
               <Send /> {{ testing === c.id ? 'Sending...' : 'Send test message' }}
             </Button>

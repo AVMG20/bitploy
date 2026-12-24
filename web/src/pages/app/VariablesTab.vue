@@ -336,7 +336,7 @@ const importAll = useMutation({
             :key="o.value"
             type="button"
             :aria-pressed="scope === o.value"
-            class="inline-flex h-8 items-center gap-1.5 rounded-lg border bg-card px-2.5 text-xs text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground aria-pressed:border-foreground/60 aria-pressed:bg-muted/50 aria-pressed:text-foreground"
+            class="inline-flex h-8 items-center gap-1.5 rounded-lg border bg-card px-2.5 text-xs text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground aria-pressed:border-primary/70 aria-pressed:bg-muted/50 aria-pressed:text-foreground"
             @click="pickedScope = o.value"
           >
             <span class="font-medium text-foreground">{{ o.label }}</span>
@@ -415,7 +415,7 @@ const importAll = useMutation({
                     <RouterLink
                       v-if="'ref' in part && byAlias.get(part.ref.app)"
                       :to="appRoute(byAlias.get(part.ref.app)!)"
-                      class="inline-flex items-center gap-1 rounded-md border border-brand/30 bg-brand/8 px-1.5 py-0.5 text-xs text-primary-text transition-colors hover:bg-brand/15"
+                      class="inline-flex items-center gap-1 rounded-md bg-brand/8 px-1.5 py-0.5 text-xs text-primary-text transition-colors hover:bg-brand/15"
                       :title="`${part.ref.variable} of ${part.ref.app}, kept up to date by bitploy`"
                     ><span>{{ part.ref.app }}</span><span class="text-muted-foreground">.</span>{{ part.ref.variable }}</RouterLink>
                     <span v-else-if="'ref' in part" class="rounded-md border border-dashed px-1.5 py-0.5 text-xs" :title="`No app called ${part.ref.app} in this project`">{{ part.ref.raw }}</span>

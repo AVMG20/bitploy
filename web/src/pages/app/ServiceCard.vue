@@ -38,7 +38,7 @@ const to = computed(() => ({ query: { ...route.query, service: props.service.nam
 </script>
 
 <template>
-  <article class="group relative flex min-w-0 flex-col gap-4 rounded-xl border bg-card p-4 shadow-card transition-[border-color,box-shadow,translate] duration-200 hover:-translate-y-0.5 hover:border-foreground/15 hover:shadow-raised motion-reduce:hover:translate-y-0">
+  <article class="sheet group relative flex min-w-0 flex-col gap-4 p-4 transition-[border-color,box-shadow,translate] duration-200 hover:-translate-y-0.5 hover:shadow-raised motion-reduce:hover:translate-y-0">
     <div class="flex min-w-0 items-start gap-3">
       <ServiceIcon :role="role.key" />
       <div class="min-w-0 flex-1">
@@ -91,7 +91,7 @@ const to = computed(() => ({ query: { ...route.query, service: props.service.nam
       </div>
     </div>
 
-    <div class="-mx-4 -mb-4 mt-auto flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 rounded-b-xl border-t bg-muted/30 px-4 py-2.5 text-xs text-muted-foreground dark:bg-white/[0.015]">
+    <div class="-mx-4 -mb-4 mt-auto flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 rounded-b-xl border-t bg-muted/30 px-4 py-2.5 text-xs text-muted-foreground">
       <span v-if="service.depends_on?.length" class="inline-flex min-w-0 items-center gap-1.5" :title="`${service.name} starts after ${listWords(service.depends_on)} and reaches them by name.`">
         <ArrowRight class="size-3 shrink-0" /> Talks to <span class="truncate text-foreground/80">{{ service.depends_on.join(', ') }}</span>
       </span>

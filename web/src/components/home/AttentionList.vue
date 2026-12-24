@@ -60,7 +60,7 @@ function askAi(a: App) {
     <div
       v-for="f in failed"
       :key="f.app.id"
-      class="flex flex-col gap-3 rounded-xl border border-destructive/30 bg-destructive/6 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
+      class="flex flex-col gap-3 rounded-xl bg-destructive/8 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between"
     >
       <div class="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
         <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-destructive/15 text-destructive">
@@ -78,10 +78,10 @@ function askAi(a: App) {
         </div>
       </div>
       <div class="flex shrink-0 flex-wrap items-center gap-2">
-        <Button size="sm" variant="outline" class="h-7 bg-card text-xs" as-child>
+        <Button size="sm" variant="outline" class="bg-card" as-child>
           <RouterLink :to="appRoute(f.app)">See what went wrong</RouterLink>
         </Button>
-        <Button size="sm" variant="outline" class="h-7 bg-card text-xs" @click="askAi(f.app)">
+        <Button size="sm" variant="outline" class="bg-card" @click="askAi(f.app)">
           <Sparkles class="size-3.5 text-primary-text" /> Ask AI to fix
         </Button>
       </div>
@@ -92,7 +92,7 @@ function askAi(a: App) {
       :key="r.key"
       :class="cn(
         'flex flex-col gap-3 rounded-xl border px-4 py-3 sm:flex-row sm:items-center sm:justify-between',
-        r.tone === 'bad' ? 'border-destructive/30 bg-destructive/6' : 'border-warning/30 bg-warning/6',
+        r.tone === 'bad' ? 'bg-destructive/8' : 'bg-warning/12',
       )"
     >
       <div class="flex min-w-0 flex-1 items-start gap-3 sm:items-center">
@@ -105,7 +105,7 @@ function askAi(a: App) {
           <p class="text-xs text-muted-foreground">{{ r.text }}</p>
         </div>
       </div>
-      <Button v-if="r.action === 'storage'" size="sm" variant="outline" class="h-7 w-fit bg-card text-xs" @click="emit('storage')">
+      <Button v-if="r.action === 'storage'" size="sm" variant="outline" class="w-fit bg-card" @click="emit('storage')">
         See storage per app
       </Button>
     </div>

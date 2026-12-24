@@ -1,16 +1,17 @@
 <script setup lang="ts">
-import { computed, nextTick, provide, ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute, useRouter } from 'vue-router'
-import { useEventListener, useResizeObserver } from '@vueuse/core'
-import { ArrowLeft, ArrowUpCircle, ExternalLink, GitBranch, Globe, Link, Lock, MoreHorizontal, PanelRight, Play, RefreshCw, RotateCw, Settings, Square, SquareTerminal, Trash2 } from 'lucide-vue-next'
+import { ArrowUpCircle, ExternalLink, GitBranch, Globe, Link, Lock, MoreHorizontal, PanelRight, Play, RefreshCw, RotateCw, Square, Trash2 } from 'lucide-vue-next'
 import AppStatusBadge from '@/components/AppStatusBadge.vue'
-import { STACK_SECTIONS } from '@/lib/settingsSection'
 import BuildingBadge from '@/components/BuildingBadge.vue'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import CopyButton from '@/components/CopyButton.vue'
 import DeleteAppDialog from '@/components/DeleteAppDialog.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import PageHeader from '@/components/PageHeader.vue'
+import PageActions from '@/components/shell/PageActions.vue'
+import SectionNav from '@/components/shell/SectionNav.vue'
+import type { SectionItem } from '@/components/shell/SectionNav.vue'
 import RelativeTime from '@/components/RelativeTime.vue'
 import QueryError from '@/components/QueryError.vue'
 import { Button } from '@/components/ui/button'
@@ -22,15 +23,15 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { useApp } from '@/composables/queries'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useApp, useDataRoot } from '@/composables/queries'
 import { useAppControls } from '@/composables/useAppControls'
 import { useSession } from '@/composables/useSession'
 import { nowMs } from '@/composables/useNow'
 import { ApiError } from '@/lib/api'
-import { APP_TABS, CONFIG_SECTIONS, MAIN_TABS, isConfigRoute } from '@/lib/appTabs'
+import { APP_TABS, isConfigRoute } from '@/lib/appTabs'
+import { isServerDb, pickDatabase } from '@/lib/dbvalue'
 import { commitUrl, deployedVia, hostOf, shortSha } from '@/lib/format'
-import { cn } from '@/lib/utils'
 import { copyText } from '@/lib/notify'
 import { terminalOffered } from '@/lib/terminal'
 import CatalogUpdateDialog from './CatalogUpdateDialog.vue'
@@ -55,7 +56,7 @@ const { list: projectList, project } = useProject(pid)
 const templates = useServiceTemplates()
 const role = computed(() => (data.value ? appRole(data.value, templates.data.value ?? []) : null))
 // Several services (a compose file): the overview is the service grid, actions act on all of them.
-// Before the tab bar below, which reads isWeb and multi at once.
+// Before the sections below, which reads isWeb and multi at once.
 const { actions, isWeb, multi, dep, canRebuild, canStart, canStop, busy, shownStatus, primary, pending, restart, rebuild: startRebuild } = useAppControls(() => props.slug, data)
 // The address names the project; an old link with the wrong one is put right.
 watch(
@@ -73,20 +74,22 @@ const openPort = computed(() => (data.value ? publicPortText(data.value, nowMs.v
 // another user's app.
 const { user } = useSession()
 const hasTerminal = computed(() => terminalOffered(data.value, user.value?.id ?? ''))
-// Overview, Deployments, Logs, Metrics and Configure. Configure stays lit on every page below it.
-const shownTabs = computed(() => MAIN_TABS.map((t) => (multi.value && t.name === 'app' ? { ...t, label: 'Services' } : t)))
+const onOverview = computed(() => route.name === 'app')
 const onConfigure = computed(() => isConfigRoute(route.name))
-// Configure has its menu on the left, so its sections put their text above the cards.
-provide(STACK_SECTIONS, true)
-const onTerminal = computed(() => route.name === 'app-terminal')
-// The terminal and the database viewer are pages of their own: they light no tab and lead back to where they open from.
 const onDbViewer = computed(() => String(route.name ?? '').startsWith('app-database'))
-const current = computed(() => (onConfigure.value ? 'configure' : onTerminal.value || onDbViewer.value ? '' : String(route.name)))
-// A file opened from Storage has its own way back in the viewer.
-const back = computed(() => (onTerminal.value || route.name === 'app-database-default' ? { to: 'app', label: `Back to ${data.value?.name ?? 'the app'}` } : null))
-// The side menu of Configure: only the pages this app has.
-const configSections = computed(() => CONFIG_SECTIONS.filter((c) => !c.webOnly || isWeb.value))
-const configCurrent = computed(() => String(route.name))
+// Every page of the app is one section in the header, only the ones this app
+// has. Whether its files hold a database is looked up by the Overview (that
+// look starts a helper container), so here its answer is only read, not asked for.
+const dataRoot = useDataRoot(() => props.slug, () => false)
+const hasDatabase = computed(() => isServerDb(data.value) || onDbViewer.value || !!pickDatabase(dataRoot.data.value?.items ?? [], props.slug))
+const sections = computed<SectionItem[]>(() =>
+  APP_TABS.filter((t) => (!t.webOnly || isWeb.value) && (!t.terminal || hasTerminal.value) && (!t.database || hasDatabase.value)).map((t) => ({
+    key: t.name,
+    label: multi.value && t.name === 'app' ? 'Services' : t.label,
+    to: { name: t.name, params: { slug: props.slug } },
+  })),
+)
+const current = computed(() => (onDbViewer.value ? 'app-database-default' : String(route.name)))
 const notFound = computed(() => app.error.value instanceof ApiError && app.error.value.status === 404)
 
 // The browser tab says which app this is.
@@ -101,32 +104,7 @@ watch(
   { immediate: true, flush: 'post' },
 )
 
-// ---------------------------------------------------------------- the tab bar on a narrow screen
-// It scrolls sideways: the current tab is scrolled into view, and a faded edge
-// shows there are more tabs that way.
-const tabBar = ref<HTMLElement | null>(null)
-const fade = ref({ left: false, right: false })
-function updateFade() {
-  const el = tabBar.value
-  if (!el) return
-  fade.value = { left: el.scrollLeft > 2, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 2 }
-}
-function showCurrentTab() {
-  const el = tabBar.value
-  const active = el?.querySelector<HTMLElement>('[data-state="active"], [aria-current="page"]')
-  if (el && active) {
-    const left = active.offsetLeft - el.offsetLeft
-    if (left < el.scrollLeft || left + active.offsetWidth > el.scrollLeft + el.clientWidth) {
-      el.scrollTo({ left: Math.max(0, left - (el.clientWidth - active.offsetWidth) / 2) })
-    }
-  }
-  updateFade()
-}
-watch([current, () => shownTabs.value.length, tabBar], () => void nextTick(showCurrentTab), { immediate: true })
-useResizeObserver(tabBar, updateFade)
-useEventListener(tabBar, 'scroll', updateFade, { passive: true })
-
-// ---------------------------------------------------------------- actions (in the header, so every tab has them)
+// ---------------------------------------------------------------- actions (in the header, so every section has them)
 // Show the new deployment's progress where it is listed.
 function rebuild() {
   startRebuild(() => void router.push({ name: 'app-deployments', params: { slug: props.slug } }))
@@ -150,8 +128,62 @@ const deleteOpen = ref(false)
     <QueryError v-else-if="app.isError.value && !data" :error="app.error.value" @retry="app.refetch()" />
 
     <template v-else>
-      <PageHeader v-if="data" :title="data.name">
-        <template v-if="role" #icon><ServiceIcon :role="role.key" /></template>
+      <SectionNav label="App" :items="sections" :current="current" />
+      <PageActions v-if="data">
+        <template v-if="isWeb && primary !== 'open'">
+          <Tooltip v-if="dep">
+            <TooltipTrigger as-child>
+              <Button as-child variant="ghost" size="icon-sm" class="text-muted-foreground"><a :href="data.url" target="_blank" rel="noopener noreferrer" aria-label="Open website"><ExternalLink /></a></Button>
+            </TooltipTrigger>
+            <TooltipContent>Open website</TooltipContent>
+          </Tooltip>
+          <span v-else title="Available once the first deploy is live"><Button variant="ghost" size="icon-sm" disabled aria-label="Open website"><ExternalLink /></Button></span>
+        </template>
+        <Tooltip v-if="!canStart">
+          <TooltipTrigger as-child>
+            <Button variant="ghost" size="icon-sm" class="relative text-muted-foreground" :disabled="busy || !dep" :aria-label="actions.restart.isPending.value ? 'Restarting' : 'Restart'" @click="restart">
+              <RotateCw :class="actions.restart.isPending.value && 'animate-spin'" />
+              <span v-if="pending.reasons.value.length && !pending.needsBuild.value" class="absolute top-1 right-1 size-1.5 rounded-full bg-warning" aria-label="(changes waiting)" />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>{{ multi ? 'Restart every service of this app' : 'Restart' }}</TooltipContent>
+        </Tooltip>
+        <Button v-if="canStart" variant="outline" size="sm" :disabled="busy" @click="actions.start.mutate()">
+          <Play /> {{ actions.start.isPending.value ? 'Starting...' : 'Start' }}
+        </Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger as-child>
+            <Button variant="ghost" size="icon-sm" class="text-muted-foreground" aria-label="More actions"><MoreHorizontal /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" class="w-60">
+            <DropdownMenuItem v-if="primary !== 'git'" :disabled="busy || !canRebuild" @click="rebuild">
+              <RefreshCw /> Deploy again
+            </DropdownMenuItem>
+            <DropdownMenuItem v-if="canStop" :disabled="busy" @click="confirmStop = true"><Square /> Stop {{ thing }}</DropdownMenuItem>
+            <DropdownMenuItem v-if="isWeb" @click="copyText(data.url, 'Link copied')"><Link /> Copy link</DropdownMenuItem>
+            <DropdownMenuItem v-if="project" @click="router.push(projectRoute(project.id, { app: slug }))"><PanelRight /> Show on the canvas</DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem v-if="mayDestroy(data)" variant="destructive" @click="deleteOpen = true"><Trash2 /> Delete app</DropdownMenuItem>
+            <DropdownMenuItem v-else disabled :title="ownerOnlyTitle('delete this app')"><Trash2 /> Delete app (owner only)</DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        <div class="max-lg:order-first max-lg:flex-1">
+          <Button v-if="primary === 'git'" size="sm" :disabled="busy || !canRebuild" :title="`Build the newest commit of ${data.git_source?.branch} and put it online`" @click="rebuild">
+            <RefreshCw :class="actions.redeploy.isPending.value && 'animate-spin'" /> Deploy latest
+          </Button>
+          <UploadVersionButton v-else-if="primary === 'upload'" :slug="slug" variant="default" size="sm" :label="dep ? 'Upload new version' : 'Upload files'" />
+          <Button v-else-if="primary === 'update'" size="sm" @click="updateOpen = true"><ArrowUpCircle /> Update to {{ data.catalog_update }}</Button>
+          <Button v-else-if="primary === 'open'" size="sm" as-child>
+            <a :href="data.url" target="_blank" rel="noopener noreferrer">Open website <ExternalLink /></a>
+          </Button>
+        </div>
+      </PageActions>
+
+      <!-- The name and the facts are on the Overview; the other sections start with their content. -->
+      <h1 v-if="data && !onOverview" class="sr-only">{{ data.name }}: {{ tabLabel }}</h1>
+      <PageHeader v-else-if="data" :title="data.name">
+        <template v-if="role" #icon><ServiceIcon :role="role.key" size="lg" /></template>
         <template #badges>
           <span v-if="role" class="text-sm text-muted-foreground">{{ roleTitle(role) }}</span>
           <AppStatusBadge :status="shownStatus" />
@@ -160,7 +192,7 @@ const deleteOpen = ref(false)
           <button
             v-if="data.catalog_update"
             type="button"
-            class="inline-flex h-6 items-center gap-1.5 rounded-full border border-brand/30 bg-brand/8 px-2.5 text-xs font-medium whitespace-nowrap text-primary-text transition-colors hover:bg-brand/15 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+            class="inline-flex h-6 items-center gap-1.5 rounded-full bg-brand/8 px-2.5 text-xs font-medium whitespace-nowrap text-primary-text transition-colors hover:bg-brand/15 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             @click="updateOpen = true"
           >
             <ArrowUpCircle class="size-3" aria-hidden="true" /> Update to {{ data.catalog_update }}
@@ -168,7 +200,7 @@ const deleteOpen = ref(false)
         </template>
         <template #meta>
           <span v-if="isWeb" class="inline-flex max-w-full items-center gap-1">
-            <a :href="data.url" target="_blank" rel="noopener noreferrer" class="truncate font-medium text-foreground underline-offset-4 hover:underline">{{ hostOf(data.url) }}</a>
+            <a :href="data.url" target="_blank" rel="noopener noreferrer" class="truncate font-medium text-primary-text underline-offset-4 hover:underline">{{ hostOf(data.url) }}</a>
             <CopyButton :value="data.url" what="Link copied" label="Copy link" icon class="size-6 shrink-0 text-muted-foreground hover:text-foreground" />
             <span v-if="data.protected" class="inline-flex shrink-0 items-center gap-1 rounded-md border px-1.5 py-0.5 text-xs font-medium" :title="`Password-protected. Visitors sign in as ${data.protected_username}.`">
               <Lock class="size-3" aria-hidden="true" /> Private
@@ -192,60 +224,13 @@ const deleteOpen = ref(false)
           <span v-if="dep">Deployed <RelativeTime :date="dep.finished_at ?? dep.queued_at" /> {{ deployedVia(dep.channel) }}</span>
           <span v-else-if="data.status !== 'deploying'">Not deployed yet</span>
         </template>
-
-          <Button v-if="hasTerminal" as-child :variant="onTerminal ? 'secondary' : 'outline'" size="icon" title="Open a terminal in the app">
-            <RouterLink :to="{ name: 'app-terminal', params: { slug } }" aria-label="Terminal"><SquareTerminal /></RouterLink>
-          </Button>
-          <template v-if="isWeb && primary !== 'open'">
-            <!-- On a phone it is the icon alone, so the header's buttons fit on one row. -->
-            <Button v-if="dep" as-child variant="outline" class="max-sm:px-2.5">
-              <a :href="data.url" target="_blank" rel="noopener noreferrer" aria-label="Open website" title="Open website"><span class="max-sm:sr-only">Open website</span> <ExternalLink /></a>
-            </Button>
-            <span v-else title="Available once the first deploy is live">
-              <Button variant="outline" disabled class="max-sm:px-2.5" aria-label="Open website"><span class="max-sm:sr-only">Open website</span> <ExternalLink /></Button>
-            </span>
-          </template>
-          <Button v-if="!canStart" variant="outline" :disabled="busy || !dep" :title="multi ? 'Restart every service of this app' : undefined" @click="restart">
-            <RotateCw :class="actions.restart.isPending.value && 'animate-spin'" /> {{ actions.restart.isPending.value ? 'Restarting...' : 'Restart' }}
-            <span v-if="pending.reasons.value.length && !pending.needsBuild.value" class="size-1.5 rounded-full bg-warning" aria-label="(changes waiting)" />
-          </Button>
-          <Button v-if="canStart" variant="outline" :disabled="busy" @click="actions.start.mutate()">
-            <Play /> {{ actions.start.isPending.value ? 'Starting...' : 'Start' }}
-          </Button>
-
-          <Button v-if="primary === 'git'" :disabled="busy || !canRebuild" :title="`Build the newest commit of ${data.git_source?.branch} and put it online`" @click="rebuild">
-            <RefreshCw :class="actions.redeploy.isPending.value && 'animate-spin'" /> Deploy latest
-          </Button>
-          <UploadVersionButton v-else-if="primary === 'upload'" :slug="slug" variant="default" :label="dep ? 'Upload new version' : 'Upload files'" />
-          <Button v-else-if="primary === 'update'" @click="updateOpen = true"><ArrowUpCircle /> Update to {{ data.catalog_update }}</Button>
-          <Button v-else-if="primary === 'open'" as-child>
-            <a :href="data.url" target="_blank" rel="noopener noreferrer">Open website <ExternalLink /></a>
-          </Button>
-
-          <DropdownMenu>
-            <DropdownMenuTrigger as-child>
-              <Button variant="outline" size="icon" aria-label="More actions"><MoreHorizontal /></Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" class="w-60">
-              <DropdownMenuItem v-if="primary !== 'git'" :disabled="busy || !canRebuild" @click="rebuild">
-                <RefreshCw /> Deploy again
-              </DropdownMenuItem>
-              <DropdownMenuItem v-if="canStop" :disabled="busy" @click="confirmStop = true"><Square /> Stop {{ thing }}</DropdownMenuItem>
-              <DropdownMenuItem v-if="isWeb" @click="copyText(data.url, 'Link copied')"><Link /> Copy link</DropdownMenuItem>
-              <DropdownMenuItem v-if="project" @click="router.push(projectRoute(project.id, { app: slug }))"><PanelRight /> Show on the canvas</DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem @click="router.push({ name: 'app-settings', params: { slug } })"><Settings /> Configure</DropdownMenuItem>
-              <DropdownMenuItem v-if="mayDestroy(data)" variant="destructive" @click="deleteOpen = true"><Trash2 /> Delete app</DropdownMenuItem>
-              <DropdownMenuItem v-else disabled :title="ownerOnlyTitle('delete this app')"><Trash2 /> Delete app (owner only)</DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
       </PageHeader>
-      <div v-else class="grid gap-2">
-        <Skeleton class="h-8 w-72 max-w-full" />
+      <div v-else-if="onOverview" class="grid gap-3">
+        <Skeleton class="h-9 w-72 max-w-full" />
         <Skeleton class="h-4 w-96 max-w-full" />
       </div>
 
-      <!-- Saved changes that the running app does not use yet. On the other tabs the bar stays here; on Configure it sticks to the bottom (below). -->
+      <!-- Saved changes that the running app does not use yet. On most sections the bar stays here; where you change things it sticks to the bottom (below). -->
       <PendingChanges
         v-if="pending.reasons.value.length && !onConfigure"
         :text="pending.text.value"
@@ -258,64 +243,17 @@ const deleteOpen = ref(false)
         @restart="restart"
       />
 
-      <!-- Underline tabs: the hairline under the row is an inset shadow, so the active bar sits on it exactly. -->
-      <Tabs :model-value="current" class="min-w-0 gap-0">
-        <div
-          ref="tabBar"
-          :class="[
-            'scrollbar-none overflow-x-auto overflow-y-hidden pt-1 shadow-[inset_0_-1px_0_var(--border)]',
-            fade.left && fade.right ? 'tabs-fade-both' : fade.right ? 'tabs-fade-right' : fade.left ? 'tabs-fade-left' : '',
-          ]"
-          data-testid="app-tabs"
-        >
-          <TabsList variant="line" class="h-auto! items-end gap-6 rounded-none p-0 px-0.5">
-            <TabsTrigger
-              v-for="t in shownTabs"
-              :key="t.name"
-              :value="t.name"
-              as-child
-              class="h-auto flex-none rounded-md border-0 px-1 pt-0.5 pb-3 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:ring-inset data-active:text-foreground group-data-horizontal/tabs:after:bottom-0 group-data-horizontal/tabs:after:inset-x-0 after:h-0.5 dark:text-muted-foreground"
-            >
-              <RouterLink :to="{ name: t.to, params: { slug } }">{{ t.label }}</RouterLink>
-            </TabsTrigger>
-          </TabsList>
-        </div>
-      </Tabs>
-
-      <RouterLink v-if="back" :to="{ name: back.to, params: { slug } }" class="-mt-2 inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft class="size-4" aria-hidden="true" /> {{ back.label }}
-      </RouterLink>
-
-      <!-- Configure: one topic per page, a menu on the left (a row on a phone). -->
-      <div v-if="onConfigure" class="grid min-w-0 gap-6 md:grid-cols-[200px_minmax(0,1fr)]">
-        <nav aria-label="Configure" class="scrollbar-none -mx-4 flex content-start gap-0.5 overflow-x-auto px-4 md:mx-0 md:grid md:overflow-visible md:px-0">
-          <RouterLink
-            v-for="c in configSections"
-            :key="c.name"
-            :to="{ name: c.name, params: { slug } }"
-            :aria-current="configCurrent === c.name ? 'page' : undefined"
-            :class="cn(
-              'inline-flex h-8 shrink-0 items-center gap-2 rounded-md px-2.5 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors hover:bg-accent hover:text-foreground',
-              configCurrent === c.name && 'bg-accent text-foreground',
-            )"
-          >
-            <component :is="c.icon" class="size-4 shrink-0" aria-hidden="true" /> {{ c.label }}
-          </RouterLink>
-        </nav>
-        <div class="min-w-0">
-          <RouterView v-slot="{ Component }">
-            <component :is="Component" :key="slug" />
-          </RouterView>
-        </div>
-      </div>
       <!-- Keyed on the app: switching apps recreates the tab, so no edit or open form carries over to the other app. -->
-      <RouterView v-else v-slot="{ Component }">
-        <component :is="Component" :key="slug" />
-      </RouterView>
+      <div :class="onConfigure && 'mx-auto w-full max-w-4xl min-w-0'">
+        <RouterView v-slot="{ Component }">
+          <component :is="Component" :key="slug" />
+        </RouterView>
+      </div>
 
       <PendingChanges
         v-if="pending.reasons.value.length && onConfigure"
         sticky
+        class="mx-auto w-full max-w-4xl"
         :text="pending.text.value"
         :needs-build="pending.needsBuild.value"
         :busy="busy"
@@ -339,22 +277,3 @@ const deleteOpen = ref(false)
     <CatalogUpdateDialog v-if="data?.catalog_update && updateOpen" v-model:open="updateOpen" :app="data" />
   </div>
 </template>
-
-<style scoped>
-.scrollbar-none {
-  scrollbar-width: none;
-}
-.scrollbar-none::-webkit-scrollbar {
-  display: none;
-}
-/* More tabs past the edge: the edge fades out. */
-.tabs-fade-right {
-  mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
-}
-.tabs-fade-left {
-  mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent);
-}
-.tabs-fade-both {
-  mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
-}
-</style>

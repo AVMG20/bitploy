@@ -114,7 +114,7 @@ function expiryState(t: Token): 'never' | 'expired' | 'date' {
       <Button @click="createOpen = true"><Plus /> New token</Button>
       <Button as-child variant="outline"><RouterLink to="/connect">Open Connect AI</RouterLink></Button>
     </EmptyState>
-    <div v-else class="overflow-x-auto rounded-xl border bg-card shadow-card">
+    <div v-else class="sheet overflow-x-auto">
       <Table>
         <TableHeader class="bg-muted/40">
           <TableRow class="hover:bg-transparent">
@@ -207,7 +207,7 @@ function expiryState(t: Token): 'never' | 'expired' | 'date' {
           <DialogDescription>Copy it now. It is not shown again. The setups below already contain it.</DialogDescription>
         </DialogHeader>
         <template v-if="created">
-          <div class="flex items-center gap-1 rounded-lg border bg-muted/40 py-1 pr-1 pl-3">
+          <div class="flex items-center gap-1 rounded-lg bg-muted py-1 pr-1 pl-3">
             <code class="min-w-0 flex-1 font-mono text-[13px] break-all">{{ created.value }}</code>
             <CopyButton :value="created.value" what="Token copied" label="Copy" variant="secondary" />
           </div>

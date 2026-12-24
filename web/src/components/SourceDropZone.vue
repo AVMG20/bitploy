@@ -267,7 +267,7 @@ onBeforeUnmount(() => abort?.abort())
 
 <template>
   <div class="grid min-w-0 gap-3">
-    <div v-if="packing" class="grid gap-2.5 rounded-xl border bg-card px-4 py-4 shadow-card">
+    <div v-if="packing" class="sheet grid gap-2.5 px-4 py-4">
       <p class="text-sm font-medium">Getting your files ready...</p>
       <Progress :model-value="(packing.done / Math.max(packing.total, 1)) * 100" />
       <p class="text-xs text-muted-foreground tabular-nums">{{ packing.done.toLocaleString('en') }} of {{ packing.total.toLocaleString('en') }} files</p>
@@ -275,9 +275,9 @@ onBeforeUnmount(() => abort?.abort())
 
     <div
       v-else-if="choice"
-      class="flex min-w-0 items-center gap-3 rounded-xl border bg-card px-4 py-3 shadow-card"
+      class="sheet flex min-w-0 items-center gap-3 px-4 py-3"
     >
-      <div class="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground">
+      <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
         <FileArchive v-if="choice.from === 'zip'" class="size-4" />
         <FileCode v-else-if="choice.from === 'page'" class="size-4" />
         <FolderUp v-else class="size-4" />
@@ -294,7 +294,7 @@ onBeforeUnmount(() => abort?.abort())
     <div
       v-else
       class="flex flex-col items-center gap-3.5 rounded-xl border border-dashed px-4 py-10 text-center transition-colors"
-      :class="[over ? 'border-foreground/50 bg-muted/60 dark:bg-white/[0.05]' : 'bg-card/50 hover:border-foreground/25', disabled && 'pointer-events-none opacity-60']"
+      :class="[over ? 'border-foreground/50 bg-muted/60' : 'bg-card/50 hover:border-foreground/25', disabled && 'pointer-events-none opacity-60']"
       @dragenter.prevent="over = true"
       @dragover.prevent="over = true"
       @dragleave.prevent="over = false"
@@ -324,7 +324,7 @@ onBeforeUnmount(() => abort?.abort())
       @change="onFilePicked"
     />
 
-    <p v-if="error" class="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/6 px-4 py-3 text-[13px] text-destructive" role="alert">
+    <p v-if="error" class="flex items-start gap-2.5 rounded-xl bg-destructive/8 px-4 py-3 text-[13px] text-destructive" role="alert">
       <TriangleAlert class="mt-0.5 size-4 shrink-0" />
       <span>{{ error }}</span>
     </p>
@@ -334,7 +334,7 @@ onBeforeUnmount(() => abort?.abort())
         Left out: {{ choice.skipped.join(', ') }}.<template v-if="choice.skipped.some((s) => s.toLowerCase().startsWith('.env'))"> Put the values from .env in the app's Variables tab: it can read a pasted .env file.</template>
       </p>
 
-      <div v-if="detected && !composeChosen" class="grid min-w-0 gap-2 rounded-xl border bg-muted/30 px-4 py-3 text-[13px] dark:bg-white/[0.02]">
+      <div v-if="detected && !composeChosen" class="grid min-w-0 gap-2 rounded-xl bg-muted px-4 py-3 text-[13px]">
         <p class="flex items-start gap-2">
           <TriangleAlert v-if="detected.kind === 'none'" class="mt-0.5 size-4 shrink-0 text-destructive" />
           <TriangleAlert v-else-if="guess" class="mt-0.5 size-4 shrink-0 text-warning-text" />

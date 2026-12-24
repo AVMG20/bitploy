@@ -45,7 +45,7 @@ const open = computed({ get: () => !!picked.value, set: (v) => !v && (picked.val
   <div class="grid gap-8">
     <PageHeader title="Ready-made" description="Open-source apps and databases that bitploy sets up for you." />
 
-    <p v-if="intoProject" class="flex items-center gap-3 rounded-xl border border-brand/30 bg-brand/6 px-4 py-3 text-[13px]" data-testid="adding-to">
+    <p v-if="intoProject" class="flex items-center gap-3 rounded-xl bg-brand/8 px-4 py-3 text-[13px]" data-testid="adding-to">
       <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-brand/12 text-primary-text"><Plus class="size-3.5" /></span>
       <span>Adding to <span class="font-semibold">{{ intoProject.name }}</span></span>
     </p>
@@ -58,7 +58,7 @@ const open = computed({ get: () => !!picked.value, set: (v) => !v && (picked.val
           :key="c.id"
           type="button"
           :aria-pressed="category === c.id"
-          class="h-7 shrink-0 rounded-full border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-pressed:border-foreground aria-pressed:bg-foreground aria-pressed:text-background"
+          class="h-7 shrink-0 rounded-full border bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-background"
           @click="category = c.id"
         >
           {{ c.label }}
@@ -66,7 +66,7 @@ const open = computed({ get: () => !!picked.value, set: (v) => !v && (picked.val
       </div>
     </div>
 
-    <p v-if="nothing" class="rounded-xl border border-dashed bg-card/50 px-6 py-10 text-center text-sm text-muted-foreground">Nothing matches &ldquo;{{ query.trim() }}&rdquo;.</p>
+    <p v-if="nothing" class="sheet px-6 py-10 text-center text-sm text-muted-foreground">Nothing matches &ldquo;{{ query.trim() }}&rdquo;.</p>
 
     <section v-if="showApps && !nothing" class="grid gap-4" aria-labelledby="rm-apps">
       <h2 id="rm-apps" class="text-lg font-semibold tracking-tight">Apps</h2>
@@ -81,7 +81,7 @@ const open = computed({ get: () => !!picked.value, set: (v) => !v && (picked.val
       <div v-if="templates.isPending.value" class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <Skeleton v-for="i in 6" :key="i" class="h-28 rounded-xl" />
       </div>
-      <p v-else-if="!services.length" class="rounded-xl border border-dashed bg-card/50 px-4 py-3 text-[13px] text-muted-foreground">
+      <p v-else-if="!services.length" class="sheet px-4 py-3 text-[13px] text-muted-foreground">
         This server cannot add databases on their own. A compose file can bring its own.
       </p>
       <p v-else-if="!shownServices.length" class="text-sm text-muted-foreground">No database or service matches.</p>
@@ -90,7 +90,7 @@ const open = computed({ get: () => !!picked.value, set: (v) => !v && (picked.val
           v-for="t in shownServices"
           :key="t.id"
           type="button"
-          class="group flex flex-col gap-2.5 rounded-xl border bg-card px-4 py-3.5 text-left shadow-card transition-[border-color,box-shadow,translate] duration-200 hover:-translate-y-0.5 hover:border-foreground/15 hover:shadow-raised focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none motion-reduce:hover:translate-y-0"
+          class="sheet group flex flex-col gap-2.5 px-4 py-3.5 text-left transition-[border-color,box-shadow,translate] duration-200 hover:-translate-y-0.5 hover:shadow-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring motion-reduce:hover:translate-y-0"
           @click="picked = t"
         >
           <span class="flex items-center gap-3">
@@ -99,10 +99,10 @@ const open = computed({ get: () => !!picked.value, set: (v) => !v && (picked.val
               <span class="block truncate text-sm font-medium">{{ t.name }}</span>
               <span class="block truncate text-xs text-muted-foreground tabular-nums">{{ categoryLabel(t.category) }} · {{ t.version }}</span>
             </span>
-            <ChevronRight class="size-4 shrink-0 text-muted-foreground/60 transition-[translate,color] group-hover:translate-x-0.5 group-hover:text-foreground" />
+            <ChevronRight class="size-4 shrink-0 text-muted-foreground transition-[translate,color] group-hover:translate-x-0.5 group-hover:text-foreground" />
           </span>
           <span class="line-clamp-2 text-[13px] text-muted-foreground">{{ t.description }}</span>
-          <span class="mt-auto text-xs text-muted-foreground/80 tabular-nums">Up to {{ formatMB(t.memory_mb) }} memory<template v-if="t.volume_mb">, {{ formatMB(t.volume_mb) }} storage</template></span>
+          <span class="mt-auto text-xs text-muted-foreground tabular-nums">Up to {{ formatMB(t.memory_mb) }} memory<template v-if="t.volume_mb">, {{ formatMB(t.volume_mb) }} storage</template></span>
         </button>
       </div>
     </section>

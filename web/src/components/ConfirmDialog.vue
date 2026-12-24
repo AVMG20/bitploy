@@ -56,7 +56,7 @@ function onEnter() {
         </Label>
         <Input :id="inputId" v-model="typed" autocomplete="off" autocapitalize="off" spellcheck="false" :placeholder="typeToConfirm" @keydown.enter.prevent="onEnter" />
       </div>
-      <AlertDialogFooter class="-mx-5 -mb-5 bg-muted/40 px-5 py-4 dark:bg-white/[0.015]">
+      <AlertDialogFooter class="-mx-5 -mb-5 bg-muted/40 px-5 py-4">
         <AlertDialogCancel :disabled="loading">Cancel</AlertDialogCancel>
         <Button :variant="destructive ? 'destructive' : 'default'" :disabled="!ready || loading" @click="emit('confirm')">
           {{ loading ? 'Working...' : confirmLabel }}

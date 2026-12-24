@@ -144,7 +144,7 @@ const initialOf = (name: string) => name.match(/[\p{L}\p{N}]/u)?.[0] ?? '·'
             </FormField>
             <Button type="submit" class="sm:mt-[1.375rem]" :disabled="create.isPending.value"><Link2 /> {{ create.isPending.value ? 'Making...' : 'Make invite link' }}</Button>
           </form>
-          <div v-if="fresh?.url" class="mt-4 grid gap-2 rounded-xl border border-brand/30 bg-brand/6 px-4 py-3.5">
+          <div v-if="fresh?.url" class="mt-4 grid gap-2 rounded-xl bg-brand/8 px-4 py-3.5">
             <p class="text-[13px] font-medium">Invite link{{ fresh.email ? ` for ${fresh.email}` : '' }} (shown only now)</p>
             <div class="flex items-center gap-1">
               <code class="min-w-0 flex-1 rounded-md border bg-card px-2.5 py-1.5 font-mono text-xs break-all">{{ fresh.url }}</code>
@@ -161,21 +161,21 @@ const initialOf = (name: string) => name.match(/[\p{L}\p{N}]/u)?.[0] ?? '·'
     >
       <QueryError v-if="members.isError.value" :error="members.error.value" @retry="members.refetch()" />
       <Skeleton v-else-if="members.isPending.value" class="h-24 w-full rounded-xl" />
-      <div v-else class="overflow-x-auto rounded-xl border bg-card shadow-card">
+      <div v-else class="sheet overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow class="bg-muted/40 hover:bg-muted/40 dark:bg-white/[0.02] dark:hover:bg-white/[0.02]">
-              <TableHead class="pl-4">Name</TableHead>
+            <TableRow class="hover:bg-transparent">
+              <TableHead>Name</TableHead>
               <TableHead>Role</TableHead>
               <TableHead class="hidden sm:table-cell">Joined</TableHead>
-              <TableHead class="w-0 pr-4" />
+              <TableHead class="w-0 " />
             </TableRow>
           </TableHeader>
           <TableBody>
             <TableRow v-for="m in members.data.value" :key="m.user_id" class="last:border-b-0">
-              <TableCell class="max-w-0 min-w-40 pl-4">
+              <TableCell class="max-w-0 min-w-40 ">
                 <div class="flex min-w-0 items-center gap-3">
-                  <span class="flex size-8 shrink-0 items-center justify-center rounded-full border bg-muted/60 text-xs font-semibold text-foreground/80 uppercase" aria-hidden="true">{{ initialOf(m.name || m.email) }}</span>
+                  <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground/80 uppercase" aria-hidden="true">{{ initialOf(m.name || m.email) }}</span>
                   <div class="min-w-0">
                     <p class="truncate font-medium">{{ m.name || m.email }}<span v-if="m.you" class="font-normal text-muted-foreground"> (you)</span></p>
                     <p class="truncate text-xs text-muted-foreground">{{ m.email }}</p>
@@ -186,7 +186,7 @@ const initialOf = (name: string) => name.match(/[\p{L}\p{N}]/u)?.[0] ?? '·'
                 <Badge :variant="m.role === 'owner' ? 'secondary' : 'outline'" class="rounded-full font-medium">{{ m.role === 'owner' ? 'Owner' : 'Member' }}</Badge>
               </TableCell>
               <TableCell class="hidden text-muted-foreground sm:table-cell"><RelativeTime :date="m.created_at" /></TableCell>
-              <TableCell class="pr-4 text-right">
+              <TableCell class="text-right">
                 <Button v-if="m.role === 'member' && m.you" size="sm" variant="ghost" :class="quietDestructive" @click="toRemove = m">Leave</Button>
                 <Button v-else-if="m.role === 'member' && isOwner" size="sm" variant="ghost" :class="quietDestructive" :aria-label="`Remove ${m.name || m.email}`" @click="toRemove = m">Remove</Button>
               </TableCell>
@@ -199,22 +199,22 @@ const initialOf = (name: string) => name.match(/[\p{L}\p{N}]/u)?.[0] ?? '·'
     <!-- Only when there are some: an empty list is one more block to read. -->
     <SettingsSection v-if="isOwner && (invites.isError.value || invites.data.value?.length)" title="Open invites">
       <QueryError v-if="invites.isError.value" :error="invites.error.value" @retry="invites.refetch()" />
-      <div v-else class="overflow-x-auto rounded-xl border bg-card shadow-card">
+      <div v-else class="sheet overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow class="bg-muted/40 hover:bg-muted/40 dark:bg-white/[0.02] dark:hover:bg-white/[0.02]">
-              <TableHead class="pl-4">For</TableHead>
+            <TableRow class="hover:bg-transparent">
+              <TableHead>For</TableHead>
               <TableHead>Expires</TableHead>
               <TableHead class="hidden sm:table-cell">Made</TableHead>
-              <TableHead class="w-0 pr-4" />
+              <TableHead class="w-0 " />
             </TableRow>
           </TableHeader>
           <TableBody>
             <TableRow v-for="i in invites.data.value" :key="i.id" class="last:border-b-0">
-              <TableCell class="max-w-0 min-w-40 pl-4"><span class="block truncate">{{ i.email || 'Anyone with the link' }}</span></TableCell>
+              <TableCell class="max-w-0 min-w-40 "><span class="block truncate">{{ i.email || 'Anyone with the link' }}</span></TableCell>
               <TableCell class="text-muted-foreground"><RelativeTime :date="i.expires_at" /></TableCell>
               <TableCell class="hidden text-muted-foreground sm:table-cell"><RelativeTime :date="i.created_at" /></TableCell>
-              <TableCell class="pr-4 text-right">
+              <TableCell class="text-right">
                 <Button size="sm" variant="ghost" :class="quietDestructive" :aria-label="`Revoke invite for ${i.email || 'anyone with the link'}`" @click="toRevoke = i">Revoke</Button>
               </TableCell>
             </TableRow>

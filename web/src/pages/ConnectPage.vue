@@ -58,7 +58,7 @@ function usePasted() {
   <div class="mx-auto grid w-full max-w-3xl gap-8">
     <PageHeader title="Connect your AI assistant" description="Your assistant can put your code online for you.">
       <template #icon>
-        <span class="flex size-10 items-center justify-center rounded-lg border border-brand/30 bg-brand/10 text-primary-text"><Sparkles class="size-5" /></span>
+        <span class="flex size-10 items-center justify-center rounded-lg bg-brand/10 text-primary-text"><Sparkles class="size-5" /></span>
       </template>
     </PageHeader>
 
@@ -69,7 +69,7 @@ function usePasted() {
         <span
           :class="cn(
             'relative z-[1] mt-4 flex size-7 items-center justify-center rounded-full text-xs font-semibold tabular-nums',
-            connectToken ? 'border border-success/30 bg-success/8 text-success' : 'bg-foreground text-background',
+            connectToken ? 'bg-success/8 text-success' : 'bg-primary text-primary-foreground',
           )"
         >
           <Check v-if="connectToken" class="size-3.5" aria-label="Done" />
@@ -81,10 +81,10 @@ function usePasted() {
             <CardDescription>It lets your assistant use bitploy as you. Keep it private, like a password.</CardDescription>
           </CardHeader>
           <CardContent class="grid gap-4">
-            <div v-if="connectToken" class="flex flex-wrap items-center gap-2.5 rounded-lg border border-success/30 bg-success/6 px-3 py-2 text-[13px]">
+            <div v-if="connectToken" class="flex flex-wrap items-center gap-2.5 rounded-lg bg-success/8 px-3 py-2 text-[13px]">
               <KeyRound class="size-4 shrink-0 text-success" />
               <span class="flex-1">Your token is filled in below.</span>
-              <Button size="sm" variant="ghost" class="-my-1 h-7" @click="rememberToken('')">Forget it</Button>
+              <Button size="sm" variant="ghost" class="-my-1" @click="rememberToken('')">Forget it</Button>
             </div>
             <div class="flex flex-wrap gap-2">
               <Button :disabled="create.isPending.value" @click="create.mutate()">
@@ -112,7 +112,7 @@ function usePasted() {
         <span
           :class="cn(
             'relative z-[1] mt-4 flex size-7 items-center justify-center rounded-full text-xs font-semibold tabular-nums',
-            connectToken ? 'bg-foreground text-background' : 'border bg-card text-muted-foreground',
+            connectToken ? 'bg-primary text-primary-foreground' : 'border bg-card text-muted-foreground',
           )"
         >2</span>
         <Card>
@@ -134,7 +134,7 @@ function usePasted() {
         <span
           :class="cn(
             'relative z-[1] mt-4 flex size-7 items-center justify-center rounded-full text-xs font-semibold tabular-nums',
-            current?.last_used_at ? 'border border-success/30 bg-success/8 text-success' : 'border bg-card text-muted-foreground',
+            current?.last_used_at ? 'bg-success/8 text-success' : 'border bg-card text-muted-foreground',
           )"
         >
           <Check v-if="current?.last_used_at" class="size-3.5" aria-label="Done" />
@@ -150,7 +150,7 @@ function usePasted() {
             <p class="text-[13px] text-muted-foreground">
               It gives you a link when the app is online. Watch it arrive on the <RouterLink to="/" class="font-medium text-foreground underline-offset-4 hover:underline">Projects page</RouterLink>.
             </p>
-            <p v-if="current?.last_used_at" class="flex items-center gap-2.5 rounded-lg border border-success/30 bg-success/6 px-3 py-2.5 text-[13px]" role="status" data-testid="token-used">
+            <p v-if="current?.last_used_at" class="flex items-center gap-2.5 rounded-lg bg-success/8 px-3 py-2.5 text-[13px]" role="status" data-testid="token-used">
               <CircleCheck class="size-4 shrink-0 text-success" />
               <span>It works: your assistant used this token <RelativeTime :date="current.last_used_at" />.</span>
             </p>

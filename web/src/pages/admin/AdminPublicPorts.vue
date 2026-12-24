@@ -54,7 +54,7 @@ const close = useMutation({
         <div v-if="p.open.length" class="overflow-x-auto rounded-lg border">
           <Table>
             <TableHeader>
-              <TableRow class="bg-muted/40 hover:bg-muted/40">
+              <TableRow class="hover:bg-transparent">
                 <TableHead>App</TableHead>
                 <TableHead class="hidden sm:table-cell">Owner</TableHead>
                 <TableHead>Port</TableHead>

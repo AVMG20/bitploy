@@ -128,10 +128,10 @@ const stop = useMutation({
       <EmptyState v-if="!shown.length" :icon="SearchX" :title="`No apps match “${search.trim()}”.`">
         <Button variant="outline" @click="search = ''; searchEl?.focus()">Clear search</Button>
       </EmptyState>
-      <div v-else class="overflow-x-auto rounded-xl border bg-card shadow-card">
+      <div v-else class="sheet overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow class="bg-muted/40 hover:bg-muted/40">
+            <TableRow class="hover:bg-transparent">
               <SortableHead label="App" :active="sort.key.value === 'name'" :desc="sort.desc.value" @sort="sort.toggle('name')" />
               <SortableHead label="Owner" class="hidden sm:table-cell" :active="sort.key.value === 'owner'" :desc="sort.desc.value" @sort="sort.toggle('owner')" />
               <SortableHead label="Status" :active="sort.key.value === 'status'" :desc="sort.desc.value" @sort="sort.toggle('status')" />

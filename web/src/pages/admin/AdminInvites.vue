@@ -132,7 +132,7 @@ function state(i: Invite): { label: string; tone: string; date: string } {
         </form>
         <div v-if="fresh?.url" class="mt-4 grid gap-1.5">
           <p class="text-[13px] font-medium">Invite link, shown only now</p>
-          <div class="flex items-center gap-2 rounded-lg border border-brand/30 bg-brand/6 py-1.5 pr-1.5 pl-3">
+          <div class="flex items-center gap-2 rounded-lg bg-brand/8 py-1.5 pr-1.5 pl-3">
             <code class="min-w-0 flex-1 font-mono text-xs break-all">{{ fresh.url }}</code>
             <CopyButton :value="fresh.url" what="Invite link copied" label="Copy" variant="secondary" />
           </div>
@@ -142,10 +142,10 @@ function state(i: Invite): { label: string; tone: string; date: string } {
 
     <QueryError v-if="invites.isError.value" :error="invites.error.value" @retry="invites.refetch()" />
     <Skeleton v-else-if="invites.isPending.value" class="h-24 w-full" />
-    <div v-else-if="invites.data.value?.length" class="overflow-x-auto rounded-xl border bg-card shadow-card">
+    <div v-else-if="invites.data.value?.length" class="sheet overflow-x-auto">
       <Table>
         <TableHeader>
-          <TableRow class="bg-muted/40 hover:bg-muted/40">
+          <TableRow class="hover:bg-transparent">
             <TableHead>For</TableHead>
             <TableHead>Status</TableHead>
             <TableHead class="hidden sm:table-cell">Created</TableHead>
@@ -176,10 +176,10 @@ function state(i: Invite): { label: string; tone: string; date: string } {
         <p class="text-[13px] text-muted-foreground">Links people made to share their projects, not used yet.</p>
       </div>
       <QueryError v-if="projectInvites.isError.value" :error="projectInvites.error.value" @retry="projectInvites.refetch()" />
-      <div v-else class="overflow-x-auto rounded-xl border bg-card shadow-card">
+      <div v-else class="sheet overflow-x-auto">
         <Table>
           <TableHeader>
-            <TableRow class="bg-muted/40 hover:bg-muted/40">
+            <TableRow class="hover:bg-transparent">
               <TableHead>Project</TableHead>
               <TableHead>Invited by</TableHead>
               <TableHead class="hidden sm:table-cell">For</TableHead>

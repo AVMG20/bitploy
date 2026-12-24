@@ -37,10 +37,10 @@ function onRow(e: MouseEvent, u: AdminUser) {
   <div class="grid gap-3">
     <QueryError v-if="users.isError.value" :error="users.error.value" @retry="users.refetch()" />
     <div v-else-if="users.isPending.value" class="grid gap-2"><Skeleton v-for="i in 3" :key="i" class="h-12 w-full" /></div>
-    <div v-else class="overflow-x-auto rounded-xl border bg-card shadow-card">
+    <div v-else class="sheet overflow-x-auto">
       <Table>
         <TableHeader>
-          <TableRow class="bg-muted/40 hover:bg-muted/40">
+          <TableRow class="hover:bg-transparent">
             <TableHead>Person</TableHead>
             <TableHead>Apps</TableHead>
             <TableHead>Memory for apps</TableHead>

@@ -47,7 +47,7 @@ async function copyWhole() {
           <span class="font-mono text-xs uppercase">{{ view.kind }}</span><template v-if="note"> &middot; {{ note }}</template>
         </DialogDescription>
       </DialogHeader>
-      <pre class="max-h-[60vh] overflow-auto rounded-lg border bg-muted/40 p-3.5 font-mono text-xs leading-relaxed dark:bg-white/[0.03]" :class="view.hex ? 'whitespace-pre' : 'break-words whitespace-pre-wrap'">{{ view.text }}</pre>
+      <pre class="max-h-[60vh] overflow-auto rounded-lg bg-muted p-3.5 font-mono text-xs leading-relaxed" :class="view.hex ? 'whitespace-pre' : 'break-words whitespace-pre-wrap'">{{ view.text }}</pre>
       <div class="flex justify-end">
         <Button v-if="cut && full" variant="outline" size="sm" @click="copyWhole"><Copy /> Copy</Button>
         <CopyButton v-else :value="copyableText(value)" :what="isBlob(value) ? 'Base64 copied' : 'Value copied'" variant="outline" :label="isBlob(value) ? 'Copy base64' : cut ? 'Copy first 64 KB' : 'Copy'" />

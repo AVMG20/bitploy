@@ -1,19 +1,28 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
-import { Check, ChevronRight, ChevronsUpDown, Plus, Search } from 'lucide-vue-next'
+import { useScroll } from '@vueuse/core'
+import { Check, ChevronsUpDown, Plus, Search } from 'lucide-vue-next'
 import StatusDot from '@/components/StatusDot.vue'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
-import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
-import { useActiveBuilds, useApp, useProject, useServiceTemplates } from '@/composables/queries'
+import { Button } from '@/components/ui/button'
+import { Kbd } from '@/components/ui/kbd'
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { useActiveBuilds, useAiConnected, useApp, useProject, useServiceTemplates } from '@/composables/queries'
 import { openAdd } from '@/composables/useAddToProject'
 import { appRoute, projectRoute } from '@/lib/appLinks'
 import { aliasOf, sortProjectApps } from '@/lib/projects'
 import type { App } from '@/lib/types'
+import { cn } from '@/lib/utils'
 import { useEvents } from '@/composables/useEvents'
-import { paletteOpen, usePaletteShortcut } from '@/composables/useShortcuts'
-import AppSidebar from './AppSidebar.vue'
+import { modKey, paletteOpen, usePaletteShortcut } from '@/composables/useShortcuts'
+import BrandMark from './BrandMark.vue'
+import BuildsCard from './BuildsCard.vue'
 import CommandPalette from './CommandPalette.vue'
+import ProjectMenu from './shell/ProjectMenu.vue'
+import SectionNav from './shell/SectionNav.vue'
+import type { SectionItem } from './shell/SectionNav.vue'
+import UserMenu from './UserMenu.vue'
 import AddToProjectDialog from './project/AddToProjectDialog.vue'
 
 const route = useRoute()
@@ -21,7 +30,8 @@ const route = useRoute()
 useEvents()
 usePaletteShortcut()
 
-// Where you are, shown next to the sidebar toggle: "Home › Shop › web".
+// Where you are, next to the logo: "Shop / web", each with a switcher. The
+// sections of that place are the row below (SectionNav).
 // The pages ask for the same app and projects, so this costs no extra request.
 const slug = computed(() => (typeof route.params.slug === 'string' ? route.params.slug : ''))
 // Adding to a project (/new?project=, /ready-made?project=) shows that project in the crumbs too.
@@ -31,26 +41,30 @@ const app = useApp(slug, () => !!slug.value)
 const { list: projectList, project } = useProject(projectId)
 const templates = useServiceTemplates()
 const { phaseOf } = useActiveBuilds()
-const crumbs = computed(() => {
-  const appName = app.data.value?.slug === slug.value ? app.data.value.name : slug.value
-  if (projectId.value) {
-    const name = project.value?.name ?? (app.data.value?.slug === slug.value ? app.data.value.project?.name : '') ?? ''
-    const list: { label: string; to?: ReturnType<typeof projectRoute> | string }[] = [{ label: 'Home', to: '/' }]
-    if (slug.value) list.push({ label: name || 'Project', to: projectRoute(projectId.value) }, { label: appName })
-    else if (!route.params.projectId) list.push({ label: name || 'Project', to: projectRoute(projectId.value) }, { label: route.name === 'new-app' ? 'Add an app' : String(route.meta.title ?? '') })
-    else if (route.meta.title) list.push({ label: name || 'Project', to: projectRoute(projectId.value) }, { label: String(route.meta.title) })
-    else list.push({ label: name || 'Project' })
-    return list
-  }
-  if (slug.value) return [{ label: 'Home', to: '/' }, { label: appName }]
-  if (route.path.startsWith('/settings/')) return [{ label: 'Settings', to: '/settings' }, { label: String(route.meta.title ?? '') }]
-  if (route.name === 'admin-database') return [{ label: 'Admin', to: '/admin' }, { label: String(route.meta.title ?? '') }]
-  if (route.name === 'new-app') return [{ label: 'Home', to: '/' }, { label: String(route.meta.title ?? '') }]
+const appName = computed(() => (app.data.value?.slug === slug.value ? app.data.value.name : slug.value))
+const projectName = computed(() => project.value?.name ?? (app.data.value?.slug === slug.value ? app.data.value.project?.name : '') ?? '')
+// Pages outside a project say what they are; home, Activity and Connect AI are sections of home.
+const pages = computed<{ label: string; to?: string }[]>(() => {
+  const title = String(route.meta.title ?? '')
+  if (projectId.value) return route.params.projectId ? [] : [{ label: route.name === 'new-app' ? 'Add an app' : title }]
+  if (slug.value || onHome.value) return []
+  if (route.path.startsWith('/settings')) return [{ label: 'Settings', to: '/settings' }]
+  if (route.path.startsWith('/admin')) return [{ label: 'Admin', to: '/admin' }]
   // Ready-made is one of the ways on the New project page.
-  if (route.name === 'ready-made') return [{ label: 'Home', to: '/' }, { label: 'New project', to: '/new' }, { label: String(route.meta.title ?? '') }]
-  if (route.name === 'new-catalog') return [{ label: 'New project', to: '/new' }, { label: 'Ready-made', to: '/ready-made' }, { label: String(route.meta.title ?? '') }]
-  return [{ label: String(route.meta.title ?? '') }]
+  if (route.name === 'ready-made') return [{ label: 'New project', to: '/new' }, { label: title }]
+  if (route.name === 'new-catalog') return [{ label: 'Ready-made', to: '/ready-made' }, { label: title }]
+  return [{ label: title }]
 })
+
+// The sections of home. Connect AI carries a dot until an assistant used one of your tokens.
+const HOME = ['overview', 'activity', 'connect']
+const onHome = computed(() => HOME.includes(String(route.name)))
+const aiConnected = useAiConnected()
+const homeSections = computed<SectionItem[]>(() => [
+  { key: 'overview', label: 'Projects', to: '/' },
+  { key: 'activity', label: 'Activity', to: '/activity' },
+  { key: 'connect', label: 'Connect AI', to: '/connect', dot: aiConnected.value === false ? 'Not connected yet' : undefined },
+])
 
 // The app crumb switches to another app of the project, on the same tab.
 const siblings = computed(() => (slug.value && project.value ? sortProjectApps(project.value.apps, templates.data.value ?? []) : []))
@@ -60,45 +74,62 @@ function sameTab(a: App) {
   return appRoute(a, name)
 }
 
-// On desktop the inset panel scrolls, not the window; reset it on navigation
-// the same way the router's scrollBehavior resets the window.
-const panel = ref<InstanceType<typeof SidebarInset>>()
+// From md up this element scrolls, not the window; reset it on navigation the
+// same way the router's scrollBehavior resets the window.
+const page = ref<HTMLElement | null>(null)
+const { y } = useScroll(page)
 watch(
   () => route.path,
-  () => {
-    const el = panel.value?.$el as HTMLElement | undefined
-    el?.scrollTo({ top: 0 })
-  },
+  () => page.value?.scrollTo({ top: 0 }),
 )
 </script>
 
 <template>
-  <SidebarProvider>
-    <AppSidebar />
-    <SidebarInset ref="panel" class="min-w-0 md:h-[calc(100svh-1rem)] md:overflow-y-auto">
-      <header class="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-2 border-b border-border/70 bg-background/80 px-3 backdrop-blur-xl md:rounded-t-xl md:px-4">
-        <SidebarTrigger class="text-muted-foreground" />
-        <span class="mr-1 h-4 w-px bg-border" aria-hidden="true" />
-        <nav aria-label="Breadcrumb" class="flex min-w-0 items-center gap-1 text-sm">
-          <template v-for="(c, i) in crumbs" :key="i">
-            <ChevronRight v-if="i > 0" class="size-3.5 shrink-0 text-muted-foreground/60" />
-            <RouterLink v-if="c.to" :to="c.to" class="truncate text-muted-foreground transition-colors hover:text-foreground">{{ c.label }}</RouterLink>
-            <DropdownMenu v-else-if="i === crumbs.length - 1 && siblings.length > 1">
+  <div ref="page" class="flex min-h-svh flex-col md:h-svh md:overflow-y-auto md:[scrollbar-gutter:stable]">
+    <a href="#content" class="sr-only z-50 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-3">Skip to content</a>
+
+    <!-- The first row scrolls away; the sections stay on top. Without sections the first row stays. -->
+    <header
+      :class="cn(
+        'app-header sticky top-0 z-30 bg-background/90 backdrop-blur-lg transition-shadow has-[#section-nav_nav]:-top-14 max-md:has-[#section-nav_nav]:top-[-3.25rem]',
+        y > 56 && 'shadow-[0_1px_0_var(--border)]',
+      )"
+    >
+      <div class="page-width flex h-13 items-center gap-1.5 md:h-14">
+        <RouterLink to="/" class="-ml-1 inline-flex shrink-0 items-center gap-2 rounded-lg p-1 outline-none focus-visible:outline-2 focus-visible:outline-ring" aria-label="bitploy, all projects">
+          <BrandMark class="size-7" />
+          <span v-if="onHome" class="pr-1 text-base font-semibold tracking-tight">bitploy</span>
+        </RouterLink>
+
+        <nav aria-label="Where you are" class="flex min-w-0 flex-1 items-center text-sm font-medium">
+          <template v-if="projectId">
+            <span class="px-1.5 text-border md:px-2" aria-hidden="true">/</span>
+            <RouterLink
+              :to="projectRoute(projectId)"
+              :aria-current="!slug && !pages.length ? 'page' : undefined"
+              :class="cn('min-w-0 truncate rounded-md px-1 py-1 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring', slug || pages.length ? 'text-muted-foreground' : 'text-foreground')"
+            >{{ projectName || 'Project' }}</RouterLink>
+            <ProjectMenu :current="projectId" />
+          </template>
+          <template v-if="slug">
+            <span class="px-1.5 text-border md:px-2" aria-hidden="true">/</span>
+            <StatusDot v-if="app.data.value" :status="app.data.value.status" :building="phaseOf([app.data.value])" class="mr-1 ml-0.5" />
+            <RouterLink :to="{ name: 'app', params: { projectId: projectId || '-', slug } }" class="min-w-0 truncate rounded-md px-1 py-1 focus-visible:outline-2 focus-visible:outline-ring" aria-current="page">{{ appName }}</RouterLink>
+            <DropdownMenu v-if="siblings.length > 1 || canAdd">
               <DropdownMenuTrigger
-                class="-mx-1 inline-flex min-w-0 items-center gap-1 rounded-md px-1 py-0.5 font-medium transition-colors hover:bg-accent aria-expanded:bg-accent"
+                class="inline-flex h-8 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-foreground/6 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-expanded:bg-foreground/6"
                 aria-label="Switch to another app of the project"
               >
-                <span class="truncate" aria-current="page">{{ c.label }}</span>
-                <ChevronsUpDown class="size-3.5 shrink-0 text-muted-foreground" />
+                <ChevronsUpDown class="size-3.5" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" class="w-60">
-                <DropdownMenuLabel class="text-xs font-normal text-muted-foreground">{{ project?.name }}</DropdownMenuLabel>
+              <DropdownMenuContent align="start" class="w-64">
+                <DropdownMenuLabel>{{ project?.name }}</DropdownMenuLabel>
                 <DropdownMenuItem v-for="a in siblings" :key="a.id" as-child>
-                  <RouterLink :to="sameTab(a)">
-                    <StatusDot :status="a.status" :building="phaseOf([a])" />
+                  <RouterLink :to="sameTab(a)" :class="a.slug === slug && 'font-medium'">
+                    <span class="grid size-4 shrink-0 place-items-center"><StatusDot :status="a.status" :building="phaseOf([a])" /></span>
                     <span class="min-w-0 flex-1 truncate">{{ a.name }}</span>
                     <span v-if="aliasOf(a) !== a.name" class="truncate text-xs text-muted-foreground">{{ aliasOf(a) }}</span>
-                    <Check v-if="a.slug === slug" class="size-3.5" />
+                    <Check v-if="a.slug === slug" class="size-3.5!" />
                   </RouterLink>
                 </DropdownMenuItem>
                 <template v-if="canAdd">
@@ -107,24 +138,56 @@ watch(
                 </template>
               </DropdownMenuContent>
             </DropdownMenu>
-            <span v-else class="truncate font-medium" aria-current="page">{{ c.label }}</span>
+          </template>
+          <template v-for="(c, i) in pages" :key="i">
+            <span class="px-1.5 text-border md:px-2" aria-hidden="true">/</span>
+            <RouterLink v-if="c.to" :to="c.to" :class="cn('truncate rounded-md px-1 py-1 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring', i < pages.length - 1 && 'text-muted-foreground')">{{ c.label }}</RouterLink>
+            <span v-else class="truncate px-1" aria-current="page">{{ c.label }}</span>
           </template>
         </nav>
-        <!-- The wide search box moved to the sidebar; a phone has no room for it, so just the icon. -->
-        <button
-          type="button"
-          class="ml-auto inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground md:hidden"
-          aria-label="Search or jump to"
-          @click="paletteOpen = true"
-        >
-          <Search class="size-4" />
-        </button>
-      </header>
-      <main :class="['mx-auto w-full flex-1 px-4 py-6 md:px-10 md:py-10', route.meta.wide ? 'max-w-[110rem]' : route.meta.broad ? 'max-w-[84rem]' : 'max-w-6xl']">
-        <RouterView />
-      </main>
-    </SidebarInset>
+
+        <div class="flex shrink-0 items-center gap-1 md:gap-2">
+          <BuildsCard />
+          <button
+            type="button"
+            class="hidden h-9 w-56 items-center gap-2 rounded-lg bg-foreground/5 pr-2 pl-3 text-sm text-muted-foreground transition-colors outline-none hover:bg-foreground/8 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring lg:flex"
+            aria-keyshortcuts="Meta+K Control+K"
+            @click="paletteOpen = true"
+          >
+            <Search class="size-4" aria-hidden="true" /> <span class="flex-1 text-left">Search</span> <Kbd class="bg-transparent">{{ modKey }} K</Kbd>
+          </button>
+          <Button variant="ghost" size="icon" class="text-muted-foreground lg:hidden" aria-label="Search or jump to" @click="paletteOpen = true"><Search /></Button>
+          <!-- Home has its own New project button. -->
+          <Tooltip v-if="route.name !== 'overview'">
+            <TooltipTrigger as-child>
+              <Button as-child variant="ghost" size="icon" class="text-muted-foreground max-sm:hidden"><RouterLink :to="{ name: 'new-app' }" aria-label="New project"><Plus /></RouterLink></Button>
+            </TooltipTrigger>
+            <TooltipContent>New project</TooltipContent>
+          </Tooltip>
+          <UserMenu />
+        </div>
+      </div>
+      <div class="page-width flex items-center gap-4 empty-row">
+        <div id="section-nav" class="min-w-0 flex-1" />
+        <div id="page-actions" class="shrink-0 max-lg:hidden" />
+      </div>
+    </header>
+
+    <SectionNav v-if="onHome" label="Home" :items="homeSections" :current="String(route.name)" />
+
+    <main id="content" tabindex="-1" :class="['page-width flex-1 pt-6 pb-16 outline-none md:pt-8', route.meta.wide && 'max-w-[110rem]']">
+      <div id="page-actions-narrow" class="lg:hidden" />
+      <RouterView />
+    </main>
+
     <CommandPalette />
     <AddToProjectDialog />
-  </SidebarProvider>
+  </div>
 </template>
+
+<style scoped>
+/* A page without sections and buttons has no second row. */
+.empty-row:not(:has(nav, button, a)) {
+  display: none;
+}
+</style>

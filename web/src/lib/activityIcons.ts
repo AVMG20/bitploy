@@ -28,8 +28,8 @@ export function activityIcon(r: { action: string; channel: string }) {
 
 /** Classes for the round icon tile in front of an entry. */
 export const ACTIVITY_ICON_CLASS: Record<ActivityTone, string> = {
-  mcp: 'border-brand/30 text-primary-text',
-  ok: 'border-success/30 text-success',
-  bad: 'border-destructive/35 text-destructive',
+  mcp: 'text-primary-text',
+  ok: 'text-success',
+  bad: 'text-destructive',
   muted: 'text-muted-foreground',
 }

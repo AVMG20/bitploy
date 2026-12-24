@@ -107,7 +107,7 @@ watch(
 
       <div v-if="log.length" class="grid gap-1.5">
         <p class="text-xs font-medium text-muted-foreground">{{ failed ? 'The last lines of the log' : 'Log' }}</p>
-        <div ref="logEl" class="max-h-56 overflow-auto rounded-lg border bg-muted/40 p-3 font-mono text-xs leading-relaxed dark:bg-white/[0.02]"><LogLines :lines="log" /></div>
+        <div ref="logEl" class="max-h-56 overflow-auto rounded-lg bg-muted p-3 font-mono text-xs leading-relaxed"><LogLines :lines="log" /></div>
       </div>
 
       <div v-if="failed || cancelled" class="flex flex-wrap items-center gap-2">
@@ -117,7 +117,7 @@ watch(
         <CopyForAiButton v-if="app && failed" :app="app" :deployment="latest" variant="outline" />
       </div>
 
-      <div class="-mx-5 -mb-5 flex flex-wrap items-center justify-end gap-2 border-t bg-muted/40 px-5 py-3 dark:bg-white/[0.015]">
+      <div class="-mx-5 -mb-5 flex flex-wrap items-center justify-end gap-2 border-t bg-muted/40 px-5 py-3">
         <Button as-child size="sm" variant="ghost" class="text-muted-foreground">
           <RouterLink :to="{ name: 'app-logs', params: { slug }, query: { kind: 'build' } }"><ScrollText /> Open the full build log</RouterLink>
         </Button>

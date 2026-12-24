@@ -30,7 +30,7 @@ function open(e: MouseEvent) {
 
 <template>
   <TableRow class="cursor-pointer last:border-b-0" :data-app-row="app.id" @click="open">
-    <TableCell class="pl-4">
+    <TableCell>
       <RouterLink :to="appRoute(app)" class="group/name flex min-w-0 items-center gap-2.5">
         <ServiceIcon :role="role.key" size="sm" />
         <span class="min-w-0">
@@ -51,7 +51,7 @@ function open(e: MouseEvent) {
       <AppVisitorsToday v-if="publicApp" :slug="app.slug" />
       <span v-else class="text-muted-foreground">-</span>
     </TableCell>
-    <TableCell class="pr-4 text-[13px] whitespace-nowrap text-muted-foreground">
+    <TableCell class="text-[13px] whitespace-nowrap text-muted-foreground">
       <template v-if="dep">
         <RelativeTime :date="dep.finished_at ?? dep.queued_at" class="block text-foreground" />
         <span class="mt-0.5 block text-xs">{{ channelLabel(dep.channel) }}</span>

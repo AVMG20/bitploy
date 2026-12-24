@@ -112,7 +112,7 @@ const noPublic = computed(() => services.value.length > 0 && !services.value.som
 </script>
 
 <template>
-  <section class="grid gap-4 rounded-xl border bg-muted/30 px-4 py-4 dark:bg-white/[0.02]" aria-live="polite" aria-labelledby="compose-preview-title">
+  <section class="grid gap-4 rounded-xl bg-muted px-4 py-4" aria-live="polite" aria-labelledby="compose-preview-title">
     <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
       <h3 id="compose-preview-title" class="text-sm font-semibold tracking-tight">What bitploy will run</h3>
       <p v-if="from" class="text-xs text-muted-foreground">Read from <span class="font-mono">{{ from }}</span> in your files</p>
@@ -132,7 +132,7 @@ const noPublic = computed(() => services.value.length > 0 && !services.value.som
 
     <template v-else-if="c">
       <ul v-if="errors.length" class="grid gap-2" data-testid="compose-errors">
-        <li v-for="(e, i) in errors" :key="i" class="flex items-start gap-2.5 rounded-lg border border-destructive/30 bg-destructive/6 px-3 py-2.5 text-[13px]">
+        <li v-for="(e, i) in errors" :key="i" class="flex items-start gap-2.5 rounded-lg bg-destructive/8 px-3 py-2.5 text-[13px]">
           <TriangleAlert class="mt-0.5 size-4 shrink-0 text-destructive" />
           <span class="min-w-0">
             <span class="font-medium text-destructive">{{ composeIssueText(e).title }}</span>
@@ -142,7 +142,7 @@ const noPublic = computed(() => services.value.length > 0 && !services.value.som
         </li>
       </ul>
 
-      <ul v-if="services.length" class="divide-y overflow-hidden rounded-xl border bg-card shadow-card">
+      <ul v-if="services.length" class="sheet divide-y overflow-hidden">
         <li v-for="s in services" :key="s.name" :class="cn('grid gap-1.5 px-4 py-3', cannotBuild(s) && 'bg-destructive/6')" :data-testid="cannotBuild(s) ? 'compose-cannot-build' : undefined">
           <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
             <ServiceIcon :role="serviceRole(s).key" size="sm" />
@@ -160,7 +160,7 @@ const noPublic = computed(() => services.value.length > 0 && !services.value.som
             </div>
             <span
               v-if="s.public"
-              class="inline-flex max-w-full items-center gap-1 rounded-full border border-brand/30 bg-brand/8 px-2 py-0.5 text-xs text-foreground"
+              class="inline-flex max-w-full items-center gap-1 rounded-full bg-brand/8 px-2 py-0.5 text-xs text-foreground"
               title="Visitors open this service at the app's address."
             >
               <Globe class="size-3 shrink-0 text-primary-text" /> <span class="truncate">{{ address }}</span>

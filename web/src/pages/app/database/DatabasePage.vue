@@ -157,7 +157,7 @@ const hasRedacted = computed(() => tables.value.some((t) => t.columns.some((c) =
           <ArrowLeft class="size-3.5" /> {{ back.label }}
         </RouterLink>
         <div class="flex min-w-0 items-center gap-3">
-          <span class="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground">
+          <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
             <Database class="size-4" />
           </span>
           <div class="grid min-w-0 gap-0.5">
@@ -175,7 +175,7 @@ const hasRedacted = computed(() => tables.value.some((t) => t.columns.some((c) =
       </div>
       <div v-if="db" class="flex flex-wrap items-center gap-2">
         <Select v-if="server && (db.databases?.length ?? 0) > 1" :model-value="db.database" @update:model-value="(v) => pickDb(String(v))">
-          <SelectTrigger size="sm" class="h-8 text-[13px]" aria-label="Database on this server"><SelectValue /></SelectTrigger>
+          <SelectTrigger size="sm" class="text-[13px]" aria-label="Database on this server"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem v-for="name in db.databases" :key="name" :value="name" class="text-[13px]">{{ name }}</SelectItem>
           </SelectContent>
@@ -183,7 +183,7 @@ const hasRedacted = computed(() => tables.value.some((t) => t.columns.some((c) =
         <label
           v-if="!fixedReadOnly"
           class="inline-flex h-8 cursor-pointer items-center gap-2 rounded-lg border px-2.5 text-[13px] font-medium transition-colors"
-          :class="readOnly ? 'bg-card text-muted-foreground hover:text-foreground' : 'border-warning/35 bg-warning/8 text-warning-text'"
+          :class="readOnly ? 'bg-card text-muted-foreground hover:text-foreground' : 'bg-warning/12 text-warning-text'"
           :title="readOnly ? 'Read-only now. Turn on to edit cells, add and delete rows, and run INSERT, UPDATE or DELETE in SQL.' : 'Changes are saved to the database at once. Turn off to make it read-only again.'"
           data-testid="db-allow-changes"
         >
@@ -230,9 +230,9 @@ const hasRedacted = computed(() => tables.value.some((t) => t.columns.some((c) =
         </Select>
 
         <Tabs :model-value="tab" @update:model-value="(v) => go({ tab: v as Tab })">
-          <div class="flex items-center justify-between gap-3 overflow-x-auto overflow-y-hidden border-b">
-            <TabsList variant="line" class="-ml-1.5 gap-4">
-              <TabsTrigger v-for="t in TABS" :key="t.value" :value="t.value" class="px-1.5">{{ t.label }}</TabsTrigger>
+          <div class="flex items-center justify-between gap-3 overflow-x-auto">
+            <TabsList>
+              <TabsTrigger v-for="t in TABS" :key="t.value" :value="t.value">{{ t.label }}</TabsTrigger>
             </TabsList>
             <p v-if="table && tab !== 'sql'" class="flex min-w-0 items-center gap-1.5 truncate pr-1 text-xs text-muted-foreground">
               <component :is="table.type === 'view' ? Eye : Table2" class="size-3.5 shrink-0" aria-hidden="true" />

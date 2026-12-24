@@ -59,9 +59,9 @@ const panelOf = (a: App) => projectRoute(projectIdOf(a), { app: a.slug })
   <article
     :data-app="app.id"
     :class="cn(
-      'group relative flex w-full min-w-0 flex-col gap-3.5 rounded-xl border bg-card p-4 shadow-card transition-[border-color,opacity,box-shadow] duration-150 hover:border-foreground/15 hover:shadow-raised focus-within:border-foreground/20',
-      lit && 'border-brand/40 ring-1 ring-brand/20',
-      selected && 'border-foreground/60 shadow-raised ring-1 ring-foreground/50 hover:border-foreground/60',
+      'sheet group relative flex w-full min-w-0 flex-col gap-3.5 p-4 transition-[border-color,opacity,box-shadow] duration-150 hover:shadow-raised',
+      lit && 'ring-1 ring-brand/50',
+      selected && 'shadow-raised ring-2 ring-brand',
       dim && 'opacity-45',
     )"
     @mouseenter="emit('hover', app.id)"
@@ -89,7 +89,7 @@ const panelOf = (a: App) => projectRoute(projectIdOf(a), { app: a.slug })
           :aria-label="`Quick look at ${app.name}`"
           title="Quick look"
           :class="cn(
-            'relative z-10 -my-1 -mr-1.5 ml-0.5 grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+            'relative z-10 -my-1 -mr-1.5 ml-0.5 grid size-7 place-items-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
             selected && 'bg-muted text-foreground',
           )"
         ><Eye class="size-4" /></RouterLink>
@@ -103,7 +103,7 @@ const panelOf = (a: App) => projectRoute(projectIdOf(a), { app: a.slug })
       </a>
       <span
         v-else-if="openPort"
-        class="inline-flex max-w-full items-center gap-1.5 rounded-md border border-brand/30 bg-brand/10 px-1.5 py-0.5 text-xs font-medium text-primary-text"
+        class="inline-flex max-w-full items-center gap-1.5 rounded-md bg-brand/10 px-1.5 py-0.5 text-xs font-medium text-primary-text"
         :title="openPort.title"
         data-testid="public-port-badge"
       >
@@ -116,7 +116,7 @@ const panelOf = (a: App) => projectRoute(projectIdOf(a), { app: a.slug })
     </div>
 
     <!-- A compose app: its services, each with its own status. -->
-    <ul v-if="services.length" class="relative z-10 grid gap-0.5 rounded-lg border bg-muted/40 p-1.5 dark:bg-white/[0.02]" :aria-label="`Services of ${app.name}`">
+    <ul v-if="services.length" class="relative z-10 grid gap-0.5 rounded-lg bg-muted p-1.5" :aria-label="`Services of ${app.name}`">
       <li v-for="s in services" :key="s.name" class="flex min-w-0 items-center gap-2 rounded-md px-1.5 py-1 text-xs">
         <ServiceIcon :role="serviceRole(s).key" size="sm" class="size-5 rounded-md [&>svg]:size-3" />
         <span class="truncate font-medium">{{ s.name }}</span>
@@ -128,7 +128,7 @@ const panelOf = (a: App) => projectRoute(projectIdOf(a), { app: a.slug })
       </li>
     </ul>
 
-    <!-- CPU and memory side by side; a narrow card shows only the numbers. -->
+    <!-- CPU and memory side by side, each with its last hour. -->
     <div class="@container">
       <div class="grid grid-cols-2 gap-4 text-xs">
         <div v-for="m in [
@@ -140,7 +140,7 @@ const panelOf = (a: App) => projectRoute(projectIdOf(a), { app: a.slug })
             <span :class="cn('truncate tabular-nums', running ? 'font-medium text-foreground' : 'text-muted-foreground')">{{ m.reading }}</span>
           </p>
           <Sparkline
-            class="mt-1 hidden @xs:block"
+            class="mt-1.5"
             :values="m.values"
             :max="m.max"
             :color="m.color"
@@ -151,7 +151,7 @@ const panelOf = (a: App) => projectRoute(projectIdOf(a), { app: a.slug })
       </div>
     </div>
 
-    <div class="-mx-4 -mb-4 mt-auto grid gap-1.5 rounded-b-xl border-t bg-muted/30 px-4 py-2.5 text-xs text-muted-foreground dark:bg-white/[0.015]">
+    <div class="-mx-4 -mb-4 mt-auto grid gap-1.5 rounded-b-xl border-t px-4 py-3 text-xs text-muted-foreground">
       <p v-for="row in [{ label: 'Talks to', apps: talksTo }, { label: 'Used by', apps: usedBy }].filter((r) => r.apps.length)" :key="row.label" class="flex min-w-0 flex-wrap items-center gap-1.5">
         <Cable class="size-3 shrink-0" /> <span>{{ row.label }}</span>
         <RouterLink
@@ -163,7 +163,7 @@ const panelOf = (a: App) => projectRoute(projectIdOf(a), { app: a.slug })
       </p>
       <p class="flex min-w-0 items-center gap-1.5">
         <span class="truncate">{{ source }}</span>
-        <span v-if="templateUpdate(app)" class="relative z-10 shrink-0 rounded-md border border-brand/30 bg-brand/10 px-1.5 text-[11px] font-medium text-primary-text" :title="templateUpdate(app)!.title">{{ templateUpdate(app)!.text }}</span>
+        <span v-if="templateUpdate(app)" class="relative z-10 shrink-0 rounded-md bg-brand/10 px-1.5 text-[11px] font-medium text-primary-text" :title="templateUpdate(app)!.title">{{ templateUpdate(app)!.text }}</span>
         <span v-if="app.volumes.length && role.lane === 'data'" class="ml-auto inline-flex shrink-0 items-center gap-1" :title="app.backups_supported ? 'Saved files, kept between deploys and backed up' : 'Saved files, kept between deploys. Not backed up.'">
           <HardDrive class="size-3" /> <span class="tabular-nums">{{ formatMB(storedMB) }}</span>
         </span>

@@ -164,7 +164,7 @@ const takesFile = (f: Field) => f.aff === 'blob' && f.col.type.toUpperCase().inc
                   v-for="o in modes(f)"
                   :key="o.mode"
                   type="button"
-                  class="rounded-md px-2 py-0.5 text-xs font-medium transition-all focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-40"
+                  class="rounded-md px-2 py-0.5 text-xs font-medium transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-40"
                   :class="f.mode === o.mode ? 'bg-card text-foreground shadow-card dark:bg-accent' : 'text-muted-foreground hover:text-foreground'"
                   :disabled="o.disabled"
                   :aria-pressed="f.mode === o.mode"
@@ -175,7 +175,7 @@ const takesFile = (f: Field) => f.aff === 'blob' && f.col.type.toUpperCase().inc
               </div>
             </div>
 
-            <p v-if="f.blob" class="rounded-lg border border-dashed bg-muted/40 px-2.5 py-2 text-xs text-muted-foreground">New BLOB from {{ f.fileName }} ({{ sizeLabel(Math.floor((f.blob.length * 3) / 4)) }}).</p>
+            <p v-if="f.blob" class="rounded-lg bg-muted px-2.5 py-2 text-xs text-muted-foreground">New BLOB from {{ f.fileName }} ({{ sizeLabel(Math.floor((f.blob.length * 3) / 4)) }}).</p>
             <Textarea
               v-else-if="f.aff === 'text' || f.aff === 'blob'"
               :id="`f-${f.col.name}`"
@@ -210,7 +210,7 @@ const takesFile = (f: Field) => f.aff === 'blob' && f.col.type.toUpperCase().inc
                     v-for="k in ['text', 'number'] as const"
                     :key="k"
                     type="button"
-                    class="rounded-md px-2 py-0.5 text-xs font-medium capitalize transition-all focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                    class="rounded-md px-2 py-0.5 text-xs font-medium capitalize transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                     :class="f.kind === k ? 'bg-card text-foreground shadow-card dark:bg-accent' : 'text-muted-foreground hover:text-foreground'"
                     :aria-pressed="f.kind === k"
                     @click="((f.kind = k), (f.error = ''))"
@@ -236,7 +236,7 @@ const takesFile = (f: Field) => f.aff === 'blob' && f.col.type.toUpperCase().inc
           </div>
         </div>
 
-        <SheetFooter class="flex-row justify-end border-t bg-muted/40 dark:bg-white/[0.015]">
+        <SheetFooter class="flex-row justify-end border-t bg-muted/40">
           <Button type="button" variant="outline" :disabled="saving" @click="open = false">Cancel</Button>
           <Button type="submit" :disabled="saving">{{ saving ? 'Saving...' : 'Insert row' }}</Button>
         </SheetFooter>

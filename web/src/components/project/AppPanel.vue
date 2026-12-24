@@ -201,7 +201,7 @@ watch(
             </Button>
           </div>
           <p v-if="templateUpdate(data)" class="text-xs text-muted-foreground" data-testid="template-update">{{ templateUpdate(data)!.title }}</p>
-          <div v-if="pending.reasons.value.length" role="status" class="flex items-center gap-2.5 rounded-xl border border-warning/30 bg-warning/6 px-3.5 py-2.5 text-xs">
+          <div v-if="pending.reasons.value.length" role="status" class="flex items-center gap-2.5 rounded-xl bg-warning/12 px-3.5 py-2.5 text-xs">
             <RotateCw class="size-3.5 shrink-0 text-warning-text" aria-hidden="true" />
             <template v-if="pending.needsBuild.value">
               <span class="min-w-0 flex-1">Your changes to {{ pending.text.value }} apply after a new deploy.</span>
@@ -222,7 +222,7 @@ watch(
           </div>
           <Skeleton v-if="deployments.isPending.value" class="h-16 w-full" />
           <p v-else-if="!latest" class="text-sm text-muted-foreground">Not deployed yet.</p>
-          <div v-else class="grid gap-2.5 rounded-xl border bg-card px-4 py-3.5 shadow-card">
+          <div v-else class="sheet grid gap-2.5 px-4 py-3.5">
             <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">
               <StatusBadge v-bind="deploymentStateInfo(latest.state, shownStatus)" :pulse="building" />
               <span class="text-muted-foreground tabular-nums">Version {{ latest.seq }}</span>
@@ -230,11 +230,11 @@ watch(
               <span class="ml-auto text-xs text-muted-foreground"><RelativeTime :date="latest.finished_at ?? latest.started_at ?? latest.queued_at" /> {{ deployedVia(latest.channel) }}</span>
             </div>
             <p v-if="latest.commit_message" class="truncate text-xs text-muted-foreground">{{ latest.commit_message }}</p>
-            <div v-if="latest.error && latest.state === 'failed'" class="rounded-lg border border-destructive/30 bg-destructive/6 px-3 py-2 text-xs text-destructive" role="alert">
+            <div v-if="latest.error && latest.state === 'failed'" class="rounded-lg bg-destructive/8 px-3 py-2 text-xs text-destructive" role="alert">
               <p class="font-medium">{{ latest.error.message }}</p>
               <p v-if="plainHint(latest.error.code, latest.error.hint)" class="mt-0.5 text-muted-foreground">{{ plainHint(latest.error.code, latest.error.hint) }}</p>
             </div>
-            <div v-if="(building || latest.state === 'failed') && buildLog.length" class="max-h-40 overflow-auto rounded-lg border bg-muted/40 p-2.5 font-mono text-[11px] leading-relaxed"><LogLines :lines="buildLog" /></div>
+            <div v-if="(building || latest.state === 'failed') && buildLog.length" class="max-h-40 overflow-auto rounded-lg bg-muted p-2.5 font-mono text-[11px] leading-relaxed"><LogLines :lines="buildLog" /></div>
           </div>
         </section>
 
@@ -248,7 +248,7 @@ watch(
           </div>
           <div
             ref="logEl"
-            class="h-44 overflow-auto rounded-xl border bg-card p-3 font-mono text-[11px] leading-relaxed text-foreground/85 shadow-card"
+            class="sheet h-44 overflow-auto p-3 font-mono text-[11px] leading-relaxed text-foreground/85"
             data-testid="panel-log"
           >
             <LogLines v-if="tail.length" :lines="tail" />
@@ -262,11 +262,11 @@ watch(
           <h3 id="panel-links" class="text-[13px] font-medium text-muted-foreground">Connections</h3>
           <p v-if="talks.length" class="flex flex-wrap items-center gap-1.5">
             <Cable class="size-3.5 text-muted-foreground" /> <span class="text-muted-foreground">Talks to</span>
-            <RouterLink v-for="t in talks" :key="t.id" :to="panelOf(t.slug)" class="rounded-md border bg-muted/50 px-1.5 py-0.5 text-xs hover:border-foreground/25">{{ aliasOf(t) }}</RouterLink>
+            <RouterLink v-for="t in talks" :key="t.id" :to="panelOf(t.slug)" class="rounded-md bg-muted px-1.5 py-0.5 text-xs hover:bg-accent">{{ aliasOf(t) }}</RouterLink>
           </p>
           <p v-if="users.length" class="flex flex-wrap items-center gap-1.5">
             <Cable class="size-3.5 text-muted-foreground" /> <span class="text-muted-foreground">Used by</span>
-            <RouterLink v-for="t in users" :key="t.id" :to="panelOf(t.slug)" class="rounded-md border bg-muted/50 px-1.5 py-0.5 text-xs hover:border-foreground/25">{{ aliasOf(t) }}</RouterLink>
+            <RouterLink v-for="t in users" :key="t.id" :to="panelOf(t.slug)" class="rounded-md bg-muted px-1.5 py-0.5 text-xs hover:bg-accent">{{ aliasOf(t) }}</RouterLink>
           </p>
         </section>
         <ConnectionCard v-if="data.template && !fallback" :app="data" />
@@ -297,12 +297,12 @@ watch(
           </div>
           <Skeleton v-if="!vars" class="h-16 w-full" />
           <p v-else-if="!vars.length" class="text-sm text-muted-foreground">No variables yet.</p>
-          <ul v-else class="divide-y rounded-xl border bg-card text-xs shadow-card">
+          <ul v-else class="sheet divide-y text-xs">
             <li v-for="v in vars.slice(0, 10)" :key="`${v.service}:${v.name}`" class="flex min-w-0 items-center gap-2 px-3.5 py-2">
               <span class="truncate font-mono font-medium">{{ v.name }}</span>
               <span class="ml-auto flex min-w-0 shrink items-center justify-end gap-1">
                 <template v-if="envReferences(v).length">
-                  <span v-for="r in envReferences(v)" :key="r.raw" class="inline-flex items-center gap-1 truncate rounded-md border border-brand/30 bg-brand/10 px-1 font-mono text-[11px]">
+                  <span v-for="r in envReferences(v)" :key="r.raw" class="inline-flex items-center gap-1 truncate rounded-md bg-brand/10 px-1 font-mono text-[11px]">
                     <Cable class="size-3 shrink-0 text-primary-text" /> {{ r.app }}.{{ r.variable }}
                   </span>
                 </template>
@@ -322,7 +322,7 @@ watch(
               v-for="t in TABS"
               :key="t.name"
               :to="appRoute(data, t.name)"
-              class="inline-flex items-center justify-between gap-1 rounded-lg border bg-card px-3 py-2 text-[13px] font-medium shadow-card transition-[border-color,box-shadow] hover:border-foreground/20 hover:shadow-raised"
+              class="inline-flex items-center justify-between gap-1 rounded-lg border bg-card px-3 py-2 text-[13px] font-medium shadow-card transition-shadow hover:shadow-raised"
             >{{ t.label }} <ArrowUpRight class="size-3.5 text-muted-foreground" /></RouterLink>
           </div>
         </nav>

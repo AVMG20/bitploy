@@ -106,7 +106,7 @@ const remove = useMutation({
         </CardDescription>
       </CardHeader>
       <CardContent v-if="app.data.value">
-        <div class="flex items-center gap-2 rounded-lg border bg-muted/40 py-1 pr-1 pl-3 dark:bg-white/[0.02]">
+        <div class="flex items-center gap-2 rounded-lg bg-muted py-1 pr-1 pl-3">
           <Globe class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           <a :href="app.data.value.url" target="_blank" rel="noopener noreferrer" class="inline-flex min-w-0 flex-1 items-center gap-1 text-sm font-medium hover:underline hover:underline-offset-4">
             <span class="truncate">{{ hostOf(app.data.value.url) }}</span>
@@ -142,7 +142,7 @@ const remove = useMutation({
     <Card v-for="d in domains.data.value ?? []" :key="d.id">
       <CardHeader>
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span class="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground" aria-hidden="true">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground" aria-hidden="true">
             <Globe class="size-4" />
           </span>
           <div class="grid min-w-0 flex-1 gap-0.5">
@@ -163,7 +163,7 @@ const remove = useMutation({
         </div>
       </CardHeader>
       <CardContent v-if="d.last_error || (d.status !== 'active' && d.records?.length) || d.notes?.length || d.status === 'active'" class="grid gap-4">
-        <div v-if="d.last_error" class="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/6 px-4 py-3">
+        <div v-if="d.last_error" class="flex items-start gap-3 rounded-xl bg-destructive/8 px-4 py-3">
           <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-destructive/15 text-destructive" aria-hidden="true">
             <TriangleAlert class="size-4" />
           </span>
@@ -173,7 +173,7 @@ const remove = useMutation({
           <p class="text-[13px] text-muted-foreground">Add these records where you bought the domain. bitploy checks every 5 minutes; DNS changes can take a few hours to show up.</p>
           <div class="overflow-x-auto rounded-xl border bg-card">
             <table class="w-full text-sm">
-              <thead class="bg-muted/40 text-left text-xs text-muted-foreground dark:bg-white/[0.015]">
+              <thead class="bg-muted/40 text-left text-xs text-muted-foreground">
                 <tr><th class="px-4 py-2.5 font-medium">Type</th><th class="px-4 py-2.5 font-medium">Name</th><th class="px-4 py-2.5 font-medium">Value</th></tr>
               </thead>
               <tbody>

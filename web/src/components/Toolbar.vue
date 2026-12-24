@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 
 /**
  * A row of controls above a list or a log: search, filters, view switches and
- * actions. Everything in it is one height (h-8, the default Button, Input and
+ * actions. Everything in it is one height (h-9, the default Button, Input and
  * Select size), so a row never mixes sizes. Use default-size buttons (and
  * size="icon" for icon-only ones) inside it; the rules below are the guard.
  */
@@ -16,7 +16,7 @@ const props = defineProps<{ class?: HTMLAttributes['class'] }>()
     data-slot="toolbar"
     :class="cn(
       'flex flex-wrap items-center gap-2',
-      '[&_[data-slot=button]]:h-8 [&_[data-slot=input]]:h-8 [&_[data-slot=search-input]]:h-8 [&_[data-slot=select-trigger]]:h-8 [&_[data-slot=tabs-list]]:h-8',
+      '[&_[data-slot=button]]:h-9 [&_[data-slot=input]]:h-9 [&_[data-slot=search-input]]:h-9 [&_[data-slot=select-trigger]]:h-9 [&_[data-slot=tabs-list]]:h-9',
       props.class,
     )"
   >

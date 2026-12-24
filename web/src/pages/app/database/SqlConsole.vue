@@ -133,7 +133,7 @@ const oneLine = (q: string) => q.replace(/\s+/g, ' ').trim()
 
 <template>
   <div class="grid min-w-0 gap-3">
-    <div class="overflow-hidden rounded-xl border bg-card shadow-card transition-[color,box-shadow] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
+    <div class="sheet overflow-hidden transition-[color,box-shadow] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50">
       <!-- The coloured copy sits under the textarea, which has transparent text: same font, padding, wrapping and scroll. -->
       <div class="relative dark:bg-input/20">
         <pre
@@ -154,10 +154,10 @@ const oneLine = (q: string) => q.replace(/\s+/g, ' ').trim()
           @keydown.meta.enter.prevent="execute"
         />
       </div>
-      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t bg-muted/40 px-3 py-2 dark:bg-white/[0.015]">
+      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t bg-muted/40 px-3 py-2">
         <p v-if="!writable" class="text-xs text-muted-foreground">Read-only. Hidden (secret) columns come back as NULL here.</p>
         <p v-else-if="!write" class="text-xs text-muted-foreground">Runs read-only. Turn on Allow changes to run INSERT, UPDATE or DELETE.</p>
-        <span v-else class="inline-flex items-center gap-1.5 rounded-full border border-warning/35 bg-warning/8 px-2 py-0.5 text-xs font-medium text-warning-text">
+        <span v-else class="inline-flex items-center gap-1.5 rounded-full bg-warning/12 px-2 py-0.5 text-xs font-medium text-warning-text">
           <span class="size-1.5 rounded-full bg-warning" aria-hidden="true" />Changes are allowed and saved at once
         </span>
         <div class="flex items-center gap-2">
@@ -193,7 +193,7 @@ const oneLine = (q: string) => q.replace(/\s+/g, ' ').trim()
     <p v-if="results.length > 1 && tookMs !== null" class="px-0.5 text-xs text-muted-foreground tabular-nums">{{ results.length }} statements, {{ tookMs }} ms.</p>
 
     <!-- After the results that did run: what stopped the run. -->
-    <div v-if="failure && failedMessage" class="flex items-start gap-3 rounded-xl border border-destructive/30 bg-destructive/6 px-4 py-3 text-[13px] text-destructive" role="alert">
+    <div v-if="failure && failedMessage" class="flex items-start gap-3 rounded-xl bg-destructive/8 px-4 py-3 text-[13px] text-destructive" role="alert">
       <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-destructive/15">
         <TriangleAlert class="size-3.5" />
       </span>

@@ -1,31 +1,22 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn-vue/tailwind.css";
-@import "@fontsource-variable/geist/wght.css";
+@import "@fontsource-variable/figtree/wght.css";
 @import "@fontsource-variable/geist-mono/wght.css";
 
 @custom-variant dark (&:is(.dark *));
 
 /*
- * bitploy theme: cool graphite greys, monochrome actions (the primary button
- * is ink on paper, paper on ink) and one indigo accent, --brand, for data,
- * links, focus and the few things that must stand out. The sidebar is the
- * outer frame; pages sit in an inset panel on top of it. Status colours
- * (success/warning) are tokens too, so badges and dots stay consistent in
- * light and dark.
+ * bitploy theme: white sheets on a soft grey page, no outlines around them,
+ * and one green. Green is every action, link and bar, and also "it runs": a
+ * page where all is well has one colour, so amber or red always means look
+ * here. Text is ink with a second, quieter grey. Status colours are tokens
+ * too, so badges and dots stay the same in light and dark.
  */
 @theme inline {
-    --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
     --font-mono: 'Geist Mono Variable', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     --font-heading: var(--font-sans);
-    --color-sidebar-ring: var(--sidebar-ring);
-    --color-sidebar-border: var(--sidebar-border);
-    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-    --color-sidebar-accent: var(--sidebar-accent);
-    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-    --color-sidebar-primary: var(--sidebar-primary);
-    --color-sidebar-foreground: var(--sidebar-foreground);
-    --color-sidebar: var(--sidebar);
     --color-chart-5: var(--chart-5);
     --color-chart-4: var(--chart-4);
     --color-chart-3: var(--chart-3);
@@ -63,143 +54,143 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
+    --radius-sm: calc(var(--radius) * 0.5);
+    --radius-md: calc(var(--radius) * 0.75);
     --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
+    --radius-xl: calc(var(--radius) * 1.6);
+    --radius-2xl: calc(var(--radius) * 2);
+    --radius-3xl: calc(var(--radius) * 2.4);
     --shadow-card: var(--card-shadow);
     --shadow-raised: var(--raised-shadow);
 }
 
 
 :root {
-    --radius: 0.5rem;
-    --card-shadow: 0 1px 2px 0 oklch(0.2 0.01 265 / 0.05);
-    --raised-shadow: 0 1px 2px 0 oklch(0.2 0.01 265 / 0.05), 0 6px 16px -6px oklch(0.2 0.01 265 / 0.12);
+    --radius: 0.625rem;
+    /* A sheet has no border: a hair of shade separates it from the page. */
+    --card-shadow: 0 0 0 1px oklch(0.25 0.02 165 / 0.05), 0 1px 2px 0 oklch(0.25 0.02 165 / 0.04);
+    --raised-shadow: 0 0 0 1px oklch(0.25 0.02 165 / 0.07), 0 2px 4px -1px oklch(0.25 0.02 165 / 0.05), 0 14px 32px -10px oklch(0.25 0.02 165 / 0.18);
 
-    --background: oklch(0.993 0.001 265);
-    --foreground: oklch(0.19 0.008 265);
+    --background: oklch(0.971 0.003 165);
+    --foreground: oklch(0.235 0.013 170);
     --card: oklch(1 0 0);
     --card-foreground: var(--foreground);
     --popover: oklch(1 0 0);
     --popover-foreground: var(--foreground);
 
-    /* Actions are ink: the brand colour is kept for data and emphasis. */
-    --primary: oklch(0.21 0.008 265);
-    --primary-foreground: oklch(0.99 0 0);
-    --brand: oklch(0.55 0.2 270);
-    --brand-foreground: oklch(0.99 0 0);
-    --primary-text: oklch(0.5 0.2 270);
-    --secondary: oklch(0.962 0.003 265);
-    --secondary-foreground: oklch(0.25 0.008 265);
-    --muted: oklch(0.962 0.003 265);
-    --muted-foreground: oklch(0.52 0.012 265);
-    --accent: oklch(0.955 0.004 265);
-    --accent-foreground: oklch(0.19 0.008 265);
+    --primary: oklch(0.42 0.088 162);
+    --primary-foreground: oklch(0.99 0.005 165);
+    /* The green of bars, charts and switches. */
+    --brand: oklch(0.54 0.115 160);
+    --brand-foreground: oklch(0.99 0.005 165);
+    --primary-text: oklch(0.45 0.095 162);
+    --secondary: oklch(0.95 0.004 165);
+    --secondary-foreground: oklch(0.29 0.013 170);
+    --muted: oklch(0.955 0.004 165);
+    --muted-foreground: oklch(0.49 0.014 170);
+    --accent: oklch(0.95 0.004 165);
+    --accent-foreground: var(--foreground);
 
-    --destructive: oklch(0.56 0.2 25);
-    --success: oklch(0.6 0.15 155);
-    --warning: oklch(0.72 0.15 70);
-    --warning-text: oklch(0.52 0.12 65);
+    --destructive: oklch(0.53 0.19 27);
+    --success: oklch(0.49 0.11 158);
+    --warning: oklch(0.74 0.15 70);
+    --warning-text: oklch(0.49 0.105 62);
 
     /* SQL syntax colours: quiet, readable on --card and --muted. */
-    --sql-keyword: oklch(0.5 0.17 270);
-    --sql-string: oklch(0.47 0.11 152);
-    --sql-number: oklch(0.52 0.11 60);
-    --sql-comment: oklch(0.58 0.01 265);
-    --sql-operator: oklch(0.45 0.01 265);
+    --sql-keyword: oklch(0.45 0.095 162);
+    --sql-string: oklch(0.48 0.1 250);
+    --sql-number: oklch(0.5 0.105 62);
+    --sql-comment: oklch(0.53 0.012 170);
+    --sql-operator: oklch(0.45 0.01 170);
     /* Dockerfile, compose and log colours on top of the SQL ones: YAML keys,
        flags, URLs and steps; $VARIABLES and anchors; warning text that reads on white */
-    --code-key: oklch(0.45 0.06 250);
-    --code-variable: oklch(0.54 0.14 15);
-    --log-warn: oklch(0.55 0.13 65);
+    --code-key: oklch(0.46 0.08 245);
+    --code-variable: oklch(0.52 0.13 12);
+    --log-warn: oklch(0.5 0.11 62);
 
-    --border: oklch(0.918 0.004 265);
-    --input: oklch(0.888 0.006 265);
-    --ring: oklch(0.55 0.2 270);
+    --border: oklch(0.925 0.004 165);
+    --input: oklch(0.875 0.006 165);
+    --ring: oklch(0.55 0.115 160);
 
-    --chart-1: oklch(0.55 0.2 270);
-    --chart-2: oklch(0.62 0.12 185);
-    --chart-3: oklch(0.72 0.14 75);
-    --chart-4: oklch(0.58 0.03 265);
-    --chart-5: oklch(0.62 0.19 350);
+    --chart-1: oklch(0.55 0.115 160);
+    --chart-2: oklch(0.58 0.11 245);
+    --chart-3: oklch(0.74 0.14 75);
+    --chart-4: oklch(0.6 0.015 170);
+    --chart-5: oklch(0.6 0.16 350);
     /* Builds shaded behind the server charts (Admin > Server): faint, so the line stays readable. */
-    --build-band: oklch(0.55 0.1 265 / 13%);
-    --build-band-failed: oklch(0.6 0.2 25 / 13%);
-
-    --sidebar: oklch(0.968 0.003 265);
-    --sidebar-foreground: oklch(0.42 0.012 265);
-    --sidebar-primary: var(--brand);
-    --sidebar-primary-foreground: var(--brand-foreground);
-    --sidebar-accent: oklch(0.928 0.005 265);
-    --sidebar-accent-foreground: oklch(0.17 0.008 265);
-    --sidebar-border: oklch(0.912 0.005 265);
-    --sidebar-ring: var(--ring);
+    --build-band: oklch(0.5 0.03 170 / 11%);
+    --build-band-failed: oklch(0.6 0.2 27 / 13%);
     color-scheme: light;
 }
 
 .dark {
     color-scheme: dark;
-    --card-shadow: 0 0 #0000;
-    --raised-shadow: 0 8px 24px -8px oklch(0 0 0 / 0.5);
+    --card-shadow: 0 0 0 1px oklch(1 0 0 / 0.05);
+    --raised-shadow: 0 0 0 1px oklch(1 0 0 / 0.09), 0 16px 36px -10px oklch(0 0 0 / 0.65);
 
-    --background: oklch(0.158 0.004 265);
-    --foreground: oklch(0.955 0.003 265);
-    --card: oklch(0.185 0.005 265);
+    --background: oklch(0.165 0.005 170);
+    --foreground: oklch(0.945 0.004 165);
+    --card: oklch(0.205 0.006 170);
     --card-foreground: var(--foreground);
-    --popover: oklch(0.2 0.006 265);
+    --popover: oklch(0.235 0.007 170);
     --popover-foreground: var(--foreground);
 
-    --primary: oklch(0.955 0.003 265);
-    --primary-foreground: oklch(0.17 0.006 265);
-    --brand: oklch(0.64 0.18 272);
-    --brand-foreground: oklch(0.99 0 0);
-    /* The accent as text on the dark surfaces, light enough to read. */
-    --primary-text: oklch(0.76 0.13 272);
-    --secondary: oklch(0.235 0.006 265);
-    --secondary-foreground: oklch(0.955 0.003 265);
-    --muted: oklch(0.215 0.006 265);
-    --muted-foreground: oklch(0.67 0.012 265);
-    --accent: oklch(0.235 0.006 265);
-    --accent-foreground: oklch(0.97 0.003 265);
+    --primary: oklch(0.77 0.13 160);
+    --primary-foreground: oklch(0.2 0.035 165);
+    --brand: oklch(0.7 0.13 160);
+    --brand-foreground: oklch(0.18 0.03 165);
+    --primary-text: oklch(0.8 0.12 160);
+    --secondary: oklch(0.265 0.007 170);
+    --secondary-foreground: var(--foreground);
+    --muted: oklch(0.25 0.007 170);
+    --muted-foreground: oklch(0.71 0.01 168);
+    --accent: oklch(0.275 0.008 170);
+    --accent-foreground: oklch(0.97 0.004 165);
 
-    --destructive: oklch(0.66 0.19 25);
-    --success: oklch(0.74 0.15 155);
-    --warning: oklch(0.8 0.14 78);
+    --destructive: oklch(0.71 0.165 25);
+    --success: oklch(0.77 0.13 158);
+    --warning: oklch(0.81 0.135 78);
     --warning-text: var(--warning);
 
-    --sql-keyword: oklch(0.76 0.12 272);
-    --sql-string: oklch(0.76 0.11 152);
-    --sql-number: oklch(0.82 0.1 70);
-    --sql-comment: oklch(0.58 0.01 265);
-    --sql-operator: oklch(0.72 0.01 265);
-    --code-key: oklch(0.8 0.05 240);
-    --code-variable: oklch(0.78 0.11 15);
-    --log-warn: oklch(0.8 0.14 78);
+    --sql-keyword: oklch(0.79 0.11 160);
+    --sql-string: oklch(0.79 0.09 245);
+    --sql-number: oklch(0.82 0.1 72);
+    --sql-comment: oklch(0.65 0.01 170);
+    --sql-operator: oklch(0.74 0.01 170);
+    --code-key: oklch(0.8 0.07 240);
+    --code-variable: oklch(0.79 0.1 12);
+    --log-warn: oklch(0.81 0.135 78);
 
-    --border: oklch(1 0 0 / 9%);
-    --input: oklch(1 0 0 / 13%);
-    --ring: oklch(0.68 0.16 272);
+    --border: oklch(1 0 0 / 8%);
+    --input: oklch(1 0 0 / 14%);
+    --ring: oklch(0.72 0.13 160);
 
-    --chart-1: oklch(0.68 0.16 272);
-    --chart-2: oklch(0.74 0.11 185);
-    --chart-3: oklch(0.8 0.13 80);
-    --chart-4: oklch(0.7 0.02 265);
-    --chart-5: oklch(0.72 0.16 350);
-    --build-band: oklch(0.78 0.09 265 / 15%);
-    --build-band-failed: oklch(0.7 0.18 25 / 17%);
+    --chart-1: oklch(0.73 0.13 160);
+    --chart-2: oklch(0.72 0.1 245);
+    --chart-3: oklch(0.81 0.13 80);
+    --chart-4: oklch(0.7 0.015 170);
+    --chart-5: oklch(0.73 0.14 350);
+    --build-band: oklch(0.85 0.02 170 / 11%);
+    --build-band-failed: oklch(0.7 0.18 25 / 18%);
+}
 
-    --sidebar: oklch(0.13 0.004 265);
-    --sidebar-foreground: oklch(0.7 0.01 265);
-    --sidebar-primary: var(--primary-text);
-    --sidebar-primary-foreground: var(--brand-foreground);
-    --sidebar-accent: oklch(0.21 0.006 265);
-    --sidebar-accent-foreground: oklch(0.97 0.003 265);
-    --sidebar-border: oklch(1 0 0 / 7%);
-    --sidebar-ring: var(--ring);
+/* The one container of the dashboard: page content sits on white sheets. */
+@utility sheet {
+  background-color: var(--card);
+  color: var(--card-foreground);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--card-shadow);
+}
+
+/* The width of the page, the same for the header and every page under it. */
+@utility page-width {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+  @media (width >= 48rem) {
+    padding-inline: 2rem;
+  }
 }
 
 @layer base {
@@ -213,10 +204,16 @@
   }
   body {
     @apply bg-background text-foreground font-sans;
-    font-feature-settings: 'ss01';
+  }
+  /* Enough room for the sticky header when a link jumps to a section, and no
+     jump sideways between a page that scrolls and one that does not. */
+  html {
+    scroll-padding-top: 5rem;
+    scrollbar-gutter: stable;
   }
   h1, h2, h3 {
-    @apply tracking-tight;
+    letter-spacing: -0.012em;
+    text-wrap: balance;
   }
   code, kbd, pre, samp {
     @apply font-mono;
@@ -245,10 +242,9 @@
 
 /* The project canvas: a faint dot grid behind the app cards, like a board. */
 .canvas-dots {
-  background-color: color-mix(in oklch, var(--muted) 35%, var(--background));
-  background-image: radial-gradient(color-mix(in oklch, var(--foreground) 13%, transparent) 1px, transparent 1px);
-  background-size: 18px 18px;
-  background-position: -9px -9px;
+  background-image: radial-gradient(color-mix(in oklch, var(--foreground) 11%, transparent) 1px, transparent 1px);
+  background-size: 20px 20px;
+  background-position: -10px -10px;
 }
 
 /* A line between two apps on the canvas, moving toward the app it reads from. */
@@ -291,4 +287,23 @@
   margin-top: -0.125rem;
   border-radius: 9999px;
   background: color-mix(in oklch, var(--muted-foreground) 50%, transparent);
+}
+
+/* A page or a tab arrives softly instead of snapping in. */
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+.page-in {
+  animation: page-in 0.18s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-in { animation: none; }
+}
+
+/* A row that scrolls sideways without a scrollbar (the section tabs on a phone). */
+.scrollbar-none {
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }

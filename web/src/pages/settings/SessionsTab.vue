@@ -62,11 +62,11 @@ const otherCount = computed(() => (sessions.data.value ?? []).filter((s) => !s.c
     <Card v-else class="gap-0 py-0">
       <ul class="divide-y">
         <li v-for="s in sessions.data.value" :key="s.id" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-5 py-3.5">
-          <div class="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/50"><component :is="/Mobile|Android|iPhone/.test(s.user_agent) ? Smartphone : Monitor" class="size-4 text-muted-foreground" /></div>
+          <div class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted"><component :is="/Mobile|Android|iPhone/.test(s.user_agent) ? Smartphone : Monitor" class="size-4 text-muted-foreground" /></div>
           <div class="min-w-0">
             <p class="flex flex-wrap items-center gap-2 text-sm font-medium">
               {{ deviceName(s.user_agent) }}
-              <Badge v-if="s.current" variant="outline" class="rounded-full border-brand/30 bg-brand/10 text-primary-text">This device</Badge>
+              <Badge v-if="s.current" variant="outline" class="rounded-full bg-brand/10 text-primary-text">This device</Badge>
             </p>
             <p class="text-xs text-muted-foreground"><span class="font-mono">{{ s.ip }}</span> &middot; last active <RelativeTime :date="s.last_seen_at" /> &middot; logged in <RelativeTime :date="s.created_at" /></p>
           </div>

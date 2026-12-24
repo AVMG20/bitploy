@@ -550,24 +550,27 @@ const deleteText = computed(() => {
       <Skeleton class="h-40 w-full rounded-xl" />
     </template>
   </div>
-  <div v-else class="grid gap-6">
-    <nav aria-label="Settings sections" class="flex w-fit max-w-full flex-wrap items-center gap-0.5 rounded-lg bg-muted p-0.5">
-      <a
-        v-for="sec in sections"
-        :key="sec.id"
-        :href="`#${sec.id}`"
-        class="rounded-md px-2.5 py-1 text-xs font-medium text-muted-foreground transition-all hover:bg-card hover:text-foreground hover:shadow-card focus-visible:bg-card focus-visible:text-foreground dark:hover:bg-accent"
-        @click.prevent="jump(sec.id)"
-      >
-        {{ sec.label }}
-      </a>
-    </nav>
+  <div v-else class="relative grid gap-6">
+    <!-- In the margin on a wide screen, where it stays in view; a row on top on a smaller one. -->
+    <div class="xl:absolute xl:inset-y-0 xl:-left-40 xl:w-36">
+      <nav aria-label="Settings sections" class="scrollbar-none -mx-4 flex gap-1 overflow-x-auto px-4 xl:sticky xl:top-20 xl:mx-0 xl:grid xl:px-0">
+        <a
+          v-for="sec in sections"
+          :key="sec.id"
+          :href="`#${sec.id}`"
+          class="rounded-md px-2.5 py-1.5 text-sm whitespace-nowrap text-muted-foreground transition-colors outline-none hover:bg-foreground/6 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring max-xl:bg-foreground/6 xl:-ml-2.5"
+          @click.prevent="jump(sec.id)"
+        >
+          {{ sec.label }}
+        </a>
+      </nav>
+    </div>
 
-    <section id="general" class="grid scroll-mt-16 gap-6">
+    <section id="general" class="grid scroll-mt-20 gap-6">
       <FormScope :form="generalForm">
         <form novalidate @submit.prevent>
           <FormCard :title="isPrivate ? 'Name and ID' : 'Name and address'">
-            <!-- Side by side only when wide: next to the Configure menu the address needs the room. -->
+            <!-- Side by side only when wide: the address needs the room. -->
             <div class="grid gap-4 xl:grid-cols-2 xl:items-start">
               <FormField v-slot="{ componentField }" name="name">
                 <FormItem>
@@ -605,9 +608,9 @@ const deleteText = computed(() => {
       <PublicPort v-if="app.data.value?.public_port && app.data.value.public_port.reason !== 'web_app'" :app="app.data.value" />
     </section>
 
-    <ProjectSettings v-if="inProjects && app.data.value" id="project" class="scroll-mt-16" :app="app.data.value" />
+    <ProjectSettings v-if="inProjects && app.data.value" id="project" class="scroll-mt-20" :app="app.data.value" />
 
-    <Card v-if="app.data.value?.template" id="build" class="scroll-mt-16">
+    <Card v-if="app.data.value?.template" id="build" class="scroll-mt-20">
       <CardHeader>
         <CardTitle>Image</CardTitle>
         <CardDescription>
@@ -616,7 +619,7 @@ const deleteText = computed(() => {
       </CardHeader>
     </Card>
 
-    <section v-else id="build" class="grid scroll-mt-16 gap-6">
+    <section v-else id="build" class="grid scroll-mt-20 gap-6">
       <Card v-if="app.data.value?.catalog_id">
         <CardHeader>
           <CardTitle>Ready-made app</CardTitle>
@@ -655,7 +658,7 @@ const deleteText = computed(() => {
           <QueryError v-if="dockerfile.isError.value && !dockerfile.data.value" :error="dockerfile.error.value" @retry="dockerfile.refetch()" />
           <form v-else-if="dockerfile.data.value?.editable || dockerfile.data.value?.content" class="grid gap-4" novalidate @submit.prevent="saveDockerfile.mutate()">
             <DockerfileEditor v-model="dockerfileText" :readonly="!dockerfile.data.value?.editable" :disabled="saveDockerfile.isPending.value" />
-            <p v-if="dockerfileStale" class="rounded-lg border border-warning/30 bg-warning/6 px-3 py-2 text-xs text-warning-text">The saved Dockerfile changed since you started editing. Discard to see it, or save to replace it.</p>
+            <p v-if="dockerfileStale" class="rounded-lg bg-warning/12 px-3 py-2 text-xs text-warning-text">The saved Dockerfile changed since you started editing. Discard to see it, or save to replace it.</p>
             <div v-if="dockerfile.data.value?.editable" class="flex flex-wrap items-center gap-3">
               <Button type="submit" :disabled="!dockerfileDirty || !dockerfileText.trim() || saveDockerfile.isPending.value">{{ saveDockerfile.isPending.value ? 'Saving...' : 'Save and deploy' }}</Button>
               <Button v-if="dockerfileDirty" type="button" variant="ghost" :disabled="saveDockerfile.isPending.value" @click="discardDockerfile">Discard</Button>
@@ -676,7 +679,7 @@ const deleteText = computed(() => {
 
     <DeployCommands v-if="showDeployCommands && app.data.value" :app="app.data.value" />
 
-    <Card v-if="multi" id="size" class="scroll-mt-16 gap-0 pb-0">
+    <Card v-if="multi" id="size" class="scroll-mt-20 gap-0 pb-0">
       <CardHeader class="pb-4">
         <CardTitle>Size</CardTitle>
         <CardDescription>Memory and CPU per service, set in your compose file (mem_limit and cpus).</CardDescription>
@@ -689,7 +692,7 @@ const deleteText = computed(() => {
             <span class="text-xs text-muted-foreground">{{ serviceRole(s).label }}</span>
             <span class="ml-auto tabular-nums">{{ formatMB(s.memory_mb) }} <span class="text-muted-foreground">memory,</span> {{ formatCPUMillis(s.cpu_millis) }}</span>
           </li>
-          <li class="flex flex-wrap items-center gap-x-3 gap-y-1 bg-muted/40 px-5 py-3 text-sm dark:bg-white/[0.015]">
+          <li class="flex flex-wrap items-center gap-x-3 gap-y-1 bg-muted/40 px-5 py-3 text-sm">
             <span class="font-medium">Together</span>
             <span class="ml-auto font-medium tabular-nums">{{ formatMB(totalMB) }} <span class="font-normal text-muted-foreground">memory,</span> {{ formatCPUMillis(totalCPU) }}</span>
           </li>
@@ -698,7 +701,7 @@ const deleteText = computed(() => {
     </Card>
 
     <FormScope v-else :form="resForm">
-      <form id="size" class="scroll-mt-16" novalidate @submit.prevent>
+      <form id="size" class="scroll-mt-20" novalidate @submit.prevent>
         <FormCard title="Size" :description="isStatic ? 'Static sites have a fixed size and do not count towards your memory and CPU.' : `How much memory and CPU the app may use. ${CPU_HINT}`">
           <div class="grid gap-4 sm:grid-cols-2 sm:items-start">
             <FormField v-slot="{ componentField }" name="memory_mb">
@@ -728,7 +731,7 @@ const deleteText = computed(() => {
       </form>
     </FormScope>
 
-    <DangerZone id="danger" class="scroll-mt-16">
+    <DangerZone id="danger" class="scroll-mt-20">
       <DangerRow
         :title="`Delete ${app.data.value?.name ?? 'this app'}`"
         :description="deleteText"

@@ -50,7 +50,7 @@ const emit = defineEmits<{
 </script>
 
 <template>
-  <div ref="root" class="overflow-auto rounded-xl border bg-card shadow-card transition-opacity" :class="dim && 'opacity-60'" :style="{ maxHeight }">
+  <div ref="root" class="sheet overflow-auto transition-opacity" :class="dim && 'opacity-60'" :style="{ maxHeight }">
     <table class="w-max min-w-full border-separate border-spacing-0 text-[13px] [&_tbody_tr:last-child>td]:border-b-0">
       <thead>
         <tr>
@@ -70,7 +70,7 @@ const emit = defineEmits<{
             class="sticky top-0 z-10 h-9 border-r border-b bg-[color-mix(in_oklch,var(--muted)_55%,var(--card))] px-3 text-left text-xs font-medium whitespace-nowrap text-muted-foreground last:border-r-0"
             :aria-sort="orderBy === c ? (desc ? 'descending' : 'ascending') : undefined"
           >
-            <button v-if="sortable && !redacted?.includes(c)" type="button" class="-mx-1 inline-flex items-center gap-1 rounded-md px-1 py-0.5 transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none" :class="orderBy === c && 'text-foreground'" @click="emit('sort', c)">
+            <button v-if="sortable && !redacted?.includes(c)" type="button" class="-mx-1 inline-flex items-center gap-1 rounded-md px-1 py-0.5 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring" :class="orderBy === c && 'text-foreground'" @click="emit('sort', c)">
               <KeyRound v-if="keyColumns?.includes(c)" class="size-3 text-warning-text" aria-label="Primary key" />
               {{ c }}
               <component :is="desc ? ArrowDown : ArrowUp" v-if="orderBy === c" class="size-3" />
@@ -87,7 +87,7 @@ const emit = defineEmits<{
           v-for="(row, i) in rows"
           :key="rowIds?.[i] ?? i"
           class="group/row transition-colors"
-          :class="rowIds && selected?.has(rowIds[i]!) ? 'bg-muted/70 dark:bg-white/[0.06]' : 'hover:bg-muted/40 dark:hover:bg-white/[0.03]'"
+          :class="rowIds && selected?.has(rowIds[i]!) ? 'bg-muted/70' : 'hover:bg-muted/40'"
         >
           <td v-if="selectable" class="w-10 border-r border-b border-border/70 px-3 py-1.5 align-middle">
             <Checkbox :aria-label="`Select row ${i + 1}`" :model-value="!!rowIds && !!selected?.has(rowIds[i]!)" :disabled="!rowIds?.[i]" @update:model-value="rowIds?.[i] && emit('toggle', rowIds[i]!)" />
@@ -115,7 +115,7 @@ const emit = defineEmits<{
               <button
                 v-if="cellView(row[j] ?? null).expandable"
                 type="button"
-                class="inline-flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-0 group-hover/cell:opacity-100 hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+                class="inline-flex size-5 shrink-0 items-center justify-center rounded-md text-muted-foreground opacity-0 group-hover/cell:opacity-100 hover:bg-muted hover:text-foreground focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 aria-label="See the whole value"
                 title="See the whole value"
                 @click="emit('view', row[j] ?? null, c, i)"

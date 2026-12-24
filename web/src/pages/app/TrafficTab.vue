@@ -318,7 +318,7 @@ const splits = computed<Split[]>(() => {
 
     <template v-else>
       <div class="grid gap-2">
-        <section class="overflow-hidden rounded-xl border bg-card shadow-card" :aria-label="chart.title">
+        <section class="sheet overflow-hidden" :aria-label="chart.title">
           <div class="grid grid-cols-2 border-b lg:grid-cols-4" role="group" aria-label="Show in chart">
             <button
               v-for="(t, i) in tiles"
@@ -328,11 +328,11 @@ const splits = computed<Split[]>(() => {
               :title="t.hint"
               :class="
                 cn(
-                  'group relative flex min-w-0 flex-col justify-start gap-2 px-5 py-4 text-left transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset',
+                  'group relative flex min-w-0 flex-col justify-start gap-2 px-5 py-4 text-left transition-colors outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring',
                   i % 2 === 1 && 'border-l',
                   i >= 2 && 'border-t lg:border-t-0',
                   i > 0 && 'lg:border-l',
-                  field === t.field ? 'bg-muted/50 dark:bg-white/[0.04]' : 'hover:bg-muted/30 dark:hover:bg-white/[0.02]',
+                  field === t.field ? 'bg-muted/50' : 'hover:bg-muted/30',
                 )
               "
               @click="field = t.field"

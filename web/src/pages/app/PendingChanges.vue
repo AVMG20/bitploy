@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 // Saved changes that the running app does not use yet, with the button that
-// applies them. On the Configure pages it sticks to the bottom of the screen
+// applies them. On the pages where you change things it sticks to the bottom of the screen
 // (`sticky`), so it stays in reach while someone edits a long page.
 defineProps<{
   text: string
@@ -21,7 +21,7 @@ defineEmits<{ rebuild: []; restart: [] }>()
 <template>
   <div
     role="status"
-    :class="cn('flex flex-wrap items-center gap-x-3 gap-y-2.5 rounded-xl border border-warning/30 bg-warning/6 px-4 py-3 text-sm', sticky && 'sticky bottom-4 z-10 bg-card shadow-raised')"
+    :class="cn('flex flex-wrap items-center gap-x-3 gap-y-2.5 rounded-xl bg-warning/12 px-4 py-3 text-sm', sticky && 'sticky bottom-4 z-10 bg-card shadow-raised')"
     data-testid="pending-changes"
   >
     <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-warning/15 text-warning-text"><RotateCw class="size-4" aria-hidden="true" /></span>

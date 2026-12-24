@@ -645,12 +645,12 @@ const restoreText = computed(() => {
         </div>
       </CardHeader>
       <CardContent class="grid gap-4">
-        <Alert v-if="restoring" class="rounded-xl border-brand/30 bg-brand/6 px-4 py-3">
+        <Alert v-if="restoring" class="rounded-xl bg-brand/8 px-4 py-3">
           <Loader2 class="animate-spin text-primary-text" />
           <AlertTitle>Restoring a backup...</AlertTitle>
           <AlertDescription>{{ !restoringDump && list?.restore?.app_restarts ? 'The app restarts when it is done. ' : '' }}This can take a few minutes.</AlertDescription>
         </Alert>
-        <Alert v-else-if="failedRestore" variant="destructive" class="rounded-xl border-destructive/30 bg-destructive/6 px-4 py-3">
+        <Alert v-else-if="failedRestore" variant="destructive" class="rounded-xl bg-destructive/8 px-4 py-3">
           <AlertTitle>The backup was not restored.</AlertTitle>
           <AlertDescription>
             <p>{{ failedRestore.error }}</p>

@@ -135,7 +135,7 @@ const linkErrorHint = computed(() => (linkError.value instanceof ApiError ? link
           <div class="grid">
             <ul v-if="installations.length" class="divide-y">
               <li v-for="i in installations" :key="i.id" class="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3.5">
-                <div class="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground">
+                <div class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground">
                   <component :is="i.account_type === 'Organization' ? Building2 : Github" class="size-4" />
                 </div>
                 <div class="min-w-0 text-sm">

@@ -33,15 +33,15 @@ const changeClass = { good: 'text-success', bad: 'text-destructive', same: 'text
   <component
     :is="to ? RouterLink : 'div'"
     :to="to"
-    :class="to && 'group/stat block rounded-xl outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50'"
+    :class="to && 'group/stat block rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'"
   >
-    <Card :class="cn('h-full', to && 'transition-colors group-hover/stat:border-foreground/20 group-hover/stat:shadow-raised')">
+    <Card :class="cn('h-full', to && 'transition-colors group-hover/stat:shadow-raised')">
       <CardHeader :class="compact ? 'px-4 pb-0' : 'pb-0'">
         <CardTitle class="flex items-center justify-between gap-2 text-[13px] font-medium tracking-normal text-muted-foreground" :title="hint">
           {{ title }}
           <ChevronRight
             v-if="to"
-            class="size-4 shrink-0 text-muted-foreground/60 transition-transform group-hover/stat:translate-x-0.5 group-hover/stat:text-foreground"
+            class="size-4 shrink-0 text-muted-foreground transition-transform group-hover/stat:translate-x-0.5 group-hover/stat:text-foreground"
             aria-hidden="true"
           />
         </CardTitle>

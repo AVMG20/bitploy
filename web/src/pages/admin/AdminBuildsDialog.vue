@@ -102,7 +102,7 @@ function onRow(e: MouseEvent, p: BuildPersonStats) {
           <div v-else class="overflow-x-auto rounded-lg border bg-card">
             <Table>
               <TableHeader>
-                <TableRow class="bg-muted/40 hover:bg-muted/40">
+                <TableRow class="hover:bg-transparent">
                   <TableHead>Person</TableHead>
                   <TableHead class="text-right">Builds</TableHead>
                   <TableHead class="text-right">Total</TableHead>

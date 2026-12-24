@@ -104,7 +104,7 @@ defineExpose({ canPick, configured, loading: computed(() => github.isPending.val
         </template>
         <template v-else>GitHub is not set up on this server. Ask your admin, or upload your files.</template>
       </p>
-      <div v-else class="grid gap-3 rounded-lg border border-dashed bg-muted/20 p-4 text-[13px]">
+      <div v-else class="grid gap-3 rounded-lg bg-muted p-4 text-[13px]">
         <p v-if="!configured && !isAdmin" class="text-muted-foreground">GitHub is not set up on this server. Ask your admin, or use a repository address.</p>
         <p v-else-if="!configured" class="text-muted-foreground">GitHub is not set up on this server. Create the GitHub App on the Admin page first.</p>
         <p v-else class="text-muted-foreground">Connect GitHub to pick one of your repositories and deploy on every push.</p>
@@ -124,7 +124,7 @@ defineExpose({ canPick, configured, loading: computed(() => github.isPending.val
       </div>
       <QueryError v-if="repos.isError.value" :error="repos.error.value" @retry="repos.refetch()" />
       <div v-else-if="repos.isPending.value" class="grid gap-2"><Skeleton v-for="i in 3" :key="i" class="h-10 w-full rounded-lg" /></div>
-      <p v-else-if="!repos.data.value?.length" class="rounded-lg border border-dashed bg-muted/20 p-4 text-[13px] text-muted-foreground">
+      <p v-else-if="!repos.data.value?.length" class="rounded-lg bg-muted p-4 text-[13px] text-muted-foreground">
         {{ search.trim() ? 'No repository matches that.' : 'bitploy cannot read any of your repositories. Choose which ones it may read in Settings > GitHub.' }}
       </p>
       <ul v-else class="max-h-72 divide-y overflow-y-auto rounded-lg border bg-card">
@@ -140,7 +140,7 @@ defineExpose({ canPick, configured, loading: computed(() => github.isPending.val
     </template>
 
     <div v-else class="grid gap-4">
-      <div class="flex items-center gap-3 rounded-lg border bg-muted/30 py-2 pr-2 pl-3 dark:bg-white/[0.02]">
+      <div class="flex items-center gap-3 rounded-lg bg-muted py-2 pr-2 pl-3">
         <div class="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-card text-foreground/80 shadow-card" aria-hidden="true"><Github class="size-4" /></div>
         <p class="min-w-0 flex-1 truncate text-sm font-medium">{{ picked.full_name }}</p>
         <Button type="button" size="sm" variant="ghost" @click="picked = null">Change</Button>
@@ -162,7 +162,7 @@ defineExpose({ canPick, configured, loading: computed(() => github.isPending.val
           <p class="text-xs text-muted-foreground">Only if your app is in a subfolder of the repository, like apps/web.</p>
         </div>
       </div>
-      <div class="flex items-center justify-between gap-4 rounded-lg border bg-muted/30 px-4 py-3 dark:bg-white/[0.02]">
+      <div class="flex items-center justify-between gap-4 rounded-lg bg-muted px-4 py-3">
         <Label :for="`${idPrefix}-auto`" class="text-[13px] font-medium">Deploy on every push</Label>
         <Switch :id="`${idPrefix}-auto`" v-model="auto" />
       </div>

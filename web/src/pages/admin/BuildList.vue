@@ -15,7 +15,7 @@ defineProps<{ builds: BuildRecord[]; showPerson?: boolean }>()
   <div class="overflow-x-auto rounded-lg border bg-card">
     <Table>
       <TableHeader>
-        <TableRow class="bg-muted/40 hover:bg-muted/40">
+        <TableRow class="hover:bg-transparent">
           <TableHead>App</TableHead>
           <TableHead class="text-right">Build time</TableHead>
           <TableHead class="hidden text-right sm:table-cell">Waited</TableHead>

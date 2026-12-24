@@ -36,7 +36,7 @@ const projects = useProjects()
 const NEW = '__new__'
 const chosen = ref(props.projectId ?? '')
 const newName = ref('')
-// Newest first, as in the sidebar.
+// Newest first, as on Home.
 const list = computed(() => [...(projects.data.value?.projects ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at)))
 watch(
   list,
@@ -175,10 +175,10 @@ const busy = computed(() => stage.value === 'adding')
             role="radio"
             :aria-checked="chosen === p.id"
             :disabled="busy"
-            class="flex items-center gap-3 rounded-lg border bg-card px-3 py-2.5 text-left text-sm transition-colors hover:border-foreground/20 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none aria-checked:border-foreground/60 aria-checked:bg-muted/50"
+            class="flex items-center gap-3 rounded-lg border bg-card px-3 py-2.5 text-left text-sm transition-colors hover:border-foreground/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-checked:border-primary/70 aria-checked:bg-muted/50"
             @click="chosen = p.id"
           >
-            <span class="flex size-3.5 items-center justify-center rounded-full border" :class="chosen === p.id && 'border-foreground'" aria-hidden="true">
+            <span class="flex size-3.5 items-center justify-center rounded-full border" :class="chosen === p.id && 'border-primary'" aria-hidden="true">
               <span v-if="chosen === p.id" class="size-1.5 rounded-full bg-primary" />
             </span>
             <span class="min-w-0 flex-1 truncate font-medium">{{ p.name }}</span>
@@ -189,10 +189,10 @@ const busy = computed(() => stage.value === 'adding')
             role="radio"
             :aria-checked="isNew"
             :disabled="busy"
-            class="flex items-center gap-3 rounded-lg border border-dashed px-3 py-2.5 text-left text-sm transition-colors hover:border-foreground/25 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none aria-checked:border-solid aria-checked:border-foreground/60 aria-checked:bg-muted/50"
+            class="flex items-center gap-3 rounded-lg border border-dashed px-3 py-2.5 text-left text-sm transition-colors hover:border-foreground/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-checked:border-solid aria-checked:border-primary/70 aria-checked:bg-muted/50"
             @click="chosen = NEW"
           >
-            <span class="flex size-3.5 items-center justify-center rounded-full border" :class="isNew && 'border-foreground'" aria-hidden="true">
+            <span class="flex size-3.5 items-center justify-center rounded-full border" :class="isNew && 'border-primary'" aria-hidden="true">
               <span v-if="isNew" class="size-1.5 rounded-full bg-primary" />
             </span>
             <Plus class="size-3.5 text-muted-foreground" /> <span class="font-medium">A new project</span>
@@ -226,7 +226,7 @@ const busy = computed(() => stage.value === 'adding')
             v-for="a in candidates"
             :key="a.slug"
             :class="cn(
-              'flex items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors has-[[data-state=checked]]:border-foreground/40 has-[[data-state=checked]]:bg-muted/50',
+              'flex items-center gap-3 rounded-lg border px-3 py-2.5 text-sm transition-colors has-[[data-state=checked]]:border-primary/70 has-[[data-state=checked]]:bg-muted/50',
               hasVar(a.slug) ? 'bg-muted/40' : 'cursor-pointer bg-card hover:border-foreground/20',
             )"
           >
@@ -246,7 +246,7 @@ const busy = computed(() => stage.value === 'adding')
         </p>
       </div>
 
-      <div class="grid gap-2.5 rounded-xl border bg-muted/40 px-4 py-3.5 dark:bg-white/[0.02]">
+      <div class="grid gap-2.5 rounded-xl bg-muted px-4 py-3.5">
         <div class="flex items-baseline justify-between gap-3 text-xs">
           <span class="text-muted-foreground">Memory it can use</span>
           <span class="tabular-nums" :class="memOver && 'font-medium text-destructive'">
@@ -266,7 +266,7 @@ const busy = computed(() => stage.value === 'adding')
         <p v-else-if="appsFull" class="text-xs text-destructive">You have {{ me.data.value?.quota.apps }} apps, the most your account allows. Delete one first, or ask your admin for more.</p>
       </div>
 
-      <div v-if="error" class="rounded-xl border border-destructive/30 bg-destructive/6 px-4 py-3 text-sm">
+      <div v-if="error" class="rounded-xl bg-destructive/8 px-4 py-3 text-sm">
         <p class="font-medium text-destructive">{{ error.message }}</p>
         <p v-if="error.hint" class="mt-0.5 text-[13px] text-muted-foreground">{{ error.hint }}</p>
       </div>
@@ -282,7 +282,7 @@ const busy = computed(() => stage.value === 'adding')
 
     <!-- Live progress: created, started, wired. -->
     <template v-else-if="added">
-      <ol class="grid gap-3.5 rounded-xl border bg-card px-4 py-4 shadow-card" aria-live="polite">
+      <ol class="sheet grid gap-3.5 px-4 py-4" aria-live="polite">
         <li class="flex items-start gap-3 text-sm">
           <span class="mt-0.5 flex size-5 items-center justify-center rounded-full bg-success/15 text-success"><Check class="size-3.5" /></span>
           <span>Created <span class="font-medium">{{ aliasOf(added) }}</span> in {{ added.project?.name ?? project?.name ?? 'the project' }}, with its own password.</span>

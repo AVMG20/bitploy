@@ -55,7 +55,7 @@ const lastBackup = computed(() => backups.data.value?.items.find((b) => b.status
             v-for="a in users"
             :key="a.id"
             :to="{ name: 'app', params: { slug: a.slug } }"
-            class="inline-flex h-6 items-center rounded-md border bg-muted/50 px-2 text-xs font-medium transition-colors hover:border-foreground/20 hover:bg-muted"
+            class="inline-flex h-6 items-center rounded-md bg-muted px-2 text-xs font-medium transition-colors hover:bg-accent"
           >{{ aliasOf(a) }}</RouterLink>
           <span v-if="!users.length" class="text-muted-foreground">No app yet</span>
         </dd>

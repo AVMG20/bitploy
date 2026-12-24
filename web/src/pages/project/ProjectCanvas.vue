@@ -2,17 +2,17 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useEventListener } from '@vueuse/core'
-import { PanelLeftClose, Plus } from 'lucide-vue-next'
+import { List, Network, Plus } from 'lucide-vue-next'
 import ServiceIcon from '@/components/ServiceIcon.vue'
 import AppPanel from '@/components/project/AppPanel.vue'
 import ProjectAppCard from '@/components/project/ProjectAppCard.vue'
 import ProjectAppsTable from '@/components/project/ProjectAppsTable.vue'
 import { Button } from '@/components/ui/button'
-import { useSidebar } from '@/components/ui/sidebar'
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { openAdd } from '@/composables/useAddToProject'
 import { useProjectData } from '@/composables/useProjectData'
 import { projectRoute } from '@/lib/appLinks'
-import { labelSpots, laneLayout, laneWidthNeeded, placeLabels, routeLinks, routesBottom } from '@/lib/canvas'
+import { labelSpots, laneLayout, placeLabels, routeLinks, routesBottom } from '@/lib/canvas'
 import type { Box, RoutedLink } from '@/lib/canvas'
 import { formatMB } from '@/lib/format'
 import { aliasOf, projectHasRole, talksTo, templateLabel, templateRole, usedBy } from '@/lib/projects'
@@ -22,7 +22,7 @@ import type { Lane } from '@/lib/projects'
 // open, what runs in the background, what keeps data), with lines from each
 // app to the apps whose variables it reads. A card opens the app's page; its
 // eye opens a quick look in a panel over the canvas (?app=<slug>). With several
-// apps a table under the map lines them up to compare.
+// apps a list lines them up to compare; the switch above remembers the choice.
 const props = defineProps<{ projectId: string }>()
 const route = useRoute()
 const router = useRouter()
@@ -43,14 +43,27 @@ const skips = computed(() => {
 })
 
 // ---------------------------------------------------------------- lanes side by side, or one under the other
-const sidebar = useSidebar()
 /** The board's width inside its padding. */
 const inner = ref(0)
 const layout = computed(() => (inner.value ? laneLayout(inner.value, lanes.value.length) : { side: lanes.value.length > 1, gap: 80 }))
-/** Lanes one under the other only because the sidebar takes the room: offer to hide it. */
-const sidebarHint = computed(
-  () => !layout.value.side && lanes.value.length > 1 && !sidebar.isMobile.value && sidebar.open.value && inner.value + 208 >= laneWidthNeeded(lanes.value.length),
-)
+
+// ---------------------------------------------------------------- map or list
+const VIEW_KEY = 'bitploy.project.view'
+function savedView(): 'map' | 'list' {
+  try {
+    return window.localStorage.getItem(VIEW_KEY) === 'list' ? 'list' : 'map'
+  } catch {
+    return 'map' // no storage: the map
+  }
+}
+const view = ref<'map' | 'list'>(savedView())
+watch(view, (v) => {
+  try {
+    window.localStorage.setItem(VIEW_KEY, v)
+  } catch {
+    // no storage: the choice lasts until the page closes
+  }
+})
 
 // ---------------------------------------------------------------- the open panel
 const selected = computed(() => (typeof route.query.app === 'string' ? route.query.app : ''))
@@ -205,7 +218,7 @@ const quickPicks = computed(() => {
 <template>
   <div v-if="project" class="grid grid-cols-[minmax(0,1fr)] gap-6">
     <!-- An empty project -->
-    <div v-if="!apps.length" class="canvas-dots grid place-items-center rounded-xl border px-6 py-20">
+    <div v-if="!apps.length" class="canvas-dots grid place-items-center rounded-2xl bg-foreground/[0.02] px-6 py-24">
       <div class="grid max-w-md justify-items-center gap-3 text-center">
         <span class="flex size-11 items-center justify-center rounded-full border bg-card text-muted-foreground shadow-card"><Plus class="size-5" /></span>
         <h2 class="text-lg font-semibold tracking-tight">Add the first app</h2>
@@ -215,14 +228,14 @@ const quickPicks = computed(() => {
     </div>
 
     <!-- One app: the app, and what a project can hold besides it -->
-    <div v-else-if="apps.length === 1" class="canvas-dots grid gap-5 rounded-xl border p-4 md:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] md:p-8">
+    <div v-else-if="apps.length === 1" class="canvas-dots grid items-start gap-5 rounded-2xl bg-foreground/[0.02] p-4 md:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] md:p-8">
       <div class="grid content-start gap-3">
         <ProjectAppCard :app="apps[0]!" :role="roleOf(apps[0]!)" :templates="tpls" :talks-to="[]" :used-by="[]" :selected="selected === apps[0]!.slug" />
       </div>
 
-      <div v-if="!fallback" class="grid content-start gap-4 rounded-xl border border-dashed bg-background/70 p-5">
+      <div v-if="!fallback" class="sheet grid content-start gap-4 p-6">
         <div>
-          <h2 class="text-[15px] font-semibold tracking-tight">Add to {{ project.name }}</h2>
+          <h2 class="text-base font-semibold">Add to {{ project.name }}</h2>
           <p v-if="quickPicks.some((t) => templateRole(t) === 'database')" class="mt-1 text-sm text-muted-foreground">
             A database you add here gives {{ aliasOf(apps[0]!) }} its address as a variable.
           </p>
@@ -232,7 +245,7 @@ const quickPicks = computed(() => {
             v-for="t in quickPicks"
             :key="t.id"
             type="button"
-            class="group grid content-start gap-2 rounded-lg border bg-card p-3 text-left text-sm shadow-card transition-[border-color,box-shadow] hover:border-foreground/20 hover:shadow-raised focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+            class="group grid content-start gap-2 rounded-lg bg-muted p-3 text-left text-sm transition-colors hover:bg-foreground/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             @click="openAdd(project.id, t.id)"
           >
             <ServiceIcon :role="templateRole(t)" size="sm" />
@@ -248,8 +261,19 @@ const quickPicks = computed(() => {
       </div>
     </div>
 
-    <!-- Several apps: the board -->
-    <div v-else ref="board" class="canvas-dots relative overflow-hidden rounded-xl border p-4 md:p-6 xl:p-8">
+    <!-- Several apps: the board, or a list to compare them -->
+    <Tabs v-if="apps.length > 1" v-model="view" class="-mb-2 flex-row! items-center justify-between gap-4">
+      <!-- What the lines mean: the apps' own private network, which the internet cannot reach. -->
+      <p class="flex min-w-0 items-center gap-2 text-[13px] text-muted-foreground">
+        <template v-if="view === 'map' && routable && links.length"><span class="h-px w-5 shrink-0 bg-foreground/40" aria-hidden="true" /> Reads variables of the other app, over a private network</template>
+      </p>
+      <TabsList aria-label="View" class="shrink-0">
+        <TabsTrigger value="map"><Network aria-hidden="true" /> Map</TabsTrigger>
+        <TabsTrigger value="list"><List aria-hidden="true" /> List</TabsTrigger>
+      </TabsList>
+    </Tabs>
+    <ProjectAppsTable v-if="apps.length > 1 && view === 'list'" :apps="apps" :role-of="roleOf" />
+    <div v-else-if="apps.length > 1" ref="board" class="canvas-dots relative -mx-1 overflow-hidden rounded-2xl bg-foreground/[0.02] p-4 md:p-6 xl:p-8">
       <svg
         v-if="routable"
         class="pointer-events-none absolute inset-0"
@@ -282,22 +306,13 @@ const quickPicks = computed(() => {
         </g>
       </svg>
 
-      <!-- What the lines mean: the apps' own private network, which the internet cannot reach. -->
-      <p v-if="lanes.length > 1" class="relative mb-5 flex flex-wrap items-center gap-x-5 gap-y-1 px-1 text-xs text-muted-foreground">
-        <span class="inline-flex items-center gap-2"><span class="h-px w-4 bg-foreground/35" /> Reads variables of the other app, over a private network</span>
-      </p>
-      <!-- Lanes too narrow to sit side by side: one under the other, and no lines. -->
-      <p v-if="sidebarHint" class="relative mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border bg-card px-4 py-2.5 text-[13px] text-muted-foreground shadow-card">
-        Lines between apps show when the lanes fit side by side.
-        <Button variant="outline" size="sm" @click="sidebar.setOpen(false)"><PanelLeftClose /> Hide the sidebar</Button>
-      </p>
       <div
         class="relative grid gap-6"
         :style="layout.side ? { gridTemplateColumns: `repeat(${lanes.length}, minmax(0, 1fr))`, columnGap: `${layout.gap}px` } : { gridTemplateColumns: 'minmax(0, 1fr)' }"
       >
         <section v-for="(l, i) in lanes" :key="l.key" :data-lane="i" :class="['grid content-start', layout.side && skips ? 'gap-8' : 'gap-3']" :aria-labelledby="`lane-${l.key}`">
           <div class="px-1">
-            <h2 :id="`lane-${l.key}`" class="truncate text-[13px] font-medium text-muted-foreground">{{ l.title }}</h2>
+            <h2 :id="`lane-${l.key}`" class="truncate text-sm font-semibold">{{ l.title }}</h2>
           </div>
           <!-- One under the other, a lane's cards fill the row. -->
           <div :class="layout.side ? 'contents' : 'grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-3'">
@@ -318,7 +333,7 @@ const quickPicks = computed(() => {
             v-if="i === lanes.length - 1 && !fallback"
             type="button"
             data-keep-clear
-            class="flex items-center justify-center gap-2 rounded-xl border border-dashed bg-background/60 px-4 py-5 text-sm text-muted-foreground transition-colors hover:border-foreground/25 hover:bg-card hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+            class="flex items-center justify-center gap-2 rounded-xl border border-dashed border-foreground/20 px-4 py-5 text-sm font-medium text-muted-foreground transition-colors hover:border-foreground/40 hover:bg-card hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             @click="openAdd(project.id)"
           >
             <Plus class="size-4" /> Add an app or a database
@@ -338,8 +353,6 @@ const quickPicks = computed(() => {
         ><span v-for="(t, k) in lb.lines" :key="k" class="block whitespace-nowrap">{{ t }}</span></span>
       </div>
     </div>
-
-    <ProjectAppsTable v-if="apps.length > 1" :apps="apps" :role-of="roleOf" />
 
     <AppPanel v-if="selectedApp" :slug="selectedApp.slug" :project-id="project.id" :side="panelSide" @close="closePanel" />
   </div>

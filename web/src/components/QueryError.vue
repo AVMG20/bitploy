@@ -13,7 +13,7 @@ const hint = computed(() => (props.error instanceof ApiError ? props.error.hint 
 </script>
 
 <template>
-  <Alert variant="destructive" class="flex items-start gap-3 rounded-xl border-destructive/30 bg-destructive/6 px-4 py-3.5">
+  <Alert variant="destructive" class="flex items-start gap-3 rounded-xl bg-destructive/8 px-4 py-3.5">
     <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-destructive/15 text-destructive" aria-hidden="true">
       <TriangleAlert class="size-4" />
     </span>

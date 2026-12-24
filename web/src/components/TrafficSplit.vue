@@ -46,7 +46,7 @@ const width = (p: SplitPart, whole: number) => (whole > 0 && p.count > 0 ? Math.
           <button
             type="button"
             :data-tap-tooltip="`${s.label}:hint`"
-            class="col-start-1 row-start-1 inline-flex cursor-help items-center gap-1 justify-self-start rounded-sm text-[13px] font-medium text-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring sm:self-center"
+            class="col-start-1 row-start-1 inline-flex cursor-help items-center gap-1 justify-self-start rounded-sm text-[13px] font-medium text-foreground outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:self-center"
             @pointerup="tips.onTap(`${s.label}:hint`, $event)"
           >
             {{ s.label }}
@@ -62,7 +62,7 @@ const width = (p: SplitPart, whole: number) => (whole > 0 && p.count > 0 ? Math.
             type="button"
             :data-tap-tooltip="`${s.label}:bar`"
             :aria-label="`${s.label} in numbers`"
-            class="col-span-2 row-start-2 -my-1.5 cursor-default self-center rounded-sm py-1.5 outline-none focus-visible:ring-2 focus-visible:ring-ring sm:col-span-1 sm:col-start-2 sm:row-start-1"
+            class="col-span-2 row-start-2 -my-1.5 cursor-default self-center rounded-sm py-1.5 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:col-span-1 sm:col-start-2 sm:row-start-1"
             @pointerup="tips.onTap(`${s.label}:bar`, $event)"
           >
             <span class="flex h-1.5 gap-0.5 overflow-hidden rounded-full bg-muted">

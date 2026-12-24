@@ -226,7 +226,7 @@ const submit = form.handleSubmit((v) => {
                   <FormControl><Input autocapitalize="off" autocomplete="off" spellcheck="false" class="min-w-0" :disabled="deploy.isPending.value" v-bind="componentField" /></FormControl>
                   <DomainSelect v-model="domain" :disabled="deploy.isPending.value" />
                 </div>
-                <p class="truncate rounded-lg border bg-muted/40 px-3 py-2 text-[13px] text-muted-foreground dark:bg-white/[0.03]" data-testid="address-preview">
+                <p class="truncate rounded-lg bg-muted px-3 py-2 text-[13px] text-muted-foreground" data-testid="address-preview">
                   {{ addressParts.before }}<span class="font-medium text-foreground">{{ form.values.slug || 'your-app' }}</span>{{ addressParts.after }}
                 </p>
                 <FormDescription v-if="!editingAddress">It follows the name until you change it.</FormDescription>
@@ -265,7 +265,7 @@ const submit = form.handleSubmit((v) => {
               <ul class="divide-y rounded-lg border">
                 <li v-for="v in entry.data.value.env" :key="v.name" class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-2.5">
                   <span class="font-mono text-xs font-medium">{{ v.name }}</span>
-                  <span v-if="v.generated" class="rounded-full border border-brand/30 bg-brand/8 px-1.5 text-[11px] leading-5 text-primary-text">generated for you</span>
+                  <span v-if="v.generated" class="rounded-full bg-brand/8 px-1.5 text-[11px] leading-5 text-primary-text">generated for you</span>
                   <span v-if="v.description" class="basis-full text-xs text-muted-foreground">{{ v.description }}</span>
                 </li>
               </ul>
@@ -294,7 +294,7 @@ const submit = form.handleSubmit((v) => {
         </Alert>
 
         <div class="flex flex-wrap items-center gap-3">
-          <Button type="submit" size="lg" class="px-4" :disabled="deploy.isPending.value || noOwn">{{ deploy.isPending.value ? 'Creating the app...' : target ? `Deploy to ${target.name}` : `Deploy ${entry.data.value?.name ?? 'app'}` }}</Button>
+          <Button type="submit" size="lg" :disabled="deploy.isPending.value || noOwn">{{ deploy.isPending.value ? 'Creating the app...' : target ? `Deploy to ${target.name}` : `Deploy ${entry.data.value?.name ?? 'app'}` }}</Button>
           <Button as-child variant="ghost" size="lg" :disabled="deploy.isPending.value"><RouterLink :to="target ? projectRoute(target.id) : { name: 'ready-made' }">Cancel</RouterLink></Button>
         </div>
       </form>

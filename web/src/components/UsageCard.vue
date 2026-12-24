@@ -48,7 +48,7 @@ const barText = computed(() => {
 </script>
 
 <template>
-  <Card :class="openLabel && 'relative transition-[border-color,box-shadow] hover:border-foreground/20 hover:shadow-raised has-focus-visible:ring-2 has-focus-visible:ring-ring'">
+  <Card :class="openLabel && 'relative transition-shadow hover:shadow-raised has-focus-visible:ring-2 has-focus-visible:ring-ring'">
     <!-- Covers the card, so the whole card opens the details. -->
     <button
       v-if="openLabel"

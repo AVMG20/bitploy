@@ -314,7 +314,7 @@ const remove = useMutation({
             {{ root }}
           </button>
           <template v-for="(c, i) in crumbs" :key="c.path">
-            <ChevronRight class="size-3.5 text-muted-foreground/60" aria-hidden="true" />
+            <ChevronRight class="size-3.5 text-muted-foreground" aria-hidden="true" />
             <button
               type="button"
               class="rounded-md px-1.5 py-0.5 font-mono transition-colors hover:bg-muted hover:text-foreground disabled:hover:bg-transparent"
@@ -331,7 +331,7 @@ const remove = useMutation({
         <EmptyState v-if="!list.items.length" :icon="Folder" title="This folder is empty." description="Upload a file or drop one here." />
         <div v-else class="overflow-hidden rounded-lg border transition-opacity" :class="loadingFolder && 'opacity-60'">
           <Table>
-            <TableHeader class="bg-muted/40 dark:bg-white/[0.015]">
+            <TableHeader class="bg-muted/40">
               <TableRow class="hover:bg-transparent">
                 <TableHead>Name</TableHead>
                 <TableHead class="text-right">Size</TableHead>
@@ -349,13 +349,13 @@ const remove = useMutation({
                     :disabled="loadingFolder"
                     @click="path = child(f.name)"
                   >
-                    <component :is="icon(f)" class="size-4 shrink-0" :class="off(f) ? 'text-muted-foreground/60' : 'text-muted-foreground'" :title="off(f) ? 'Left out of backups' : undefined" />
+                    <component :is="icon(f)" class="size-4 shrink-0" :class="off(f) ? 'text-muted-foreground' : 'text-muted-foreground'" :title="off(f) ? 'Left out of backups' : undefined" />
                     <span class="min-w-0 font-mono text-[13px] break-all" :class="off(f) && 'font-normal'">{{ f.name }}</span>
                     <span v-if="off(f)" class="sr-only">(left out of backups)</span>
                   </button>
                   <span v-else class="flex items-center gap-2.5">
                     <Database v-if="isDatabase(f) && !off(f)" class="size-4 shrink-0 text-primary-text" />
-                    <component :is="icon(f)" v-else class="size-4 shrink-0" :class="off(f) ? 'text-muted-foreground/60' : 'text-muted-foreground'" :title="off(f) ? 'Left out of backups' : undefined" />
+                    <component :is="icon(f)" v-else class="size-4 shrink-0" :class="off(f) ? 'text-muted-foreground' : 'text-muted-foreground'" :title="off(f) ? 'Left out of backups' : undefined" />
                     <span class="min-w-0 font-mono text-[13px] break-all">{{ f.name }}</span>
                     <span v-if="f.type === 'symlink'" class="shrink-0 text-xs text-muted-foreground">link</span>
                     <span v-else-if="f.type === 'other'" class="shrink-0 text-xs text-muted-foreground">special</span>

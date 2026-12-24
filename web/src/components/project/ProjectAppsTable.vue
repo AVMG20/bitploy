@@ -43,10 +43,10 @@ const rows = computed(() => {
 
 <template>
   <!-- Wide as a table needs: a phone scrolls it sideways. -->
-  <div class="overflow-x-auto rounded-xl border bg-card shadow-card" data-testid="project-apps-table">
+  <div class="sheet overflow-x-auto" data-testid="project-apps-table">
     <Table :class="showVisitors ? 'min-w-[620px]' : 'min-w-[520px]'">
       <TableHeader>
-        <TableRow class="bg-muted/40 hover:bg-muted/40 dark:bg-white/[0.02] dark:hover:bg-white/[0.02]">
+        <TableRow class="hover:bg-transparent">
           <SortableHead class="pl-4" label="App" :active="sort.key.value === 'name'" :desc="sort.desc.value" @sort="sort.toggle('name')" />
           <SortableHead label="Status" :active="sort.key.value === 'status'" :desc="sort.desc.value" @sort="sort.toggle('status')" />
           <TableHead>Reached at</TableHead>

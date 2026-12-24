@@ -148,10 +148,10 @@ const submitLimits = form.handleSubmit((v) => {
               type="button"
               role="radio"
               :aria-checked="mode === m.value"
-              :class="cn('flex items-start gap-3 rounded-lg border p-3.5 text-left transition-colors outline-none hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring/50', mode === m.value && 'border-foreground/60 bg-muted/50 hover:bg-muted/50')"
+              :class="cn('flex items-start gap-3 rounded-lg border p-3.5 text-left transition-colors outline-none hover:bg-muted/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring', mode === m.value && 'border-foreground/60 bg-muted/50 hover:bg-muted/50')"
               @click="mode = m.value"
             >
-              <span :class="cn('mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border', mode === m.value ? 'border-foreground' : 'border-muted-foreground/50')">
+              <span :class="cn('mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border', mode === m.value ? 'border-primary' : 'border-muted-foreground/50')">
                 <span v-if="mode === m.value" class="size-2 rounded-full bg-foreground" />
               </span>
               <span class="grid gap-0.5">

@@ -24,7 +24,7 @@ const emit = defineEmits<{ toggle: [type: string, on: boolean] }>()
       <span class="grid min-w-0 gap-0.5">
         <span class="flex flex-wrap items-center gap-2 text-[13px] font-medium">
           {{ e.label }}
-          <span v-if="e.emergency" class="inline-flex h-5 items-center rounded-full border border-destructive/30 bg-destructive/8 px-2 text-[11px] font-medium text-destructive">{{ mark }}</span>
+          <span v-if="e.emergency" class="inline-flex h-5 items-center rounded-full bg-destructive/8 px-2 text-[11px] font-medium text-destructive">{{ mark }}</span>
         </span>
         <span v-if="e.description" class="text-xs text-muted-foreground">{{ e.description }}</span>
       </span>

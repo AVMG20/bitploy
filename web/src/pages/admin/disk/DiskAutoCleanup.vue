@@ -162,7 +162,7 @@ function stepLine(r: DiskCleanupRun): string {
       :destructive="runDestructive"
       @confirm="run.mutate()"
     >
-      <ol class="grid gap-1 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
+      <ol class="grid gap-1 rounded-lg bg-muted px-3 py-2 text-sm">
         <li v-for="(k, i) in chosen" :key="k" class="flex items-center gap-2">
           <span class="w-4 text-xs text-muted-foreground tabular-nums">{{ i + 1 }}</span>
           <span class="flex-1">{{ CLEANUPS[k].title }}</span>

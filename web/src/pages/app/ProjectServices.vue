@@ -32,7 +32,7 @@ const dep = computed(() => props.app.current_deployment)
 
 <template>
   <div class="grid gap-6">
-    <div class="grid grid-cols-2 overflow-hidden rounded-xl border bg-card shadow-card lg:grid-cols-4">
+    <div class="sheet grid grid-cols-2 overflow-hidden lg:grid-cols-4">
       <div class="grid content-start gap-3 border-b px-5 py-4 lg:border-b-0">
         <p class="text-[13px] font-medium text-muted-foreground">Services</p>
         <p class="flex items-baseline gap-1.5 tabular-nums">
@@ -79,7 +79,7 @@ const dep = computed(() => props.app.current_deployment)
       </div>
     </section>
 
-    <div v-if="dep" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card px-5 py-3.5 text-sm shadow-card">
+    <div v-if="dep" class="sheet flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 text-sm">
       <p class="min-w-0 text-muted-foreground">
         <span class="font-medium text-foreground">{{ versionLabel(dep.seq) }}</span> is live, deployed <RelativeTime :date="dep.finished_at ?? dep.queued_at" />.
       </p>

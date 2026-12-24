@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
-import { ArrowUpRight, Moon, Network, Play, Plus, Settings, Settings2, Square, Users, Variable } from 'lucide-vue-next'
+import { ArrowUpRight, Moon, Play, Plus, Settings2, Square, Users } from 'lucide-vue-next'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import CopyForAiButton from '@/components/CopyForAiButton.vue'
 import EmptyState from '@/components/EmptyState.vue'
@@ -11,7 +11,8 @@ import QueryError from '@/components/QueryError.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import PageActions from '@/components/shell/PageActions.vue'
+import SectionNav from '@/components/shell/SectionNav.vue'
 import { keys, useActiveBuilds } from '@/composables/queries'
 import { openAdd } from '@/composables/useAddToProject'
 import { useProjectData } from '@/composables/useProjectData'
@@ -22,8 +23,9 @@ import { toastError, toastLoading } from '@/lib/notify'
 import { aliasOf, isPublicApp, mainApp, ownerName, projectHealth, projectHealthText, projectUsage } from '@/lib/projects'
 import type { ProjectPowerResult } from '@/lib/types'
 
-// A project: its name and health on top, then the canvas of its apps, the
-// variables and connections of all of them, and its settings.
+// A project: its apps (on a map or in a list), the variables and connections
+// of all of them, its people and its settings. The sections and the actions
+// sit in the header; the name and the facts are on the first section.
 const props = defineProps<{ projectId: string }>()
 const route = useRoute()
 const { list, project, fallback, apps, links, roleOf } = useProjectData(() => props.projectId)
@@ -41,12 +43,14 @@ watch(
   { immediate: true, flush: 'post' },
 )
 
-const TABS = [
-  { name: 'project', label: 'Map', icon: Network },
-  { name: 'project-variables', label: 'Shared variables', icon: Variable },
-  { name: 'project-members', label: 'People', icon: Users },
-  { name: 'project-settings', label: 'Settings', icon: Settings },
-]
+const sections = computed(() =>
+  [
+    { key: 'project', label: 'Apps' },
+    { key: 'project-variables', label: 'Shared variables' },
+    { key: 'project-members', label: 'People' },
+    { key: 'project-settings', label: 'Settings' },
+  ].map((t) => ({ ...t, to: { name: t.key, params: { projectId: props.projectId } } })),
+)
 
 // Start all / stop all. Stop all asks first (visitors see the stopped page);
 // start all starts the databases first, the server keeps that order.
@@ -111,13 +115,29 @@ const projectForAi = computed(() => {
     </EmptyState>
 
     <template v-else>
-      <PageHeader :title="project.name">
+      <SectionNav v-if="!fallback" label="Project" :items="sections" :current="String(route.name)" />
+      <PageActions>
+        <template v-if="canPower">
+          <Button v-if="startableCount" variant="outline" size="sm" :disabled="power.isPending.value" data-testid="project-start-all" @click="power.mutate(true)">
+            <Play /> {{ power.isPending.value && power.variables.value ? 'Starting...' : 'Start all' }}
+          </Button>
+          <Button v-if="runningCount" variant="ghost" size="sm" class="text-muted-foreground" :disabled="power.isPending.value" data-testid="project-stop-all" @click="confirmStop = true">
+            <Square /> {{ power.isPending.value && !power.variables.value ? 'Stopping...' : 'Stop all' }}
+          </Button>
+        </template>
+        <CopyForAiButton v-if="apps.length" :text="projectForAi" size="sm" variant="ghost" class="text-muted-foreground" />
+        <Button v-if="fallback && main" variant="outline" size="sm" as-child><RouterLink :to="appRoute(main, 'app-settings')"><Settings2 /> Settings</RouterLink></Button>
+        <Button size="sm" class="max-lg:ml-auto" :disabled="fallback" :title="fallback ? 'This server keeps one app per project.' : undefined" @click="openAdd(project.id)"><Plus /> Add</Button>
+      </PageActions>
+
+      <h1 v-if="route.name !== 'project'" class="sr-only">{{ project.name }}: {{ route.meta.title }}</h1>
+      <PageHeader v-else :title="project.name">
         <template v-if="health.total" #badges>
           <StatusBadge :label="projectHealthText(apps)" :tone="appStatusInfo(health.status).tone" :pulse="phaseOf(apps) ? true : undefined" />
         </template>
         <template v-if="apps.length" #meta>
-          <a v-if="main && isPublicApp(main)" :href="main.url" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-medium text-foreground hover:underline">
-            {{ hostOf(main.url) }} <ArrowUpRight class="size-3.5 text-muted-foreground" />
+          <a v-if="main && isPublicApp(main)" :href="main.url" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 font-medium text-primary-text hover:underline">
+            {{ hostOf(main.url) }} <ArrowUpRight class="size-3.5" />
           </a>
           <span v-else>No web address yet</span>
           <span class="tabular-nums">{{ apps.length === 1 ? '1 app' : `${apps.length} apps` }}<template v-if="usage.memoryMB">, {{ formatMB(usage.memoryMB) }} reserved</template></span>
@@ -125,35 +145,7 @@ const projectForAi = computed(() => {
           <span v-else-if="project.member_count" class="inline-flex items-center gap-1"><Users class="size-3.5" aria-hidden="true" /> You and {{ project.member_count === 1 ? '1 other' : `${project.member_count} others` }}</span>
           <span v-if="project.sleep_after_hours && !project.asleep" class="inline-flex items-center gap-1" data-testid="project-sleep-note"><Moon class="size-3.5" aria-hidden="true" /> Sleeps after {{ project.sleep_after_hours }} {{ project.sleep_after_hours === 1 ? 'hour' : 'hours' }} unused</span>
         </template>
-        <template v-if="canPower">
-          <Button v-if="startableCount" variant="outline" size="lg" class="px-3" :disabled="power.isPending.value" data-testid="project-start-all" @click="power.mutate(true)">
-            <Play /> {{ power.isPending.value && power.variables.value ? 'Starting...' : 'Start all' }}
-          </Button>
-          <Button v-if="runningCount" variant="outline" size="lg" class="px-3" :disabled="power.isPending.value" data-testid="project-stop-all" @click="confirmStop = true">
-            <Square /> {{ power.isPending.value && !power.variables.value ? 'Stopping...' : 'Stop all' }}
-          </Button>
-        </template>
-        <CopyForAiButton v-if="apps.length" :text="projectForAi" size="lg" class="px-3" />
-        <Button v-if="fallback && main" variant="outline" size="lg" class="px-3" as-child><RouterLink :to="appRoute(main, 'app-settings')"><Settings2 /> Settings</RouterLink></Button>
-        <Button size="lg" class="px-3" :disabled="fallback" :title="fallback ? 'This server keeps one app per project.' : undefined" @click="openAdd(project.id)"><Plus /> Add</Button>
       </PageHeader>
-
-      <Tabs v-if="!fallback" :model-value="String(route.name)" class="min-w-0">
-        <div class="overflow-x-auto overflow-y-hidden border-b [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <!-- Underline tabs: the active one gets a 2px bar of ink on the border. -->
-          <TabsList variant="line" class="h-auto gap-6 p-0 group-data-horizontal/tabs:h-auto data-[variant=line]:group-data-horizontal/tabs:h-auto">
-            <TabsTrigger
-              v-for="t in TABS"
-              :key="t.name"
-              :value="t.name"
-              as-child
-              class="h-auto flex-none gap-2 rounded-none border-0 px-1 pt-1 pb-3 text-sm font-medium text-muted-foreground hover:text-foreground focus-visible:rounded-md focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none data-active:text-foreground dark:text-muted-foreground group-data-horizontal/tabs:after:bottom-0 group-data-horizontal/tabs:after:h-0.5 [&_svg]:text-muted-foreground data-active:[&_svg]:text-foreground"
-            >
-              <RouterLink :to="{ name: t.name, params: { projectId: project.id } }"><component :is="t.icon" class="size-4" aria-hidden="true" /> {{ t.label }}</RouterLink>
-            </TabsTrigger>
-          </TabsList>
-        </div>
-      </Tabs>
 
       <RouterView :project-id="project.id" />
 

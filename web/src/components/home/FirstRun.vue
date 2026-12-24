@@ -26,7 +26,7 @@ const sentence = computed(() => {
     </header>
 
     <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <section class="overflow-hidden rounded-xl border bg-card shadow-card" aria-labelledby="first-run-title">
+      <section class="sheet overflow-hidden" aria-labelledby="first-run-title">
         <div class="flex items-center justify-between gap-4 px-5 pt-4 pb-3.5">
           <div>
             <h2 id="first-run-title" class="text-[15px] font-semibold tracking-tight">Get started</h2>
@@ -39,7 +39,7 @@ const sentence = computed(() => {
 
         <ol class="divide-y border-t">
           <li class="flex items-center gap-3.5 px-5 py-3.5">
-            <span class="flex size-7 shrink-0 items-center justify-center rounded-full border border-success/30 bg-success/8 text-success"><Check class="size-3.5" aria-hidden="true" /></span>
+            <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-success/8 text-success"><Check class="size-3.5" aria-hidden="true" /></span>
             <div class="text-sm text-muted-foreground line-through decoration-muted-foreground/40">Make your account</div>
           </li>
 
@@ -78,9 +78,9 @@ const sentence = computed(() => {
       </section>
 
       <div class="grid content-start gap-4">
-        <section class="rounded-xl border bg-card px-5 py-4 shadow-card">
+        <section class="sheet px-5 py-4">
           <h2 class="text-[13px] font-medium text-muted-foreground">How it fits together</h2>
-          <div class="mt-3 rounded-lg border border-dashed bg-muted/30 p-3 dark:bg-white/[0.02]">
+          <div class="mt-3 rounded-lg bg-muted p-3">
             <div class="flex items-center gap-1.5 text-xs text-muted-foreground">
               <FolderClosed class="size-3.5" aria-hidden="true" />Project <span class="font-medium text-foreground">Shop</span>
             </div>
@@ -104,8 +104,8 @@ const sentence = computed(() => {
           </p>
         </section>
 
-        <section v-if="sentence" class="flex gap-3 rounded-xl border bg-card px-5 py-4 shadow-card">
-          <span class="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground"><Gauge class="size-4" aria-hidden="true" /></span>
+        <section v-if="sentence" class="sheet flex gap-3 px-5 py-4">
+          <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><Gauge class="size-4" aria-hidden="true" /></span>
           <div class="min-w-0">
             <h2 class="text-sm font-medium">What you can run</h2>
             <p class="mt-0.5 text-[13px] text-muted-foreground">{{ sentence }}</p>

@@ -500,7 +500,7 @@ const remove = useMutation({
         <button
           v-if="searchText"
           type="button"
-          class="absolute top-1/2 right-1.5 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+          class="absolute top-1/2 right-1.5 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           aria-label="Clear search"
           @click="clearSearch"
         >
@@ -535,7 +535,7 @@ const remove = useMutation({
       </span>
     </p>
 
-    <form v-if="showFilters" class="grid gap-2 rounded-xl border bg-muted/30 p-3 dark:bg-white/[0.02]" @submit.prevent="(apply(), (showFilters = false))">
+    <form v-if="showFilters" class="grid gap-2 rounded-xl bg-muted p-3" @submit.prevent="(apply(), (showFilters = false))">
       <Toolbar v-for="d in drafts" :key="d.id">
         <Select v-model="d.column">
           <SelectTrigger class="w-40 bg-card text-[13px]" aria-label="Column"><SelectValue /></SelectTrigger>

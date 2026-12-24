@@ -83,7 +83,7 @@ function serviceState(d: Deployment, s: DeploymentService) {
 <template>
   <div class="grid gap-4">
     <QueryError v-if="list.isError.value" :error="list.error.value" @retry="list.refetch()" />
-    <div v-else-if="list.isPending.value" class="grid divide-y overflow-hidden rounded-xl border bg-card shadow-card">
+    <div v-else-if="list.isPending.value" class="sheet grid divide-y overflow-hidden">
       <div v-for="i in 3" :key="i" class="grid gap-2.5 px-5 py-4">
         <Skeleton class="h-5 w-56 max-w-full" />
         <Skeleton class="h-4 w-80 max-w-full" />
@@ -98,7 +98,7 @@ function serviceState(d: Deployment, s: DeploymentService) {
       <UploadVersionButton v-if="app.data.value && !app.data.value.git_source && !app.data.value.catalog_id" :slug="slug" variant="default" label="Upload files" />
       <Button as-child variant="outline"><RouterLink to="/connect">Connect your AI assistant</RouterLink></Button>
     </EmptyState>
-    <div v-else class="divide-y overflow-hidden rounded-xl border bg-card shadow-card">
+    <div v-else class="sheet divide-y overflow-hidden">
       <article v-for="d in list.data.value" :key="d.id" class="grid gap-2.5 px-5 py-4">
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
           <span class="text-sm font-semibold tracking-tight">{{ versionLabel(d.seq) }}</span>
@@ -121,8 +121,8 @@ function serviceState(d: Deployment, s: DeploymentService) {
         <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
           <span>{{ describeSource(d, app.data.value, list.data.value) }}</span>
           <span v-if="d.commit_sha" class="min-w-0">
-            <a v-if="commitUrl(app.data.value, d.commit_sha)" :href="commitUrl(app.data.value, d.commit_sha)" target="_blank" rel="noopener noreferrer" class="rounded-md border bg-muted/50 px-1.5 py-0.5 font-mono text-xs text-foreground hover:border-foreground/20">{{ shortSha(d.commit_sha) }}</a>
-            <span v-else class="rounded-md border bg-muted/50 px-1.5 py-0.5 font-mono text-xs">{{ shortSha(d.commit_sha) }}</span>
+            <a v-if="commitUrl(app.data.value, d.commit_sha)" :href="commitUrl(app.data.value, d.commit_sha)" target="_blank" rel="noopener noreferrer" class="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground hover:bg-accent">{{ shortSha(d.commit_sha) }}</a>
+            <span v-else class="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs">{{ shortSha(d.commit_sha) }}</span>
             <span v-if="d.commit_message" class="ml-2 text-foreground/85">{{ d.commit_message }}</span>
           </span>
         </div>

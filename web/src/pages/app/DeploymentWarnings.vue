@@ -30,8 +30,8 @@ const summary = computed(() => {
 <template>
   <details
     v-if="collapsed"
-    class="group overflow-hidden rounded-lg border"
-    :class="warnCount ? 'border-warning/30 bg-warning/5' : 'bg-muted/30'"
+    class="group overflow-hidden rounded-lg"
+    :class="warnCount ? 'bg-warning/12' : 'bg-muted'"
     :open="startOpen || undefined"
   >
     <summary
@@ -50,7 +50,7 @@ const summary = computed(() => {
           <RouterLink
             v-if="w.code === 'after_deploy_failed'"
             :to="{ name: 'app-settings', params: { slug }, hash: '#deploy-commands' }"
-            class="ml-1 font-medium text-foreground underline underline-offset-2"
+            class="ml-1 font-medium text-primary-text underline underline-offset-2"
           >
             Change the deploy commands
           </RouterLink>
@@ -58,7 +58,7 @@ const summary = computed(() => {
       </li>
     </ul>
   </details>
-  <ul v-else class="grid gap-1.5 text-[13px]">
+  <ul v-else class="grid gap-1.5 text-sm">
     <li v-for="(w, i) in sorted" :key="i" class="flex gap-2" :class="w.severity === 'info' ? 'text-muted-foreground' : 'text-foreground/90'">
       <Info v-if="w.severity === 'info'" class="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
       <TriangleAlert v-else class="mt-0.5 size-3.5 shrink-0 text-warning-text" aria-hidden="true" />
@@ -67,7 +67,7 @@ const summary = computed(() => {
         <RouterLink
           v-if="w.code === 'after_deploy_failed'"
           :to="{ name: 'app-settings', params: { slug }, hash: '#deploy-commands' }"
-          class="ml-1 font-medium text-foreground underline underline-offset-2"
+          class="ml-1 font-medium text-primary-text underline underline-offset-2"
         >
           Change the deploy commands
         </RouterLink>

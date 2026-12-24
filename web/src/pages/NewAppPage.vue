@@ -95,7 +95,7 @@ const slugClash = computed(() => {
   if (!addressEdited.value || !s || !takenSlugs.value.has(s)) return null
   return { app: myApps.data.value?.find((a) => a.slug === s) ?? null, free: freeSlug(s, takenSlugs.value) }
 })
-// A project of the same name makes two of them in the sidebar.
+// A project of the same name makes two of them in the list.
 const sameNameProject = computed(() => {
   const n = (form.values.name ?? '').trim().toLowerCase()
   if (intoProject.value || fallback.value || !n) return null
@@ -556,24 +556,24 @@ const submit = form.handleSubmit(run)
           role="radio"
           :aria-checked="road === r.id"
           :data-testid="`road-${r.id}`"
-          class="group relative flex gap-3.5 rounded-xl border bg-card px-4 py-4 text-left shadow-card transition-[border-color,box-shadow,background-color] hover:border-foreground/20 hover:shadow-raised focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none aria-checked:border-foreground/60 aria-checked:bg-muted/50 aria-checked:ring-1 aria-checked:ring-foreground/50 dark:aria-checked:bg-white/[0.04]"
+          class="sheet group relative flex gap-3.5 px-4 py-4 text-left transition-[border-color,box-shadow,background-color] hover:shadow-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-checked:border-primary/70 aria-checked:bg-muted/50 aria-checked:ring-1 aria-checked:ring-primary/70 dark:aria-checked:bg-white/[0.04]"
           @click="chooseRoad(r.id)"
         >
           <span
             class="flex size-9 shrink-0 items-center justify-center rounded-lg border"
-            :class="r.id === 'ai' ? 'border-brand/30 bg-brand/10 text-primary-text' : 'bg-muted/50 text-muted-foreground group-aria-checked:text-foreground'"
+            :class="r.id === 'ai' ? 'bg-brand/10 text-primary-text' : 'bg-muted/50 text-muted-foreground group-aria-checked:text-foreground'"
           >
             <component :is="r.icon" class="size-4" />
           </span>
           <span class="grid min-w-0 flex-1 gap-1 pr-6">
             <span class="flex flex-wrap items-center gap-2 text-sm font-semibold tracking-tight">
               {{ r.title }}
-              <span v-if="r.id === 'ai'" class="rounded-full border border-brand/30 bg-brand/10 px-2 text-[11px] leading-5 font-medium text-primary-text">Easiest</span>
+              <span v-if="r.id === 'ai'" class="rounded-full bg-brand/10 px-2 text-[11px] leading-5 font-medium text-primary-text">Easiest</span>
             </span>
             <span class="text-[13px] text-muted-foreground">{{ r.text }}</span>
           </span>
           <span
-            class="absolute top-4 right-4 flex size-4 items-center justify-center rounded-full border transition-colors group-aria-checked:border-foreground group-aria-checked:bg-foreground"
+            class="absolute top-4 right-4 flex size-4 items-center justify-center rounded-full border transition-colors group-aria-checked:border-primary group-aria-checked:bg-primary"
             aria-hidden="true"
           >
             <span class="size-1.5 rounded-full bg-background opacity-0 group-aria-checked:opacity-100" />
@@ -592,7 +592,7 @@ const submit = form.handleSubmit(run)
                 <div class="pt-1 text-sm font-semibold tracking-tight">Add bitploy to your assistant</div>
                 <div class="flex flex-wrap items-center gap-2 text-[13px]">
                   <template v-if="connectToken">
-                    <span class="inline-flex items-center gap-1.5 rounded-full border border-success/30 bg-success/8 px-2 py-0.5 text-xs font-medium text-success"><KeyRound class="size-3.5" /> A token is filled in below.</span>
+                    <span class="inline-flex items-center gap-1.5 rounded-full bg-success/8 px-2 py-0.5 text-xs font-medium text-success"><KeyRound class="size-3.5" /> A token is filled in below.</span>
                     <Button type="button" size="sm" variant="ghost" class="text-muted-foreground" @click="rememberToken('')">Forget it</Button>
                   </template>
                   <template v-else>
@@ -616,7 +616,7 @@ const submit = form.handleSubmit(run)
             </li>
             <li class="relative flex gap-4">
               <span
-                :class="['relative z-[1] grid size-7 shrink-0 place-items-center rounded-full text-xs font-medium tabular-nums', arrived ? 'border border-success/30 bg-success/8 text-success' : 'border bg-card text-muted-foreground']"
+                :class="['relative z-[1] grid size-7 shrink-0 place-items-center rounded-full text-xs font-medium tabular-nums', arrived ? 'bg-success/8 text-success' : 'border bg-card text-muted-foreground']"
               >
                 <Check v-if="arrived" class="size-3.5" />
                 <template v-else>3</template>
@@ -626,7 +626,7 @@ const submit = form.handleSubmit(run)
                 <RouterLink
                   v-if="arrived"
                   :to="arrived.p.apps.length > 1 ? projectRoute(arrived.p.id) : appRoute(arrived.a)"
-                  class="flex items-center gap-2.5 rounded-lg border border-success/30 bg-success/8 px-3 py-2.5 text-[13px] transition-colors hover:bg-success/12"
+                  class="flex items-center gap-2.5 rounded-lg bg-success/8 px-3 py-2.5 text-[13px] transition-colors hover:bg-success/12"
                   role="status"
                   data-testid="road-ai-arrived"
                 >
@@ -634,7 +634,7 @@ const submit = form.handleSubmit(run)
                   <span class="min-w-0 flex-1 truncate"><span class="font-medium">{{ arrived.a.name }}</span> arrived. Open it.</span>
                   <ArrowRight class="size-4 shrink-0" />
                 </RouterLink>
-                <p v-else class="flex items-center gap-2.5 rounded-lg border border-dashed bg-muted/40 px-3 py-2.5 text-[13px] text-muted-foreground" role="status">
+                <p v-else class="flex items-center gap-2.5 rounded-lg bg-muted px-3 py-2.5 text-[13px] text-muted-foreground" role="status">
                   <LoaderCircle class="size-4 shrink-0 animate-spin motion-reduce:animate-none" /> Waiting for your assistant to put something online...
                 </p>
                 <p class="text-xs text-muted-foreground">More about this on the <RouterLink :to="{ name: 'connect' }" class="font-medium text-foreground underline-offset-4 hover:underline">Connect page</RouterLink>.</p>
@@ -648,21 +648,21 @@ const submit = form.handleSubmit(run)
       <div v-else class="grid gap-3" data-testid="road-self">
         <RouterLink
           :to="readyMadeTo"
-          class="group flex items-center gap-3.5 rounded-xl border bg-card px-4 py-3.5 shadow-card transition-[border-color,box-shadow] hover:border-foreground/20 hover:shadow-raised focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          class="sheet group flex items-center gap-3.5 px-4 py-3.5 transition-shadow hover:shadow-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           data-testid="start-ready-made"
         >
-          <span class="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground group-hover:text-foreground"><LayoutGrid class="size-4" /></span>
+          <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground group-hover:text-foreground"><LayoutGrid class="size-4" /></span>
           <span class="grid min-w-0 flex-1 gap-0.5">
             <span class="text-sm font-medium">A ready-made app</span>
             <span class="text-[13px] text-muted-foreground">Uptime Kuma, Vaultwarden, n8n, Ghost and more, with their database.</span>
           </span>
-          <ChevronRight class="size-4 shrink-0 text-muted-foreground/60 transition-[translate,color] group-hover:translate-x-0.5 group-hover:text-foreground" />
+          <ChevronRight class="size-4 shrink-0 text-muted-foreground transition-[translate,color] group-hover:translate-x-0.5 group-hover:text-foreground" />
         </RouterLink>
         <!-- GitHub connected: the repositories, right here. -->
         <Card v-if="canPick" data-testid="start-github">
           <CardContent class="grid gap-4">
             <div class="flex items-start gap-3">
-              <span class="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-muted/50"><Github class="size-4" /></span>
+              <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted"><Github class="size-4" /></span>
               <span class="grid gap-0.5">
                 <span class="flex flex-wrap items-center gap-2 text-sm font-semibold tracking-tight">
                   A GitHub repository
@@ -676,21 +676,21 @@ const submit = form.handleSubmit(run)
         <button
           v-else
           type="button"
-          class="group flex items-center gap-3.5 rounded-xl border bg-card px-4 py-3.5 text-left shadow-card transition-[border-color,box-shadow] hover:border-foreground/20 hover:shadow-raised focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          class="sheet group flex items-center gap-3.5 px-4 py-3.5 text-left transition-shadow hover:shadow-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           @click="pick('github')"
         >
-          <span class="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground group-hover:text-foreground"><Github class="size-4" /></span>
+          <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground group-hover:text-foreground"><Github class="size-4" /></span>
           <span class="grid min-w-0 flex-1 gap-0.5">
             <span class="text-sm font-medium">A GitHub repository</span>
             <span class="text-[13px] text-muted-foreground">It goes live again on every push.</span>
           </span>
-          <ChevronRight class="size-4 shrink-0 text-muted-foreground/60 transition-[translate,color] group-hover:translate-x-0.5 group-hover:text-foreground" />
+          <ChevronRight class="size-4 shrink-0 text-muted-foreground transition-[translate,color] group-hover:translate-x-0.5 group-hover:text-foreground" />
         </button>
 
         <SourceDropZone v-model="dropped" />
 
         <details class="group/more mt-1 text-sm">
-          <summary class="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md text-[13px] font-medium text-muted-foreground select-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none [&::-webkit-details-marker]:hidden">
+          <summary class="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md text-[13px] font-medium text-muted-foreground select-none hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
             <ChevronRight class="size-4 shrink-0 transition-transform group-open/more:rotate-90" aria-hidden="true" />
             More ways: a Dockerfile, a compose file, a Docker image{{ !intoProject && !fallback ? ', an empty project' : '' }}
           </summary>
@@ -700,20 +700,20 @@ const submit = form.handleSubmit(run)
                 v-for="t in TILES"
                 :key="t.id"
                 type="button"
-                class="group flex items-start gap-3 rounded-xl border bg-card px-4 py-3.5 text-left shadow-card transition-[border-color,box-shadow] hover:border-foreground/20 hover:shadow-raised focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                class="sheet group flex items-start gap-3 px-4 py-3.5 text-left transition-shadow hover:shadow-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 @click="pick(t.id)"
               >
-                <span class="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground group-hover:text-foreground"><component :is="t.icon" class="size-4" /></span>
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground group-hover:text-foreground"><component :is="t.icon" class="size-4" /></span>
                 <span class="grid min-w-0 gap-0.5">
                   <span class="text-sm font-medium">{{ t.title }}</span>
                   <span class="text-[13px] text-muted-foreground">{{ t.text }}</span>
                 </span>
               </button>
             </div>
-            <div v-if="!intoProject && !fallback && projects.data.value" class="rounded-xl border border-dashed bg-card/50 px-4 py-3.5">
+            <div v-if="!intoProject && !fallback && projects.data.value" class="sheet px-4 py-3.5">
               <div v-if="!emptyOpen" class="flex flex-wrap items-center justify-between gap-3">
                 <span class="flex items-center gap-3">
-                  <span class="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground"><FolderPlus class="size-4" /></span>
+                  <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><FolderPlus class="size-4" /></span>
                   <span class="grid gap-0.5">
                     <span class="text-sm font-medium">Empty project</span>
                     <span class="text-[13px] text-muted-foreground">Add apps and databases to it later.</span>
@@ -741,7 +741,7 @@ const submit = form.handleSubmit(run)
         <CardContent class="grid gap-4">
           <div class="flex items-center justify-between gap-3">
             <span class="flex min-w-0 items-center gap-2.5">
-              <span class="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground"><component :is="SOURCE_ICON[source]" class="size-4" /></span>
+              <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><component :is="SOURCE_ICON[source]" class="size-4" /></span>
               <Label class="text-[15px] font-semibold tracking-tight">{{ SOURCE_LABEL[source] }}</Label>
             </span>
             <Button type="button" variant="ghost" size="sm" class="-my-1 h-7 px-2 text-xs text-muted-foreground" :disabled="busy" @click="pickAnother"><ArrowLeft /> Pick another source</Button>
@@ -769,11 +769,11 @@ const submit = form.handleSubmit(run)
                 role="radio"
                 :aria-checked="useUploadCompose === o.value"
                 :disabled="busy"
-                class="group grid gap-1 rounded-lg border bg-card px-3.5 py-3 text-left transition-[border-color,background-color] hover:border-foreground/20 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-60 aria-checked:border-foreground/60 aria-checked:bg-muted/50 aria-checked:ring-1 aria-checked:ring-foreground/50 dark:aria-checked:bg-white/[0.04]"
+                class="group grid gap-1 rounded-lg border bg-card px-3.5 py-3 text-left transition-[border-color,background-color] hover:border-foreground/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60 aria-checked:border-primary/70 aria-checked:bg-muted/50 aria-checked:ring-1 aria-checked:ring-primary/70 dark:aria-checked:bg-white/[0.04]"
                 @click="useUploadCompose = o.value"
               >
                 <span class="flex items-center gap-2 text-sm font-medium">
-                  <span class="flex size-3.5 shrink-0 items-center justify-center rounded-full border transition-colors" :class="useUploadCompose === o.value && 'border-foreground bg-foreground'" aria-hidden="true">
+                  <span class="flex size-3.5 shrink-0 items-center justify-center rounded-full border transition-colors" :class="useUploadCompose === o.value && 'border-primary bg-primary'" aria-hidden="true">
                     <span v-if="useUploadCompose === o.value" class="size-1.5 rounded-full bg-background" />
                   </span>
                   {{ o.title }}
@@ -788,7 +788,7 @@ const submit = form.handleSubmit(run)
             <div class="grid gap-1.5">
               <div class="flex items-center justify-between gap-3">
                 <Label for="new-docker">Paste it here</Label>
-                <span v-if="pasted.trim()" class="inline-flex items-center gap-1.5 rounded-full border bg-muted/50 px-2 py-0.5 text-[11px] font-medium text-muted-foreground" data-testid="pasted-kind">
+                <span v-if="pasted.trim()" class="inline-flex items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground" data-testid="pasted-kind">
                   <component :is="source === 'compose' ? Boxes : FileCode" class="size-3.5" />
                   {{ source === 'compose' ? 'Compose file: several services' : 'Dockerfile: one container' }}
                 </span>
@@ -815,7 +815,7 @@ const submit = form.handleSubmit(run)
                 <li
                   v-for="(f, i) in findings"
                   :key="i"
-                  :class="['flex items-start gap-2 rounded-lg border px-3 py-2 text-xs', f.severity === 'error' ? 'border-destructive/30 bg-destructive/6 text-destructive' : 'border-warning/35 bg-warning/6 text-warning-text']"
+                  :class="['flex items-start gap-2 rounded-lg border px-3 py-2 text-xs', f.severity === 'error' ? 'bg-destructive/8 text-destructive' : 'bg-warning/12 text-warning-text']"
                 >
                   <TriangleAlert class="mt-0.5 size-3.5 shrink-0" />
                   <span class="min-w-0">
@@ -846,11 +846,11 @@ const submit = form.handleSubmit(run)
                 role="radio"
                 :aria-checked="imagePrivate === o.value"
                 :disabled="busy"
-                class="group grid gap-1 rounded-lg border bg-card px-3.5 py-3 text-left transition-[border-color,background-color] hover:border-foreground/20 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none disabled:opacity-60 aria-checked:border-foreground/60 aria-checked:bg-muted/50 aria-checked:ring-1 aria-checked:ring-foreground/50 dark:aria-checked:bg-white/[0.04]"
+                class="group grid gap-1 rounded-lg border bg-card px-3.5 py-3 text-left transition-[border-color,background-color] hover:border-foreground/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:opacity-60 aria-checked:border-primary/70 aria-checked:bg-muted/50 aria-checked:ring-1 aria-checked:ring-primary/70 dark:aria-checked:bg-white/[0.04]"
                 @click="imagePrivate = o.value"
               >
                 <span class="flex items-center gap-2 text-sm font-medium">
-                  <span class="flex size-3.5 shrink-0 items-center justify-center rounded-full border transition-colors" :class="imagePrivate === o.value && 'border-foreground bg-foreground'" aria-hidden="true">
+                  <span class="flex size-3.5 shrink-0 items-center justify-center rounded-full border transition-colors" :class="imagePrivate === o.value && 'border-primary bg-primary'" aria-hidden="true">
                     <span v-if="imagePrivate === o.value" class="size-1.5 rounded-full bg-background" />
                   </span>
                   <Lock v-if="o.value" class="size-3.5 text-muted-foreground" />
@@ -900,10 +900,10 @@ const submit = form.handleSubmit(run)
                 <FormControl><Input autocapitalize="off" autocomplete="off" spellcheck="false" class="min-w-0" :disabled="busy" v-bind="componentField" /></FormControl>
                 <DomainSelect v-if="!privateApp" v-model="domain" :disabled="busy" />
               </div>
-              <p v-if="privateApp" class="truncate rounded-lg border bg-muted/40 px-3 py-2 text-[13px] text-muted-foreground dark:bg-white/[0.03]">
+              <p v-if="privateApp" class="truncate rounded-lg bg-muted px-3 py-2 text-[13px] text-muted-foreground">
                 <Lock class="mr-1 inline size-3 align-[-1px]" /> Private, at <span class="font-mono text-xs"><span class="font-medium text-foreground">{{ slugify(form.values.name ?? '') || 'name' }}</span>{{ port.trim() ? `:${port.trim()}` : '' }}</span>
               </p>
-              <p v-else class="truncate rounded-lg border bg-muted/40 px-3 py-2 text-[13px] text-muted-foreground dark:bg-white/[0.03]" data-testid="address-preview">
+              <p v-else class="truncate rounded-lg bg-muted px-3 py-2 text-[13px] text-muted-foreground" data-testid="address-preview">
                 {{ addressParts.before }}<span class="font-medium text-foreground">{{ form.values.slug || 'your-app' }}</span>{{ addressParts.after }}
               </p>
               <p v-if="slugClash" class="text-xs text-destructive" data-testid="slug-clash">
@@ -948,7 +948,7 @@ const submit = form.handleSubmit(run)
       </Alert>
 
       <div v-if="source !== 'ready-made'" class="flex flex-wrap items-center gap-3">
-        <Button type="submit" size="lg" class="px-4" :disabled="busy || !sourceReady || !!slugClash">
+        <Button type="submit" size="lg" :disabled="busy || !sourceReady || !!slugClash">
           <LoaderCircle v-if="busy" class="animate-spin motion-reduce:animate-none" />{{ buttonLabel }}
         </Button>
         <Button as-child variant="ghost" size="lg" :disabled="busy"><RouterLink :to="backTo">Cancel</RouterLink></Button>

@@ -27,9 +27,9 @@ const indexSql = computed(() =>
       <h2 class="flex items-baseline gap-2 text-[15px] font-semibold tracking-tight">
         Columns <span class="text-sm font-normal text-muted-foreground tabular-nums">{{ table.columns.length }}</span>
       </h2>
-      <div class="min-w-0 overflow-x-auto rounded-xl border bg-card shadow-card">
+      <div class="sheet min-w-0 overflow-x-auto">
         <Table>
-          <TableHeader class="bg-muted/40 dark:bg-white/[0.02]">
+          <TableHeader class="bg-muted/40">
             <TableRow class="hover:bg-transparent">
               <TableHead>Name</TableHead>
               <TableHead>Type</TableHead>
@@ -70,9 +70,9 @@ const indexSql = computed(() =>
         Indexes <span v-if="table.indexes.length" class="text-sm font-normal text-muted-foreground tabular-nums">{{ table.indexes.length }}</span>
       </h2>
       <p v-if="!table.indexes.length" class="text-[13px] text-muted-foreground">{{ table.type === 'view' ? 'Views have no indexes.' : 'This table has no indexes.' }}</p>
-      <div v-else class="min-w-0 overflow-x-auto rounded-xl border bg-card shadow-card">
+      <div v-else class="sheet min-w-0 overflow-x-auto">
         <Table>
-          <TableHeader class="bg-muted/40 dark:bg-white/[0.02]">
+          <TableHeader class="bg-muted/40">
             <TableRow class="hover:bg-transparent">
               <TableHead>Name</TableHead>
               <TableHead>Columns</TableHead>

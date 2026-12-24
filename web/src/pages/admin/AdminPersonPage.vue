@@ -8,7 +8,6 @@ import { useQuery } from '@tanstack/vue-query'
 import { ArrowLeft } from 'lucide-vue-next'
 import AppStatusBadge from '@/components/AppStatusBadge.vue'
 import EmptyState from '@/components/EmptyState.vue'
-import PageHeader from '@/components/PageHeader.vue'
 import QueryError from '@/components/QueryError.vue'
 import RelativeTime from '@/components/RelativeTime.vue'
 import StatCard from '@/components/StatCard.vue'
@@ -87,8 +86,7 @@ const activityLink = computed(() => ({ name: 'admin', query: { tab: 'audit', q: 
 
 <template>
   <div class="grid min-w-0 grid-cols-1 gap-6">
-    <PageHeader title="Admin" />
-    <AdminTabBar tab="users" page />
+    <AdminTabBar tab="users" />
 
     <div class="flex flex-wrap items-start justify-between gap-3">
       <div class="flex min-w-0 items-start gap-2">
@@ -188,10 +186,10 @@ const activityLink = computed(() => ({ name: 'admin', query: { tab: 'audit', q: 
         <QueryError v-if="apps.isError.value" :error="apps.error.value" @retry="apps.refetch()" />
         <Skeleton v-else-if="apps.isPending.value" class="h-24 w-full" />
         <p v-else-if="!theirApps.length" class="text-sm text-muted-foreground">No apps of their own.</p>
-        <div v-else class="overflow-x-auto rounded-xl border bg-card shadow-card">
+        <div v-else class="sheet overflow-x-auto">
           <Table>
             <TableHeader>
-              <TableRow class="bg-muted/40 hover:bg-muted/40">
+              <TableRow class="hover:bg-transparent">
                 <TableHead>App</TableHead>
                 <TableHead class="hidden sm:table-cell">Project</TableHead>
                 <TableHead>Status</TableHead>
@@ -269,7 +267,7 @@ const activityLink = computed(() => ({ name: 'admin', query: { tab: 'audit', q: 
         <QueryError v-if="activity.isError.value" :error="activity.error.value" @retry="activity.refetch()" />
         <Skeleton v-else-if="activity.isPending.value" class="h-24 w-full" />
         <p v-else-if="!activity.data.value?.length" class="text-sm text-muted-foreground">Nothing in the last 90 days.</p>
-        <ul v-else class="divide-y rounded-xl border bg-card shadow-card">
+        <ul v-else class="sheet divide-y">
           <li v-for="e in activity.data.value" :key="e.id" class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 px-5 py-3 text-sm">
             <span class="min-w-0">
               <span :title="e.action">{{ auditLabel(e.action) }}</span>

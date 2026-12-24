@@ -105,7 +105,7 @@ const days = computed(() => {
       </Button>
     </Toolbar>
     <QueryError v-if="error" :error="error" @retry="emit('refresh')" />
-    <div v-else-if="pending" class="grid gap-5 rounded-xl border bg-card px-5 py-5 shadow-card">
+    <div v-else-if="pending" class="sheet grid gap-5 px-5 py-5">
       <div v-for="i in 5" :key="i" class="flex items-center gap-3.5">
         <Skeleton class="size-7 shrink-0 rounded-full" />
         <div class="grid flex-1 gap-1.5">
@@ -124,16 +124,16 @@ const days = computed(() => {
       >
         <Button variant="outline" @click="search = ''; kind = 'all'">Show everything</Button>
       </EmptyState>
-      <div v-else class="min-w-0 overflow-hidden rounded-xl border bg-card shadow-card">
+      <div v-else class="sheet min-w-0 overflow-hidden">
         <section v-for="(d, di) in days" :key="`${d.key}:${di}`" :aria-label="d.label" :class="di > 0 && 'border-t'">
-          <h2 class="flex items-center justify-between gap-3 bg-muted/40 px-5 py-2 text-xs font-medium text-muted-foreground dark:bg-white/[0.02]">
+          <h2 class="flex items-center justify-between gap-3 px-5 pt-5 pb-1 text-sm font-semibold">
             {{ d.label }}
-            <span class="font-normal tabular-nums">{{ d.rows.length }}</span>
+            <span class="text-xs font-normal text-muted-foreground tabular-nums">{{ d.rows.length }}</span>
           </h2>
-          <ol class="px-5 pt-4 pb-1">
+          <ol class="px-5 pt-3 pb-2">
             <li v-for="(r, i) in d.rows" :key="r.id" class="relative flex gap-3.5 pb-4">
               <span v-if="i < d.rows.length - 1" class="absolute top-8 bottom-0 left-[13px] w-px bg-border" aria-hidden="true" />
-              <span :class="cn('relative z-[1] flex size-7 shrink-0 items-center justify-center rounded-full border bg-card', ACTIVITY_ICON_CLASS[activityTone(r)])">
+              <span :class="cn('relative z-[1] flex size-7 shrink-0 items-center justify-center rounded-full bg-muted', ACTIVITY_ICON_CLASS[activityTone(r)])">
                 <component :is="activityIcon(r)" class="size-3.5" aria-hidden="true" />
               </span>
 
@@ -153,7 +153,7 @@ const days = computed(() => {
                     <RouterLink
                       v-if="r.target.to"
                       :to="r.target.to"
-                      class="inline-flex max-w-full items-center rounded-md border bg-muted/50 px-1.5 py-0.5 text-xs font-medium text-foreground hover:border-foreground/20 hover:bg-accent"
+                      class="inline-flex max-w-full items-center rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium text-foreground hover:bg-accent"
                     >
                       <span class="truncate">{{ r.target.text }}</span>
                     </RouterLink>
@@ -175,7 +175,7 @@ const days = computed(() => {
 
                 <p
                   v-if="r.details.length"
-                  class="mt-1 text-xs text-muted-foreground/90 max-sm:line-clamp-2 max-sm:break-words sm:max-w-2xl sm:truncate"
+                  class="mt-1 text-xs text-muted-foreground max-sm:line-clamp-2 max-sm:break-words sm:max-w-2xl sm:truncate"
                   :title="r.details.join('\n')"
                 >
                   {{ r.details.join(' · ') }}

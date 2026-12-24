@@ -94,10 +94,10 @@ function readyMade() {
               v-for="s in SOURCES"
               :key="s.key"
               type="button"
-              class="group flex items-start gap-3 rounded-xl border bg-card p-3.5 text-left shadow-card transition-[border-color,box-shadow] hover:border-foreground/20 hover:shadow-raised focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+              class="sheet group flex items-start gap-3 p-3.5 text-left transition-shadow hover:shadow-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               @click="go(s.key)"
             >
-              <span class="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground transition-colors group-hover:text-foreground"><component :is="s.icon" class="size-4" /></span>
+              <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground transition-colors group-hover:text-foreground"><component :is="s.icon" class="size-4" /></span>
               <span class="min-w-0">
                 <span class="block text-sm font-medium">{{ s.title }}</span>
                 <span class="mt-0.5 block text-xs text-muted-foreground">{{ s.text }}</span>
@@ -114,7 +114,7 @@ function readyMade() {
               v-for="t in g.items"
               :key="t.id"
               type="button"
-              class="group flex items-start gap-3 rounded-xl border bg-card p-3.5 text-left shadow-card transition-[border-color,box-shadow] hover:border-foreground/20 hover:shadow-raised focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+              class="sheet group flex items-start gap-3 p-3.5 text-left transition-shadow hover:shadow-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               @click="picked = t"
             >
               <ServiceIcon :role="templateRole(t)" :logo="t.id" size="sm" class="mt-0.5" />
@@ -126,7 +126,7 @@ function readyMade() {
                   <span v-if="memLeft !== null && memLeft < t.memory_mb" class="block font-medium text-destructive">You have {{ formatMB(memLeft) }} memory left</span>
                 </span>
               </span>
-              <ChevronRight class="mt-1 size-4 shrink-0 text-muted-foreground/60 group-hover:text-foreground" />
+              <ChevronRight class="mt-1 size-4 shrink-0 text-muted-foreground group-hover:text-foreground" />
             </button>
           </div>
         </section>
@@ -141,15 +141,15 @@ function readyMade() {
         <div class="px-5 pt-6 pb-5">
           <button
             type="button"
-            class="group flex w-full items-center gap-3 rounded-xl border border-dashed p-3.5 text-left transition-colors hover:border-foreground/25 hover:bg-card focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
+            class="group flex w-full items-center gap-3 rounded-xl border border-dashed p-3.5 text-left transition-colors hover:border-foreground/25 hover:bg-card focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             @click="readyMade"
           >
-            <span class="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground"><Boxes class="size-4" /></span>
+            <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><Boxes class="size-4" /></span>
             <span class="min-w-0 flex-1">
               <span class="block text-sm font-medium">Ready-made app</span>
               <span class="mt-0.5 block text-xs text-muted-foreground">Uptime Kuma, Vaultwarden, PocketBase and more, set up for you.</span>
             </span>
-            <ChevronRight class="size-4 shrink-0 text-muted-foreground/60 group-hover:text-foreground" />
+            <ChevronRight class="size-4 shrink-0 text-muted-foreground group-hover:text-foreground" />
           </button>
         </div>
       </template>

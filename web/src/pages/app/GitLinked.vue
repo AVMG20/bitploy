@@ -139,7 +139,7 @@ const statusText = computed(() => props.source.push_message.replace(/\.$/, ''))
     </CardHeader>
     <CardContent class="grid gap-4">
       <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground" aria-hidden="true"><Github class="size-4" /></div>
+        <div class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground" aria-hidden="true"><Github class="size-4" /></div>
         <div class="min-w-0 flex-1 text-sm">
           <a v-if="source.repo_html_url" :href="source.repo_html_url" target="_blank" rel="noopener noreferrer" class="inline-flex max-w-full items-center gap-1 font-medium hover:underline hover:underline-offset-4">
             <span class="truncate">{{ repoName }}</span> <ExternalLink class="size-3.5 shrink-0 text-muted-foreground" />

@@ -12,6 +12,6 @@ const props = defineProps<SkeletonProps>()
 <template>
   <div
     data-slot="skeleton"
-    :class="cn('bg-muted rounded-md animate-pulse', props.class)"
+    :class="cn('rounded-lg bg-foreground/6 motion-safe:animate-pulse', props.class)"
   />
 </template>

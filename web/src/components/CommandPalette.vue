@@ -57,7 +57,7 @@ const listEl = ref<HTMLElement | null>(null)
 const inputEl = ref<HTMLInputElement | null>(null)
 
 const DOT: Record<string, string> = {
-  success: 'bg-success',
+  success: 'bg-brand',
   danger: 'bg-destructive',
   progress: 'bg-foreground',
   warning: 'bg-warning',
@@ -72,6 +72,7 @@ const ADMIN_TABS: [string, string][] = [
   ['invites', 'Invites'],
   ['signups', 'Signups'],
   ['server', 'Server'],
+  ['jobs', 'Jobs'],
   ['apps', 'All apps'],
   ['domains', 'Domains'],
   ['github', 'GitHub'],
@@ -110,9 +111,9 @@ const items = computed<Item[]>(() => {
   if (here) {
     const pk = `project:${here.id}`
     const tabs: [string, string, string][] = [
-      ['project', 'Canvas', 'apps'],
-      ['project-variables', 'Variables', 'env environment connections'],
-      ['project-members', 'Members', 'people invite access'],
+      ['project', 'Apps', 'canvas map list'],
+      ['project-variables', 'Shared variables', 'env environment connections'],
+      ['project-members', 'People', 'members invite access'],
       ['project-settings', 'Settings', 'rename delete'],
     ]
     for (const [name, label, keywords] of tabs) {
@@ -230,7 +231,7 @@ function choose(item: Item | undefined) {
 <template>
   <Dialog v-model:open="paletteOpen">
     <DialogContent
-      class="top-[12vh] max-h-[76vh] translate-y-0 gap-0 overflow-hidden rounded-xl p-0 sm:max-w-[600px]"
+      class="top-[12vh] max-h-[76vh] translate-y-0 gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-[600px]"
       :show-close-button="false"
       @open-auto-focus.prevent="inputEl?.focus()"
       @close-auto-focus="restoreFocus"
@@ -242,7 +243,7 @@ function choose(item: Item | undefined) {
         <input
           ref="inputEl"
           v-model="query"
-          class="h-14 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted-foreground/80"
+          class="h-14 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-muted-foreground"
           placeholder="Find a project, an app or a page..."
           role="combobox"
           aria-expanded="true"
@@ -258,7 +259,7 @@ function choose(item: Item | undefined) {
       </div>
       <div id="palette-list" ref="listEl" role="listbox" aria-label="Results" class="max-h-[min(28rem,58vh)] scroll-py-2 overflow-y-auto p-2">
         <div v-if="!results.length" class="flex flex-col items-center gap-2 px-3 py-10 text-center">
-          <span class="flex size-9 items-center justify-center rounded-full border bg-muted/50 text-muted-foreground"><Search class="size-4" aria-hidden="true" /></span>
+          <span class="flex size-9 items-center justify-center rounded-full bg-muted text-muted-foreground"><Search class="size-4" aria-hidden="true" /></span>
           <p class="text-sm text-muted-foreground">Nothing matches &ldquo;<span class="text-foreground">{{ query.trim() }}</span>&rdquo;.</p>
         </div>
         <div v-for="g in grouped" :key="`${g.key}:${g.items[0]!.index}`" role="group" :aria-label="g.group" class="pb-1.5 last:pb-0">
@@ -272,14 +273,14 @@ function choose(item: Item | undefined) {
             :data-index="index"
             :class="cn(
               'relative flex h-10 cursor-pointer items-center gap-3 rounded-lg px-2.5 text-sm text-foreground/90 select-none',
-              index === active && 'bg-accent text-foreground dark:bg-white/[0.06]',
+              index === active && 'bg-accent text-foreground',
             )"
             @mousemove="active = index"
             @click="choose(item)"
           >
             <span
               :class="cn(
-                'flex size-6 shrink-0 items-center justify-center rounded-md border bg-card text-muted-foreground shadow-card',
+                'flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground',
                 index === active && 'text-foreground',
               )"
               aria-hidden="true"
@@ -294,7 +295,7 @@ function choose(item: Item | undefined) {
           </div>
         </div>
       </div>
-      <div class="hidden items-center justify-between gap-3 border-t bg-muted/40 px-4 py-2.5 text-xs text-muted-foreground sm:flex dark:bg-white/[0.02]">
+      <div class="hidden items-center justify-between gap-3 border-t px-4 py-2.5 text-xs text-muted-foreground sm:flex">
         <span class="inline-flex items-center gap-2 font-medium text-foreground/80">
           <BrandMark class="size-4.5" />
           Go to

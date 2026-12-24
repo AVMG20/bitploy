@@ -162,7 +162,7 @@ const schedule = computed(() => SCHEDULE[backups.data.value?.settings.schedule ?
     <Alert
       v-if="(data.status === 'failed' && dep) || data.status === 'crashed'"
       variant="destructive"
-      class="flex items-start gap-3 rounded-xl border-destructive/30 bg-destructive/6 px-4 py-3.5"
+      class="flex items-start gap-3 rounded-xl bg-destructive/8 px-4 py-3.5"
     >
       <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-destructive/15 text-destructive" aria-hidden="true">
         <OctagonAlert class="size-4" />
@@ -180,7 +180,7 @@ const schedule = computed(() => SCHEDULE[backups.data.value?.settings.schedule ?
       </div>
     </Alert>
     <Alert v-else-if="data.status_message && data.status !== 'failed'" class="flex items-center gap-3 rounded-xl px-4 py-3 shadow-card">
-      <span class="flex size-8 shrink-0 items-center justify-center rounded-full border bg-muted/50 text-muted-foreground" aria-hidden="true">
+      <span class="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground" aria-hidden="true">
         <Info class="size-4" />
       </span>
       <AlertDescription class="min-w-0 flex-1 text-[13px] text-muted-foreground">{{ data.status_message }}</AlertDescription>
@@ -200,7 +200,7 @@ const schedule = computed(() => SCHEDULE[backups.data.value?.settings.schedule ?
     </DeployProgress>
 
     <template v-else>
-      <DeploymentWarnings v-if="dep.warnings?.length" :warnings="dep.warnings" :slug="slug" />
+      <div v-if="dep.warnings?.length" class="sheet px-5 py-4"><DeploymentWarnings :warnings="dep.warnings" :slug="slug" /></div>
 
       <ProjectServices v-if="multi" :app="data" />
 
@@ -286,7 +286,7 @@ const schedule = computed(() => SCHEDULE[backups.data.value?.settings.schedule ?
               </CardHeader>
               <CardContent>
                 <Skeleton v-if="logs.isPending.value" class="h-24" />
-                <div v-else-if="lastLines.length" class="overflow-x-auto rounded-lg border bg-muted/40 px-3 py-2.5 font-mono text-xs leading-relaxed dark:bg-white/[0.02]"><LogLines :lines="lastLines" /></div>
+                <div v-else-if="lastLines.length" class="overflow-x-auto rounded-lg bg-muted px-3 py-2.5 font-mono text-xs leading-relaxed"><LogLines :lines="lastLines" /></div>
                 <p v-else class="text-[13px] text-muted-foreground">Nothing printed yet.</p>
               </CardContent>
             </Card>
@@ -297,7 +297,7 @@ const schedule = computed(() => SCHEDULE[backups.data.value?.settings.schedule ?
 
             <Card v-if="serverDb || dbFile" data-testid="database-card">
               <CardContent class="flex items-center gap-3">
-                <span class="flex size-9 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground"><Database class="size-4" aria-hidden="true" /></span>
+                <span class="flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"><Database class="size-4" aria-hidden="true" /></span>
                 <span class="min-w-0 flex-1">
                   <span class="block text-sm font-medium">Database</span>
                   <span v-if="dbFile" class="block truncate text-xs text-muted-foreground"><span class="font-mono">{{ dbFile.name }}</span> · <span class="tabular-nums">{{ formatBytes(dbFile.size) }}</span></span>
@@ -346,7 +346,7 @@ const schedule = computed(() => SCHEDULE[backups.data.value?.settings.schedule ?
             <Card class="gap-3">
               <CardHeader class="flex flex-row items-center justify-between gap-2">
                 <CardTitle>Saved files</CardTitle>
-                <span class="rounded-md border bg-muted/50 px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">{{ mountPath }}</span>
+                <span class="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground">{{ mountPath }}</span>
               </CardHeader>
               <CardContent class="grid gap-2.5 text-[13px]">
                 <template v-if="data.volume">

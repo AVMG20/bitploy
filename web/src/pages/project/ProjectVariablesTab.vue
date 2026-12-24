@@ -46,9 +46,9 @@ const panel = (a: App) => appRoute(a)
         <ul v-if="connections.length" class="divide-y rounded-lg border text-sm" data-testid="project-connections">
           <li v-for="c in connections" :key="c.key" class="grid gap-1.5 px-3.5 py-3">
             <span class="flex min-w-0 items-center gap-1.5">
-              <RouterLink :to="panel(c.from)" class="truncate rounded-md border bg-muted/50 px-1.5 py-0.5 text-xs font-medium hover:border-foreground/25">{{ aliasOf(c.from) }}</RouterLink>
+              <RouterLink :to="panel(c.from)" class="truncate rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium hover:bg-accent">{{ aliasOf(c.from) }}</RouterLink>
               <ArrowRight class="size-3.5 shrink-0 text-muted-foreground" aria-label="reads from" />
-              <RouterLink :to="panel(c.to)" class="truncate rounded-md border bg-muted/50 px-1.5 py-0.5 text-xs font-medium hover:border-foreground/25">{{ aliasOf(c.to) }}</RouterLink>
+              <RouterLink :to="panel(c.to)" class="truncate rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium hover:bg-accent">{{ aliasOf(c.to) }}</RouterLink>
             </span>
             <span class="truncate font-mono text-xs text-muted-foreground">{{ c.vars.join(', ') }}</span>
           </li>
@@ -72,13 +72,13 @@ const panel = (a: App) => appRoute(a)
         <ul v-else class="divide-y text-sm">
           <li v-for="v in env[a.slug]" :key="`${v.service}:${v.name}`" class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 px-5 py-2.5 transition-colors hover:bg-muted/40">
             <span class="font-mono text-[13px] font-medium break-all">{{ v.name }}</span>
-            <span v-if="v.service" class="rounded-md border bg-muted/50 px-1.5 text-[11px] text-muted-foreground">{{ v.service }}</span>
+            <span v-if="v.service" class="rounded-md bg-muted px-1.5 text-[11px] text-muted-foreground">{{ v.service }}</span>
             <span class="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-1">
               <template v-if="envReferences(v).length">
                 <span
                   v-for="r in envReferences(v)"
                   :key="r.raw"
-                  class="inline-flex items-center gap-1 rounded-md border border-brand/30 bg-brand/10 px-1.5 py-0.5 font-mono text-[11px] text-foreground/90"
+                  class="inline-flex items-center gap-1 rounded-md bg-brand/10 px-1.5 py-0.5 font-mono text-[11px] text-foreground/90"
                   :title="`The value of ${r.variable} in ${r.app}`"
                 ><Cable class="size-3 text-primary-text" /> {{ r.app }}.{{ r.variable }}</span>
               </template>

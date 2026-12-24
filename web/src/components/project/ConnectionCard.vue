@@ -77,7 +77,7 @@ const connect = useMutation({
       <div class="grid gap-2.5 text-sm">
         <p v-if="users.length" class="flex flex-wrap items-center gap-1.5">
           <span class="text-muted-foreground">Connected:</span>
-          <RouterLink v-for="u in users" :key="u.id" :to="appRoute(u, 'app-variables')" class="rounded-md border bg-muted/50 px-1.5 py-0.5 text-xs font-medium hover:border-foreground/25">{{ aliasOf(u) }}</RouterLink>
+          <RouterLink v-for="u in users" :key="u.id" :to="appRoute(u, 'app-variables')" class="rounded-md bg-muted px-1.5 py-0.5 text-xs font-medium hover:bg-accent">{{ aliasOf(u) }}</RouterLink>
         </p>
         <p v-else class="text-muted-foreground">No app is connected yet.</p>
 
@@ -111,10 +111,10 @@ const connect = useMutation({
           </div>
           <CopyButton :value="asDotenv" label="Copy all as .env" variant="outline" what="Copied. Use Paste .env in the other app's Variables." />
         </div>
-        <ul class="divide-y rounded-lg border bg-muted/40 dark:bg-white/[0.02]">
+        <ul class="divide-y rounded-lg bg-muted">
           <li v-for="v in vars" :key="v.name" class="flex flex-wrap items-center gap-x-1 gap-y-1 px-3 py-2 font-mono text-[13px]">
             <span class="font-medium">{{ v.name }}</span><span class="text-muted-foreground">=</span><span class="min-w-0 truncate text-muted-foreground">{{ referenceText(alias, v.name) }}</span>
-            <span v-if="v.main" class="ml-1.5 rounded-full border border-brand/30 bg-brand/10 px-2 py-0.5 font-sans text-[11px] font-medium text-primary-text">most apps need this one</span>
+            <span v-if="v.main" class="ml-1.5 rounded-full bg-brand/10 px-2 py-0.5 font-sans text-[11px] font-medium text-primary-text">most apps need this one</span>
             <CopyButton class="ml-auto font-sans" :value="referenceText(alias, v.name)" label="Copy value" :what="`Copied. In the other app, add ${v.name} and paste this as its value.`" />
           </li>
         </ul>

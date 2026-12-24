@@ -94,8 +94,8 @@ const canRestart = computed(() => !!props.app.current_deployment && !actions.res
         </SheetHeader>
 
         <Tabs v-model="tab" class="min-h-0 flex-1 gap-0">
-          <div class="border-b px-5">
-            <TabsList variant="line" class="-ml-1.5">
+          <div class="scrollbar-none overflow-x-auto px-5">
+            <TabsList class="max-w-none">
               <TabsTrigger value="usage">Usage</TabsTrigger>
               <TabsTrigger value="logs">Logs</TabsTrigger>
               <TabsTrigger value="variables">Variables</TabsTrigger>
@@ -106,7 +106,7 @@ const canRestart = computed(() => !!props.app.current_deployment && !actions.res
 
           <div class="min-h-0 flex-1 overflow-y-auto p-5">
             <TabsContent value="usage" class="grid gap-5">
-              <div class="grid grid-cols-2 overflow-hidden rounded-xl border bg-card shadow-card">
+              <div class="sheet grid grid-cols-2 overflow-hidden">
                 <div class="grid content-start gap-3 px-4 py-3.5">
                   <p class="text-[13px] font-medium text-muted-foreground">Memory now</p>
                   <p class="flex items-baseline gap-1.5 tabular-nums">
@@ -131,7 +131,7 @@ const canRestart = computed(() => !!props.app.current_deployment && !actions.res
               </Tabs>
               <QueryError v-if="metrics.isError.value && !metrics.data.value" :error="metrics.error.value" @retry="metrics.refetch()" />
               <Skeleton v-else-if="metrics.isPending.value && running" class="h-40 w-full rounded-xl" />
-              <p v-else-if="points.length < 2" class="rounded-xl border border-dashed bg-card/40 px-6 py-10 text-center text-[13px] text-muted-foreground">
+              <p v-else-if="points.length < 2" class="sheet px-6 py-10 text-center text-[13px] text-muted-foreground">
                 No data yet. Charts fill in a minute after the service starts.
               </p>
               <template v-else>
@@ -161,13 +161,13 @@ const canRestart = computed(() => !!props.app.current_deployment && !actions.res
             </TabsContent>
 
             <TabsContent value="storage" class="grid gap-3">
-              <p v-if="!volumes.length" class="rounded-xl border border-dashed bg-card/40 px-6 py-10 text-center text-[13px] text-muted-foreground">
+              <p v-if="!volumes.length" class="sheet px-6 py-10 text-center text-[13px] text-muted-foreground">
                 {{ service.name }} has no saved files. To keep files, give it a volume in your compose file.
               </p>
-              <div v-for="v in volumes" :key="v.name" class="grid gap-3 rounded-xl border bg-card px-4 py-3.5 shadow-card">
+              <div v-for="v in volumes" :key="v.name" class="sheet grid gap-3 px-4 py-3.5">
                 <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
                   <span class="inline-flex items-center gap-2.5 text-sm font-medium">
-                    <span class="flex size-8 shrink-0 items-center justify-center rounded-lg border bg-muted/50 text-muted-foreground" aria-hidden="true"><HardDrive class="size-4" /></span>
+                    <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground" aria-hidden="true"><HardDrive class="size-4" /></span>
                     <span class="font-mono text-[13px]">{{ v.name }}</span>
                   </span>
                   <span class="text-sm font-medium tabular-nums">
@@ -186,7 +186,7 @@ const canRestart = computed(() => !!props.app.current_deployment && !actions.res
             </TabsContent>
 
             <TabsContent value="settings" class="grid gap-4">
-              <dl class="grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-x-4 gap-y-3 rounded-xl border bg-card px-4 py-4 text-sm shadow-card sm:grid-cols-[9rem_minmax(0,1fr)]">
+              <dl class="sheet grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-x-4 gap-y-3 px-4 py-4 text-sm sm:grid-cols-[9rem_minmax(0,1fr)]">
                 <dt class="text-muted-foreground">Runs</dt>
                 <dd class="min-w-0 break-all" :class="service.kind === 'image' && 'font-mono text-[13px]'">{{ serviceSource(service) }}</dd>
                 <dt class="text-muted-foreground">Address</dt>

@@ -23,7 +23,7 @@ const hasViews = computed(() => props.tables.some((t) => t.type === 'view'))
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-col overflow-hidden rounded-xl border bg-card shadow-card">
+  <div class="sheet flex min-h-0 flex-col overflow-hidden">
     <div class="grid gap-2.5 border-b px-3 pt-3 pb-3">
       <p class="flex items-baseline justify-between gap-2 px-0.5 text-[13px] font-medium">
         {{ hasViews ? 'Tables and views' : 'Tables' }}
@@ -43,8 +43,8 @@ const hasViews = computed(() => props.tables.some((t) => t.type === 'view'))
           <li v-for="t in g.items" :key="t.name">
             <button
               type="button"
-              class="group flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] transition-colors focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:outline-none"
-              :class="selected === t.name ? 'bg-muted font-medium text-foreground dark:bg-white/[0.07]' : 'text-foreground/80 hover:bg-muted/60 hover:text-foreground'"
+              class="group flex h-8 w-full items-center gap-2 rounded-md px-2 text-left text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              :class="selected === t.name ? 'bg-muted font-medium text-foreground' : 'text-foreground/80 hover:bg-muted/60 hover:text-foreground'"
               :aria-current="selected === t.name ? 'true' : undefined"
               @click="emit('select', t.name)"
             >

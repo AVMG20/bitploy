@@ -7,7 +7,6 @@ import { RouterLink } from 'vue-router'
 import { useMutation, useQuery } from '@tanstack/vue-query'
 import { ArrowLeft, Check, RefreshCw } from 'lucide-vue-next'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
-import PageHeader from '@/components/PageHeader.vue'
 import QueryError from '@/components/QueryError.vue'
 import RelativeTime from '@/components/RelativeTime.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -102,8 +101,7 @@ const pausedNow = computed(() => !!r.value && r.value.filesystem.total_bytes > 0
 
 <template>
   <div class="grid min-w-0 gap-6">
-    <PageHeader title="Admin" />
-    <AdminTabBar tab="server" page />
+    <AdminTabBar tab="server" />
 
     <div class="-mt-1 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2">
@@ -160,7 +158,7 @@ const pausedNow = computed(() => !!r.value && r.value.filesystem.total_bytes > 0
           <Card
             v-for="o in r.cleanups"
             :key="o.kind"
-            :class="cn('gap-3 transition-[border-color,box-shadow]', !blockedReason(o) && 'hover:border-foreground/20 hover:shadow-raised', done?.kind === o.kind && 'border-success/40')"
+            :class="cn('gap-3 transition-shadow', !blockedReason(o) && 'hover:shadow-raised', done?.kind === o.kind && 'border-success/40')"
             :data-testid="`disk-cleanup-${o.kind}`"
           >
             <CardContent class="flex h-full flex-col gap-3">
@@ -209,7 +207,7 @@ const pausedNow = computed(() => !!r.value && r.value.filesystem.total_bytes > 0
       :type-to-confirm="pending.kind === 'orphan_volumes' ? 'delete volumes' : undefined"
       @confirm="cleanup.mutate(pending)"
     >
-      <ul v-if="pending.kind === 'orphan_volumes' && pending.volumes?.length" class="max-h-40 overflow-y-auto rounded-lg border bg-muted/40 px-3 py-2 font-mono text-xs">
+      <ul v-if="pending.kind === 'orphan_volumes' && pending.volumes?.length" class="max-h-40 overflow-y-auto rounded-lg bg-muted px-3 py-2 font-mono text-xs">
         <li v-for="v in pending.volumes" :key="v" class="truncate py-0.5">{{ v }}</li>
       </ul>
     </ConfirmDialog>

@@ -78,7 +78,7 @@ const sleepError = computed(() => {
 
 const deleteOpen = ref(false)
 // Deleting stops and removes every app, which takes a while: the dialog
-// closes and the project leaves the sidebar at once, a toast follows the
+// closes and the project leaves the lists at once, a toast follows the
 // delete. Not a mutation of this page, which is gone before it ends.
 async function deleteProject() {
   const id = props.projectId
@@ -166,8 +166,8 @@ const deleteText = computed(() => {
                 </div>
                 <p v-if="sleepError" class="text-xs text-destructive">{{ sleepError }}</p>
               </div>
-              <p v-if="project.asleep" class="inline-flex w-fit items-center gap-2 rounded-full border bg-muted/60 px-2.5 py-1 text-xs font-medium text-muted-foreground">Asleep now</p>
-              <p v-if="sleepOn && hasPublicPort" class="rounded-xl border border-warning/30 bg-warning/6 px-3.5 py-2.5 text-[13px] text-muted-foreground">An app here has a public port, so the project stays awake.</p>
+              <p v-if="project.asleep" class="inline-flex w-fit items-center gap-2 rounded-full bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground">Asleep now</p>
+              <p v-if="sleepOn && hasPublicPort" class="rounded-xl bg-warning/12 px-3.5 py-2.5 text-[13px] text-muted-foreground">An app here has a public port, so the project stays awake.</p>
               <p v-if="!isOwner" class="text-[13px] text-muted-foreground">Only {{ ownerName(project) }}, the owner, can change this.</p>
             </div>
             <template #hint>Crawlers do not wake it. Scheduled jobs do not run while it sleeps.</template>

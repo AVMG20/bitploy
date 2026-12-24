@@ -32,7 +32,7 @@ defineExpose({ focus })
 
 <template>
   <div :class="cn('relative min-w-0', props.class)">
-    <Search class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+    <Search class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
     <input
       ref="input"
       v-model="model"
@@ -43,14 +43,14 @@ defineExpose({ focus })
       autocomplete="off"
       spellcheck="false"
       data-slot="search-input"
-      class="h-8 w-full min-w-0 rounded-lg border border-input bg-card pr-9 pl-8.5 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm dark:bg-input/30 [&::-webkit-search-cancel-button]:hidden"
+      class="h-9 w-full min-w-0 rounded-lg border border-input bg-card pr-9 pl-9 text-base transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25 md:text-sm hover:border-foreground/25 dark:bg-white/[0.03] [&::-webkit-search-cancel-button]:hidden"
       @keydown.esc.prevent="onEscape"
       @keydown.enter.prevent="emit('enter')"
     />
     <button
       v-if="model"
       type="button"
-      class="absolute top-1/2 right-1 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+      class="absolute top-1/2 right-1 flex size-6 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
       aria-label="Clear search"
       @click="model = ''; input?.focus()"
     >

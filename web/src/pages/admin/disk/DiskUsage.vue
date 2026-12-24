@@ -61,7 +61,7 @@ const markers = computed(() => {
           <span class="text-[32px] leading-tight font-semibold tracking-[-0.02em] tabular-nums" :class="tone" data-testid="disk-free">{{ formatBytes(free) }}</span>
           <span class="text-sm text-muted-foreground">of {{ formatBytes(totalBytes) }}</span>
           <Transition name="disk-freed">
-            <span v-if="freed > 0" :key="freed" class="rounded-full border border-success/30 bg-success/8 px-2 py-0.5 text-xs font-medium text-success tabular-nums">+{{ formatBytes(freed) }}</span>
+            <span v-if="freed > 0" :key="freed" class="rounded-full bg-success/8 px-2 py-0.5 text-xs font-medium text-success tabular-nums">+{{ formatBytes(freed) }}</span>
           </Transition>
         </div>
       </div>

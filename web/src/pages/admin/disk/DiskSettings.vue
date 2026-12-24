@@ -101,7 +101,7 @@ const save = useMutation({
                 :min="f.min"
                 :max="f.max"
                 :data-testid="`disk-${f.key}`"
-                class="h-8 w-12 bg-transparent px-2 text-right text-sm tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
+                class="h-9 w-12 bg-transparent px-2 text-right text-sm tabular-nums outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
               />
               <span class="w-16 pr-2.5 text-[13px] whitespace-nowrap text-muted-foreground">{{ f.unit }}</span>
             </div>

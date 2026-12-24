@@ -194,7 +194,7 @@ defineExpose({ edit, resetPassword, toggleStatus })
           <DialogTitle>Reset link for {{ resetLink.user.name }}</DialogTitle>
           <DialogDescription>Send it to {{ resetLink.user.name }} yourself. It works once, for 24 hours, and is shown only now.</DialogDescription>
         </DialogHeader>
-        <div class="flex items-center gap-2 rounded-lg border border-brand/30 bg-brand/6 py-1.5 pr-1.5 pl-3">
+        <div class="flex items-center gap-2 rounded-lg bg-brand/8 py-1.5 pr-1.5 pl-3">
           <code class="min-w-0 flex-1 font-mono text-xs break-all">{{ resetLink.url }}</code>
           <CopyButton :value="resetLink.url" what="Reset link copied" label="Copy" variant="secondary" />
         </div>
@@ -207,7 +207,7 @@ defineExpose({ edit, resetPassword, toggleStatus })
           <DialogTitle>Reset the password of {{ resetting?.name }}?</DialogTitle>
           <DialogDescription>You get a link where {{ resetting?.email }} picks a new password. Their current password works until then; older links stop working.</DialogDescription>
         </DialogHeader>
-        <p v-if="resetting?.status === 'suspended'" class="rounded-lg border border-warning/30 bg-warning/6 px-3 py-2 text-[13px] text-warning-text">The link works only once you reactivate them.</p>
+        <p v-if="resetting?.status === 'suspended'" class="rounded-lg bg-warning/12 px-3 py-2 text-[13px] text-warning-text">The link works only once you reactivate them.</p>
         <DialogFooter>
           <Button variant="outline" @click="resetOpen = false">Cancel</Button>
           <Button :disabled="createReset.isPending.value" @click="resetting && createReset.mutate(resetting)">{{ createReset.isPending.value ? 'Making link...' : 'Make reset link' }}</Button>

@@ -127,7 +127,7 @@ const saveLabel = computed(() => {
             type="button"
             role="radio"
             :aria-checked="type === t.type"
-            :class="cn('flex items-start gap-3 rounded-lg border p-3 text-left transition-colors outline-none hover:bg-muted/50 focus-visible:ring-[3px] focus-visible:ring-ring/50', type === t.type && 'border-foreground/60 bg-muted/50')"
+            :class="cn('flex items-start gap-3 rounded-lg border p-3 text-left transition-colors outline-none hover:bg-muted/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring', type === t.type && 'border-foreground/60 bg-muted/50')"
             @click="pickType(t.type)"
           >
             <component :is="t.icon" class="mt-0.5 size-4 shrink-0" :class="type === t.type ? 'text-foreground' : 'text-muted-foreground'" />

@@ -196,7 +196,7 @@ const visible = computed(() => !!pp.value && (pp.value.enabled || pp.value.avail
         <div v-if="isOpen" class="grid gap-3">
           <div class="grid gap-1">
             <Label class="text-[13px] text-muted-foreground">Address</Label>
-            <div class="flex min-w-0 items-center gap-1 rounded-lg border bg-muted/40 py-1 pr-1 pl-3 dark:bg-white/[0.02]">
+            <div class="flex min-w-0 items-center gap-1 rounded-lg bg-muted py-1 pr-1 pl-3">
               <span class="truncate font-mono text-[13px]" data-testid="public-port-address">{{ pp.address }}</span>
               <CopyButton v-if="pp.address" :value="pp.address" label="Copy address" what="Address copied" icon class="ml-auto size-7 text-muted-foreground" />
             </div>
@@ -211,7 +211,7 @@ const visible = computed(() => !!pp.value && (pp.value.enabled || pp.value.avail
 
           <div v-if="shownURL" class="grid gap-1">
             <Label class="text-[13px] text-muted-foreground">Connection string</Label>
-            <div class="flex min-w-0 items-center gap-1 rounded-lg border bg-muted/40 py-1 pr-1 pl-3 dark:bg-white/[0.02]">
+            <div class="flex min-w-0 items-center gap-1 rounded-lg bg-muted py-1 pr-1 pl-3">
               <span class="min-w-0 flex-1 font-mono text-xs break-all" data-testid="public-port-url">{{ shownURL }}</span>
               <Button
                 type="button"

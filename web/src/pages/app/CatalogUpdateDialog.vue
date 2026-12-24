@@ -86,8 +86,8 @@ const blocked = computed(() => update.isPending.value || deploying.value || back
         </AlertDialogDescription>
       </AlertDialogHeader>
 
-      <div v-if="app.volume" class="flex flex-wrap items-center gap-3 rounded-xl border bg-muted/40 px-3.5 py-3 text-sm dark:bg-white/[0.02]">
-        <span :class="['flex size-8 shrink-0 items-center justify-center rounded-full border', freshBackup && !backingUp ? 'border-success/30 bg-success/10 text-success' : 'bg-card text-muted-foreground']" aria-hidden="true">
+      <div v-if="app.volume" class="flex flex-wrap items-center gap-3 rounded-xl bg-muted px-3.5 py-3 text-sm">
+        <span :class="['flex size-8 shrink-0 items-center justify-center rounded-full border', freshBackup && !backingUp ? 'bg-success/10 text-success' : 'bg-card text-muted-foreground']" aria-hidden="true">
           <ShieldCheck class="size-4" />
         </span>
         <div class="min-w-0 flex-1">

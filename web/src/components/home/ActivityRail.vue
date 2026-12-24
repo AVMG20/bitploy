@@ -1,6 +1,5 @@
 <script setup lang="ts">
-// Right card of the Home "At a glance" row: the latest few events with semantic
-// icon badges and right-aligned compact timestamps. The whole list is /activity.
+// On Home, next to the projects: the latest few events. The whole list is /activity.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useQuery } from '@tanstack/vue-query'
@@ -27,9 +26,9 @@ const rows = computed(() => (activity.data.value?.items ?? []).slice(0, SHOWN).m
 </script>
 
 <template>
-  <section class="flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-card" aria-label="Recent activity">
+  <section class="sheet flex min-w-0 flex-col overflow-hidden" aria-label="Recent activity">
     <div class="flex items-center justify-between px-5 pt-4 pb-3">
-      <h2 class="text-[13px] font-medium text-muted-foreground">Recent activity</h2>
+      <h2 class="text-sm font-semibold">Activity</h2>
       <RouterLink to="/activity" class="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground">
         View all <ArrowRight class="size-3.5" aria-hidden="true" />
       </RouterLink>
@@ -46,7 +45,7 @@ const rows = computed(() => (activity.data.value?.items ?? []).slice(0, SHOWN).m
     <ol v-else class="relative flex flex-1 flex-col px-5 pb-3 text-sm">
       <li v-for="(r, i) in rows" :key="r.id" class="relative flex gap-3.5 pb-4 last:pb-2">
         <span v-if="i < rows.length - 1" class="absolute top-8 bottom-0 left-[13px] w-px bg-border" aria-hidden="true" />
-        <span :class="cn('relative z-[1] flex size-7 shrink-0 items-center justify-center rounded-full border bg-card', ACTIVITY_ICON_CLASS[activityTone(r)])">
+        <span :class="cn('relative z-[1] flex size-7 shrink-0 items-center justify-center rounded-full bg-muted', ACTIVITY_ICON_CLASS[activityTone(r)])">
           <component :is="activityIcon(r)" class="size-3.5" aria-hidden="true" />
         </span>
         <div class="min-w-0 flex-1 pt-0.5">
@@ -70,7 +69,7 @@ const rows = computed(() => (activity.data.value?.items ?? []).slice(0, SHOWN).m
               {{ shortRelativeTime(r.ts, nowMs) }}
             </time>
           </div>
-          <div class="mt-0.5 truncate text-xs text-muted-foreground/80">
+          <div class="mt-0.5 truncate text-xs text-muted-foreground">
             {{ channelLabel(r.channel) }}<template v-if="r.target && r.who && r.who !== 'bitploy'"> · {{ r.who }}</template>
           </div>
         </div>

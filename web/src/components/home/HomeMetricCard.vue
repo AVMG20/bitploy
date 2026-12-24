@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Left card of the Home "At a glance" row: a selectable 24-hour fleet chart
+// On Home, next to the projects: a selectable 24-hour fleet chart
 // (Visitors by default, switchable to Requests, Page views, Errors, Memory or
 // CPU) rendered with Unovis + interactive crosshair/tooltip, with a top-3
 // breakdown underneath.
@@ -114,13 +114,13 @@ const BADGE_CLASS = {
 </script>
 
 <template>
-  <section class="flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-card" aria-label="Fleet metrics" data-testid="home-metric-card">
+  <section class="sheet flex min-w-0 flex-col overflow-hidden" aria-label="Fleet metrics" data-testid="home-metric-card">
     <div class="flex items-center justify-between gap-2 px-5 pt-4">
       <Select :model-value="metric" @update:model-value="onMetricChange">
         <SelectTrigger
           size="sm"
           aria-label="Choose overview metric"
-          class="-ml-2 h-7 border-transparent bg-transparent px-2 text-[13px] font-medium text-muted-foreground shadow-none hover:bg-muted hover:text-foreground dark:bg-transparent dark:hover:bg-muted"
+          class="-ml-2 h-7 border-transparent bg-transparent px-2 text-sm font-semibold hover:border-transparent hover:bg-muted dark:bg-transparent"
         >
           <SelectValue />
         </SelectTrigger>
@@ -128,17 +128,17 @@ const BADGE_CLASS = {
           <SelectItem v-for="m in HOME_METRICS" :key="m.key" :value="m.key">{{ m.label }}</SelectItem>
         </SelectContent>
       </Select>
-      <span class="rounded-md border px-1.5 py-0.5 text-[11px] font-medium text-muted-foreground">Last 24 hours</span>
+      <span class="text-xs text-muted-foreground">24 hours</span>
     </div>
 
     <div v-if="loading" class="grid flex-1 gap-3 px-5 pt-2 pb-5">
       <Skeleton class="h-9 w-36" />
-      <Skeleton class="h-40 w-full" />
+      <Skeleton class="h-32 w-full" />
     </div>
 
     <template v-else>
       <div class="flex flex-wrap items-baseline gap-2 px-5 pt-1" :title="summary.totalTitle">
-        <span class="text-[32px] leading-tight font-semibold tracking-[-0.02em] tabular-nums">{{ summary.totalDisplay }}</span>
+        <span class="text-[1.75rem] leading-tight font-semibold tracking-[-0.02em] tabular-nums">{{ summary.totalDisplay }}</span>
         <span class="text-sm text-muted-foreground">{{ summary.meta.heroUnit }}</span>
         <span
           v-if="summary.badge"
@@ -149,41 +149,41 @@ const BADGE_CLASS = {
         </span>
       </div>
 
-      <div class="mt-auto px-3 pt-2 pb-3" role="region" :aria-label="`${summary.meta.label} over the last 24 hours`">
-        <ChartContainer v-if="data.length" :config="config" class="aspect-auto! h-44 w-full" cursor>
+      <div class="px-3 pt-2 pb-3" role="region" :aria-label="`${summary.meta.label} over the last 24 hours`">
+        <ChartContainer v-if="data.length" :config="config" class="aspect-auto! h-32 w-full" cursor>
           <VisXYContainer :data="data" :y-domain="[0, maxY]" :margin="{ top: 8, left: 4, right: 8 }">
             <VisArea :x="x" :y="y" :color="color" :opacity="0.16" :curve-type="CurveType.MonotoneX" />
             <VisLine :x="x" :y="y" :color="color" :line-width="2" :curve-type="CurveType.MonotoneX" />
             <VisScatter v-if="data.length === 1" :x="x" :y="y" :color="color" :size="5" />
             <VisAxis type="x" :x="x" :tick-values="tickValues" :tick-format="fmtTick" :grid-line="false" :domain-line="false" />
-            <VisAxis type="y" :num-ticks="3" :tick-format="fmtY" :domain-line="false" />
+            <VisAxis type="y" :num-ticks="2" :tick-format="fmtY" :domain-line="false" />
             <ChartCrosshair :x="x" :y="[y]" :template="template" :color="color" />
             <ChartTooltip />
           </VisXYContainer>
         </ChartContainer>
-        <div v-else class="flex h-44 items-center justify-center text-sm text-muted-foreground">
+        <div v-else class="flex h-32 items-center justify-center text-sm text-muted-foreground">
           {{ summary.emptyText }}
         </div>
       </div>
 
-      <div class="border-t px-5 py-3">
-        <div class="mb-2 text-xs font-medium text-muted-foreground">{{ summary.meta.kind === 'traffic' ? 'Top sites' : 'Top projects' }}</div>
+      <div class="px-5 pt-1 pb-5">
+        <div class="mb-2.5 text-xs text-muted-foreground">{{ summary.meta.kind === 'traffic' ? 'Top sites' : 'Top projects' }}</div>
         <ul v-if="summary.top.length" class="grid gap-2">
           <li v-for="item in summary.top" :key="item.projectId">
             <RouterLink
               :to="projectRoute(item.projectId)"
-              class="group grid grid-cols-[minmax(0,10rem)_1fr_auto] items-center gap-3 text-[13px]"
+              class="group grid grid-cols-[minmax(0,1fr)_4rem_auto] items-center gap-3 text-[13px]"
             >
               <span class="min-w-0 truncate text-foreground/90 group-hover:text-foreground">
                 {{ summary.meta.kind === 'traffic' ? item.subtitle : item.name }}
               </span>
-              <span class="h-1.5 overflow-hidden rounded-full bg-muted">
+              <span class="h-1.5 overflow-hidden rounded-full bg-foreground/8">
                 <span
                   :class="cn('block h-full rounded-full transition-[width] duration-500', summary.tone === 'danger' ? 'bg-destructive' : 'bg-brand/80 group-hover:bg-brand')"
                   :style="{ width: `${Math.max(4, Math.round((item.value / maxTop) * 100))}%` }"
                 />
               </span>
-              <span class="min-w-16 text-right text-muted-foreground tabular-nums group-hover:text-foreground">{{ item.display }}</span>
+              <span class="min-w-11 text-right text-muted-foreground tabular-nums group-hover:text-foreground">{{ item.display }}</span>
             </RouterLink>
           </li>
         </ul>

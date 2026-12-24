@@ -1,31 +1,28 @@
 <script setup lang="ts">
-// The builds that wait or run: the top half of the status dock in the sidebar
-// (shell/StatusDock.vue, desktop only; the dock draws the card around it).
-// Hidden while nothing builds; each row opens the build log
+// The builds that wait or run, in the header: how many there are, and a list
+// behind it. Hidden while nothing builds; each row opens the build log
 // of that build. Only your own builds (and those of projects shared with
 // you) show; a build that waits says how many of the server's builds, of
-// anyone, go before it. The dock grows past the sidebar's edge to fit a long
-// app name with its state and time, up to a width where the name truncates.
+// anyone, go before it.
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-import { Clock, Hammer, LoaderCircle } from 'lucide-vue-next'
-import { useSidebar } from '@/components/ui/sidebar'
+import { Clock, LoaderCircle } from 'lucide-vue-next'
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { useBuilds } from '@/composables/queries'
 import { deploymentStateInfo } from '@/lib/format'
 import type { ActiveBuild } from '@/lib/types'
-import { cn } from '@/lib/utils'
 
-const MAX_ROWS = 4
+const MAX_ROWS = 8
 
-const { isMobile, state, setOpenMobile } = useSidebar()
-const builds = useBuilds(() => !isMobile.value)
+const open = ref(false)
+const builds = useBuilds()
 const data = computed(() => builds.data.value)
 const running = computed(() => data.value?.running ?? [])
 const queued = computed(() => data.value?.queued ?? [])
 const total = computed(() => running.value.length + queued.value.length)
 // The server disk is almost full: nothing new builds until an admin frees space.
 const paused = computed(() => !!data.value?.slots.paused_for_disk && queued.value.length > 0)
-const visible = computed(() => !isMobile.value && state.value === 'expanded' && total.value > 0)
+const visible = computed(() => open.value && total.value > 0)
 
 // Running first, then the line; past MAX_ROWS the rest is "and N more".
 const rows = computed(() => [...running.value, ...queued.value].slice(0, MAX_ROWS))
@@ -38,7 +35,7 @@ const summary = computed(() => {
   return parts.join(' · ')
 })
 
-// A clock of its own, every second, only while the card shows.
+// A clock of its own, every second, only while the list is open.
 const now = ref(Date.now())
 let timer: number | null = null
 watch(
@@ -92,62 +89,29 @@ function link(b: ActiveBuild) {
 </script>
 
 <template>
-  <Transition
-    enter-active-class="transition duration-200 ease-out"
-    enter-from-class="translate-y-1 opacity-0"
-    leave-active-class="transition duration-150 ease-in"
-    leave-to-class="translate-y-1 opacity-0"
-  >
-    <section v-if="visible" aria-label="Builds" class="p-2.5 text-xs" data-testid="builds-card">
-      <header class="mb-2 flex items-center gap-2">
-        <span :class="cn('grid size-5 shrink-0 place-items-center rounded-md border', running.length ? 'border-brand/30 bg-brand/10 text-primary-text' : 'bg-muted/60 text-muted-foreground')">
-          <Hammer :class="cn('size-3', running.length && 'builds-swing')" aria-hidden="true" />
-        </span>
-        <span class="min-w-0 flex-1 truncate font-medium text-foreground">Builds</span>
-        <span class="sr-only">{{ summary }}</span>
-        <span v-if="running.length" class="shrink-0 text-muted-foreground tabular-nums" aria-hidden="true">{{ running.length }}</span>
-        <span
-          v-if="queued.length"
-          class="inline-flex shrink-0 items-center gap-1 rounded-full border border-dashed px-1.5 py-px text-[11px] text-muted-foreground tabular-nums"
-          aria-hidden="true"
-        >
-          <Clock class="size-2.5" />+{{ queued.length }} in line
-        </span>
-      </header>
-      <ul class="grid grid-cols-[minmax(0,1fr)] gap-0.5">
-        <li v-for="b in rows" :key="b.id" class="min-w-0">
-          <RouterLink
-            :to="link(b)"
-            class="-mx-1.5 flex min-w-0 items-center gap-2 rounded-md px-1.5 py-1 transition-colors hover:bg-accent focus-visible:bg-accent focus-visible:outline-none"
-            :title="hint(b)"
-            @click="setOpenMobile(false)"
-          >
-            <Clock v-if="b.state === 'queued'" class="size-3 shrink-0 text-muted-foreground" aria-hidden="true" />
-            <LoaderCircle v-else class="size-3 shrink-0 animate-spin text-primary-text [animation-duration:1.4s] motion-reduce:animate-none" aria-hidden="true" />
-            <span class="min-w-0 flex-1 truncate font-medium text-sidebar-accent-foreground">{{ b.app.name }}</span>
-            <span :class="cn('max-w-[45%] truncate', b.state === 'queued' ? 'text-muted-foreground' : 'text-foreground/80')">{{ label(b) }}</span>
-            <span class="min-w-8 shrink-0 text-right text-[11px] text-muted-foreground tabular-nums">{{ elapsed(b) }}</span>
-          </RouterLink>
-        </li>
-      </ul>
-      <p v-if="hidden" class="mt-1 text-muted-foreground tabular-nums">and {{ hidden }} more</p>
-      <p v-if="paused" class="mt-1 text-destructive" role="status">Builds are paused: the server disk is almost full.</p>
-    </section>
-  </Transition>
+  <DropdownMenu v-if="total" v-model:open="open">
+    <DropdownMenuTrigger
+      class="inline-flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm font-medium whitespace-nowrap transition-colors outline-none hover:bg-foreground/6 focus-visible:outline-2 focus-visible:outline-ring aria-expanded:bg-foreground/6"
+      :aria-label="`Builds: ${summary}`"
+      data-testid="builds-card"
+    >
+      <LoaderCircle v-if="running.length" class="size-4 animate-spin text-primary-text [animation-duration:1.4s] motion-reduce:animate-none" aria-hidden="true" />
+      <Clock v-else class="size-4 text-muted-foreground" aria-hidden="true" />
+      <span class="tabular-nums"><span class="max-md:hidden">{{ running.length ? `${running.length} building` : `${queued.length} waiting` }}</span><span class="md:hidden">{{ total }}</span></span>
+    </DropdownMenuTrigger>
+    <DropdownMenuContent align="end" class="w-88 max-w-[calc(100vw-2rem)]">
+      <DropdownMenuLabel>Builds</DropdownMenuLabel>
+      <DropdownMenuItem v-for="b in rows" :key="b.id" as-child>
+        <RouterLink :to="link(b)" :title="hint(b)">
+          <Clock v-if="b.state === 'queued'" aria-hidden="true" />
+          <LoaderCircle v-else class="animate-spin text-primary-text [animation-duration:1.4s] motion-reduce:animate-none" aria-hidden="true" />
+          <span class="min-w-0 flex-1 truncate font-medium">{{ b.app.name }}</span>
+          <span class="max-w-[45%] truncate text-[13px] text-muted-foreground">{{ label(b) }}</span>
+          <span class="min-w-9 shrink-0 text-right text-[13px] text-muted-foreground tabular-nums">{{ elapsed(b) }}</span>
+        </RouterLink>
+      </DropdownMenuItem>
+      <p v-if="hidden" class="px-2.5 py-1.5 text-[13px] text-muted-foreground tabular-nums">and {{ hidden }} more</p>
+      <p v-if="paused" class="px-2.5 py-1.5 text-[13px] text-destructive" role="status">Builds are paused: the server disk is almost full.</p>
+    </DropdownMenuContent>
+  </DropdownMenu>
 </template>
-
-<style scoped>
-/* The hammer taps while something builds; still when motion is reduced. */
-@keyframes builds-swing {
-  0%, 60%, 100% { transform: rotate(0deg); }
-  20% { transform: rotate(-22deg); }
-  40% { transform: rotate(8deg); }
-}
-.builds-swing {
-  transform-origin: 80% 80%;
-  animation: builds-swing 1.2s ease-in-out infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .builds-swing { animation: none; }
-}
-</style>

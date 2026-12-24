@@ -1,38 +1,23 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { RouterLink, RouterView, useRoute } from 'vue-router'
-import PageHeader from '@/components/PageHeader.vue'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { RouterView, useRoute } from 'vue-router'
+import SectionNav from '@/components/shell/SectionNav.vue'
 
 const route = useRoute()
-const tabs = [
-  { name: 'settings', label: 'Account' },
-  { name: 'settings-tokens', label: 'API tokens' },
-  { name: 'settings-notifications', label: 'Notifications' },
-  { name: 'settings-github', label: 'GitHub' },
-  { name: 'settings-sessions', label: 'Sessions' },
-]
+const sections = [
+  { key: 'settings', label: 'Account' },
+  { key: 'settings-tokens', label: 'API tokens' },
+  { key: 'settings-notifications', label: 'Notifications' },
+  { key: 'settings-github', label: 'GitHub' },
+  { key: 'settings-sessions', label: 'Sessions' },
+].map((t) => ({ ...t, to: { name: t.key } }))
 const current = computed(() => String(route.name))
 </script>
 
 <template>
-  <div class="grid gap-6">
-    <PageHeader title="Settings" />
-    <Tabs :model-value="current" class="min-w-0">
-      <div class="overflow-x-auto overflow-y-hidden border-b [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-        <TabsList variant="line" class="h-auto! items-end gap-6 p-0">
-          <TabsTrigger
-            v-for="t in tabs"
-            :key="t.name"
-            :value="t.name"
-            as-child
-            class="h-auto flex-none rounded-none border-0 px-1 pt-1 pb-3 text-muted-foreground hover:text-foreground data-active:text-foreground group-data-horizontal/tabs:after:bottom-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset"
-          >
-            <RouterLink :to="{ name: t.name }">{{ t.label }}</RouterLink>
-          </TabsTrigger>
-        </TabsList>
-      </div>
-    </Tabs>
-    <div><RouterView /></div>
+  <div class="mx-auto w-full max-w-5xl">
+    <SectionNav label="Settings" :items="sections" :current="current" />
+    <h1 class="sr-only">Settings: {{ sections.find((s) => s.key === current)?.label }}</h1>
+    <RouterView />
   </div>
 </template>

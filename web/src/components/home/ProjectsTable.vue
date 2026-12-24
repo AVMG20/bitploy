@@ -15,12 +15,15 @@ import type { HomeMetricMeta, ProjectMetricSummary } from '@/lib/home'
 import { aliasOf, appRole, isPublicApp, mainApp, projectHealth, roleTitle, sortProjectApps } from '@/lib/projects'
 import type { Project, ServiceTemplate } from '@/lib/types'
 import { cn } from '@/lib/utils'
+import type { useProjectOrder } from './useProjectOrder'
 
 const props = defineProps<{
   projects: readonly Project[]
   templates: readonly ServiceTemplate[]
   metricMeta: HomeMetricMeta
   metricsByProject: Readonly<Record<string, ProjectMetricSummary | undefined>>
+  /** Given when the rows can be dragged into another order. */
+  order?: ReturnType<typeof useProjectOrder>
 }>()
 
 const router = useRouter()
@@ -67,29 +70,35 @@ function openProject(id: string) {
 </script>
 
 <template>
-  <div class="overflow-x-auto rounded-xl border bg-card shadow-card">
+  <div class="sheet overflow-x-auto">
     <table class="w-full border-collapse text-sm">
       <thead>
-        <tr class="border-b bg-muted/40 text-left text-xs font-medium text-muted-foreground dark:bg-white/[0.02]">
-          <th class="px-4 py-2.5">Project</th>
-          <th class="hidden px-3 py-2.5 md:table-cell">Services</th>
-          <th class="px-3 py-2.5 text-right whitespace-nowrap">{{ metricMeta.label }}</th>
-          <th class="hidden px-3 py-2.5 lg:table-cell">Last deploy</th>
-          <th class="px-4 py-2.5 text-right whitespace-nowrap">Updated</th>
+        <tr class="border-b text-left text-xs font-medium text-muted-foreground">
+          <th class="py-3 pr-3 pl-5 font-medium">Project</th>
+          <th class="hidden px-3 py-3 font-medium md:table-cell">Services</th>
+          <th class="px-3 py-3 font-medium text-right whitespace-nowrap">{{ metricMeta.label }}</th>
+          <th class="hidden px-3 py-3 font-medium xl:table-cell">Last deploy</th>
+          <th class="py-3 pr-5 pl-3 text-right font-medium whitespace-nowrap">Updated</th>
         </tr>
       </thead>
       <tbody class="divide-y">
         <tr
           v-for="r in rows"
           :key="r.project.id"
-          class="cursor-pointer transition-colors hover:bg-muted/50"
+          :draggable="!!order"
+          :class="cn('cursor-pointer transition-colors hover:bg-muted/60', order?.dragId.value === r.project.id && 'opacity-50')"
           @click="openProject(r.project.id)"
+          @dragstart="order?.onDragStart($event, r.project.id)"
+          @dragover="order?.onDragOver($event, r.project.id, 'y')"
+          @drop="order?.onDrop($event)"
+          @dragend="order?.onDragEnd()"
+          @keydown="order?.onKey($event, r.project.id)"
         >
-          <td class="px-4 py-3">
+          <td class="py-3.5 pr-3 pl-5">
             <div class="flex min-w-0 items-center gap-2.5">
               <StatusDot :status="r.status" :building="r.phase" />
               <div class="min-w-0">
-                <RouterLink :to="projectRoute(r.project.id)" class="block truncate font-medium text-foreground hover:underline" @click.stop>
+                <RouterLink :to="projectRoute(r.project.id)" :data-project-link="r.project.id" draggable="false" :aria-keyshortcuts="order ? 'Alt+ArrowUp Alt+ArrowDown' : undefined" class="block truncate font-medium text-foreground hover:underline" @click.stop>
                   {{ r.project.name }}
                 </RouterLink>
                 <a
@@ -103,16 +112,16 @@ function openProject(id: string) {
                   <span class="truncate">{{ hostOf(r.publicMain.url) }}</span>
                   <ArrowUpRight class="size-3 shrink-0" />
                 </a>
-                <span v-else class="block text-xs text-muted-foreground/75">No web address</span>
+                <span v-else class="block text-xs text-muted-foreground">No web address</span>
               </div>
             </div>
           </td>
 
-          <td class="hidden max-w-52 truncate px-3 py-3 text-xs text-muted-foreground md:table-cell">
+          <td class="hidden max-w-44 truncate px-3 py-3.5 text-[13px] text-muted-foreground md:table-cell">
             {{ r.services }}
           </td>
 
-          <td class="px-3 py-3 text-right whitespace-nowrap">
+          <td class="px-3 py-3.5 text-right whitespace-nowrap">
             <div
               v-if="r.metric"
               :class="cn(
@@ -121,7 +130,7 @@ function openProject(id: string) {
                   ? 'font-semibold text-destructive'
                   : r.metric.active
                     ? 'font-medium text-foreground'
-                    : 'text-muted-foreground/70',
+                    : 'text-muted-foreground',
               )"
             >
               <Sparkline
@@ -137,20 +146,20 @@ function openProject(id: string) {
               />
               <span :title="r.metric.title">{{ r.metric.display }}</span>
             </div>
-            <span v-else class="text-xs text-muted-foreground/60">–</span>
+            <span v-else class="text-xs text-muted-foreground">–</span>
           </td>
 
-          <td class="hidden max-w-64 px-3 py-3 text-xs text-muted-foreground lg:table-cell">
+          <td class="hidden max-w-64 px-3 py-3.5 text-[13px] text-muted-foreground xl:table-cell">
             <div v-if="r.last" class="flex min-w-0 items-center gap-1.5">
               <Sparkles v-if="r.last.channel === 'mcp'" class="size-3.5 shrink-0 text-primary-text" aria-hidden="true" />
               <GitCommitHorizontal v-else-if="r.last.channel === 'github'" class="size-3.5 shrink-0" aria-hidden="true" />
               <Rocket v-else class="size-3.5 shrink-0" aria-hidden="true" />
               <span class="truncate">{{ r.last.what }}</span>
             </div>
-            <span v-else class="text-muted-foreground/60">Nothing deployed yet</span>
+            <span v-else class="text-muted-foreground">Nothing deployed yet</span>
           </td>
 
-          <td class="px-4 py-3 text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+          <td class="py-3.5 pr-5 pl-3 text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums">
             <time
               v-if="r.last"
               :datetime="r.last.at"
