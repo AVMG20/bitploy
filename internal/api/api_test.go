@@ -1002,8 +1002,15 @@ func TestRequestLogDoesNotLeakSecrets(t *testing.T) {
 	e.req("GET", "/api/v1/me?token="+tc.Value, nil, map[string]string{"Authorization": "Bearer " + tc.Value})
 	r := httptest.NewRequest("POST", "/u/upl_supersecretuploadid", strings.NewReader("x"))
 	e.h.ServeHTTP(httptest.NewRecorder(), r)
+	for _, path := range []string{"/invite/", "/join/", "/api/v1/project-invites/", "/reset/", "/api/v1/password-resets/"} {
+		e.req("GET", path+"secretlinkcode", nil, nil)
+	}
+	e.req("POST", "/api/v1/invites/secretlinkcode/accept", map[string]any{}, nil)
 	out := buf.String()
-	for _, secret := range []string{tc.Value, e.cookie.Value, e.csrf, "password-1234", "supersecretuploadid"} {
+	if !strings.Contains(out, `"path":"/api/v1/invites/[code]/accept"`) {
+		t.Fatalf("the rest of the path is gone:\n%s", out)
+	}
+	for _, secret := range []string{"secretlinkcode", tc.Value, e.cookie.Value, e.csrf, "password-1234", "supersecretuploadid"} {
 		if strings.Contains(out, secret) {
 			t.Fatalf("log contains a secret %q:\n%s", secret[:6], out)
 		}

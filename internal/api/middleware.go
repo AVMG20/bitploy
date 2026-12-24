@@ -136,20 +136,29 @@ func logRequests(log *slog.Logger, cfg *config.Config, next http.Handler) http.H
 	})
 }
 
-// logPath hides the upload ID: for POST /u/{id} the ID is the credential.
-// The code of a password reset link is one too (it sets the password).
+// secretPaths start the addresses whose next part is a credential: an upload's
+// ID, and the code of a password reset, invite or project invite link (it sets
+// a password, makes an account or lets someone into a project).
+var secretPaths = []struct{ start, name string }{
+	{"/u/", "[id]"},
+	{"/reset/", "[code]"},
+	{"/invite/", "[code]"},
+	{"/join/", "[code]"},
+	{prefix + "/password-resets/", "[code]"},
+	{prefix + "/invites/", "[code]"},
+	{prefix + "/project-invites/", "[code]"},
+}
+
+// logPath is the path as the request log shows it.
 func logPath(p string) string {
-	if strings.HasPrefix(p, "/u/") {
-		return "/u/[id]"
-	}
-	if strings.HasPrefix(p, "/reset/") {
-		return "/reset/[code]"
-	}
-	if rest, ok := strings.CutPrefix(p, prefix+"/password-resets/"); ok {
-		if strings.HasSuffix(rest, "/use") {
-			return prefix + "/password-resets/[code]/use"
+	for _, s := range secretPaths {
+		if rest, ok := strings.CutPrefix(p, s.start); ok {
+			_, tail, more := strings.Cut(rest, "/")
+			if more {
+				tail = "/" + tail
+			}
+			return s.start + s.name + tail
 		}
-		return prefix + "/password-resets/[code]"
 	}
 	return p
 }
