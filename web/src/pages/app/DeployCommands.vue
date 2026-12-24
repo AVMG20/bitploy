@@ -76,7 +76,7 @@ useSaveBarEntry({
 <template>
   <form id="deploy-commands" class="scroll-mt-16" novalidate @submit.prevent>
     <FormCard title="Deploy commands" description="They run on every deploy, in your app's image with its variables and saved files (/data).">
-      <div class="grid gap-5">
+      <div class="grid gap-5 lg:grid-cols-2">
         <div class="grid gap-1.5">
           <Label for="deploy-before">Before the new version goes live</Label>
           <Textarea

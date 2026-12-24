@@ -96,45 +96,47 @@ const remove = useMutation({
 </script>
 
 <template>
-  <div class="grid gap-6">
-    <Card>
-      <CardHeader>
-        <CardTitle>Address</CardTitle>
-        <CardDescription>
-          Keeps working when you add your own domain. Change it under
-          <RouterLink :to="{ name: 'app-settings', params: { slug }, hash: '#general' }" class="font-medium text-foreground underline-offset-4 hover:underline">General</RouterLink>.
-        </CardDescription>
-      </CardHeader>
-      <CardContent v-if="app.data.value">
-        <div class="flex items-center gap-2 rounded-lg bg-muted py-1 pr-1 pl-3">
-          <Globe class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <a :href="app.data.value.url" target="_blank" rel="noopener noreferrer" class="inline-flex min-w-0 flex-1 items-center gap-1 text-sm font-medium hover:underline hover:underline-offset-4">
-            <span class="truncate">{{ hostOf(app.data.value.url) }}</span>
-            <ArrowUpRight class="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-          </a>
-          <CopyButton :value="app.data.value.url" what="Link copied" label="Copy link" />
-        </div>
-      </CardContent>
-      <CardContent v-else><Skeleton class="h-10 w-full" /></CardContent>
-    </Card>
+  <div class="@container grid gap-6">
+    <div class="grid gap-6 @4xl:grid-cols-2">
+      <Card>
+        <CardHeader>
+          <CardTitle>Address</CardTitle>
+          <CardDescription>
+            Keeps working when you add your own domain. Change it under
+            <RouterLink :to="{ name: 'app-settings', params: { slug }, hash: '#general' }" class="font-medium text-foreground underline-offset-4 hover:underline">General</RouterLink>.
+          </CardDescription>
+        </CardHeader>
+        <CardContent v-if="app.data.value">
+          <div class="flex items-center gap-2 rounded-lg bg-muted py-1 pr-1 pl-3">
+            <Globe class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <a :href="app.data.value.url" target="_blank" rel="noopener noreferrer" class="inline-flex min-w-0 flex-1 items-center gap-1 text-sm font-medium hover:underline hover:underline-offset-4">
+              <span class="truncate">{{ hostOf(app.data.value.url) }}</span>
+              <ArrowUpRight class="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            </a>
+            <CopyButton :value="app.data.value.url" what="Link copied" label="Copy link" />
+          </div>
+        </CardContent>
+        <CardContent v-else><Skeleton class="h-10 w-full" /></CardContent>
+      </Card>
 
-    <Card>
-      <CardHeader>
-        <CardTitle>Your own domain</CardTitle>
-        <CardDescription>Use a domain you own, like www.example.com. You add a few DNS records where you bought it.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form class="flex flex-col gap-2 sm:flex-row sm:items-start" novalidate @submit.prevent="submit">
-          <FormField v-slot="{ componentField }" name="hostname">
-            <FormItem class="flex-1">
-              <FormControl><Input placeholder="www.example.com" autocapitalize="off" spellcheck="false" aria-label="Domain name" v-bind="componentField" /></FormControl>
-              <FormMessage />
-            </FormItem>
-          </FormField>
-          <Button type="submit" :disabled="add.isPending.value"><Plus /> {{ add.isPending.value ? 'Adding...' : 'Add domain' }}</Button>
-        </form>
-      </CardContent>
-    </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle>Your own domain</CardTitle>
+          <CardDescription>Use a domain you own, like www.example.com. You add a few DNS records where you bought it.</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <form class="flex flex-col gap-2 sm:flex-row sm:items-start" novalidate @submit.prevent="submit">
+            <FormField v-slot="{ componentField }" name="hostname">
+              <FormItem class="flex-1">
+                <FormControl><Input placeholder="www.example.com" autocapitalize="off" spellcheck="false" aria-label="Domain name" v-bind="componentField" /></FormControl>
+                <FormMessage />
+              </FormItem>
+            </FormField>
+            <Button type="submit" :disabled="add.isPending.value"><Plus /> {{ add.isPending.value ? 'Adding...' : 'Add domain' }}</Button>
+          </form>
+        </CardContent>
+      </Card>
+    </div>
 
     <QueryError v-if="domains.isError.value" :error="domains.error.value" @retry="domains.refetch()" />
     <Skeleton v-else-if="domains.isPending.value" class="h-32 w-full rounded-xl" />

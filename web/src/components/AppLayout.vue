@@ -133,7 +133,7 @@ watch(
           scrolled && 'bg-background/90 shadow-[0_1px_0_var(--border)] backdrop-blur-lg',
         )"
       >
-        <div :class="['page-width flex h-13 items-center gap-1.5 md:h-14', route.meta.wide && 'max-w-[110rem]']">
+        <div class="page-width flex h-13 items-center gap-1.5 md:h-14">
           <Button v-if="!docked" variant="ghost" size="icon" class="-ml-2 text-muted-foreground" title="Projects and apps" aria-label="Show projects and apps" @click="showSidebar"><PanelLeft /></Button>
           <RouterLink v-if="!docked" to="/" class="-ml-1 inline-flex shrink-0 items-center gap-2 rounded-lg p-1 outline-none focus-visible:outline-2 focus-visible:outline-ring" aria-label="bitploy, all projects">
             <BrandMark class="size-7" />
@@ -207,7 +207,7 @@ watch(
             <UserMenu />
           </div>
         </div>
-        <div :class="['page-width flex items-center gap-4 empty-row', route.meta.wide && 'max-w-[110rem]']">
+        <div class="page-width flex items-center gap-4 empty-row">
           <div id="section-nav" class="min-w-0 flex-1" />
           <div id="page-actions" class="shrink-0 max-lg:hidden" />
         </div>

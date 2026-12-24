@@ -663,7 +663,7 @@ function deployment(app: App, seq: number, state: DeploymentState, minutesAgo: n
     queued_at: ago(minutesAgo),
     started_at: ago(minutesAgo - 0.1),
     finished_at: finished ? ago(minutesAgo - 1.5) : null,
-    duration_seconds: finished ? 84 + seq * 3 : null,
+    duration_seconds: finished ? 84 + seq * 3 + ((seq * 37) % 29) : null,
     url: app.url,
     ...extra,
   }
@@ -898,7 +898,7 @@ apps.push(
   makeApp({ slug: 'portfolio', name: 'Portfolio', project: 'prj_portfolio', alias: 'portfolio', port: 80, repo: 'ada/portfolio', static: true, memory: 32, cpu: 100, createdDaysAgo: 60, deploys: 5 }),
   makeApp({ slug: 'shop-web', name: 'web', project: 'prj_shop', alias: 'web', port: 3000, repo: 'ada/shop', memory: 512, cpu: 500, createdDaysAgo: 30, deploys: 4,
     volumes: [{ name: 'data', service: 'app', mount_path: '/data', size_mb: 1024, used_mb: 880 }] }),
-  makeApp({ slug: 'shop-api', name: 'api', project: 'prj_shop', alias: 'api', type: 'worker', port: 8080, repo: 'ada/api-go', memory: 256, cpu: 250, createdDaysAgo: 29, deploys: 3 }),
+  makeApp({ slug: 'shop-api', name: 'api', project: 'prj_shop', alias: 'api', type: 'worker', port: 8080, repo: 'ada/api-go', memory: 256, cpu: 250, createdDaysAgo: 29, deploys: 27 }),
   makeApp({ slug: 'shop-postgres', name: 'postgres', project: 'prj_shop', alias: 'postgres', template: 'postgres', templateVersion: '18.4', type: 'worker', port: 5432, memory: 256, cpu: 250, createdDaysAgo: 28, deploys: 1,
     volumes: [{ name: 'pgdata', service: 'app', mount_path: '/var/lib/postgresql/data', size_mb: 2048, used_mb: 184 }] }),
   makeApp({ slug: 'shop-redis', name: 'redis', project: 'prj_shop', alias: 'redis', template: 'valkey', type: 'worker', port: 6379, memory: 128, cpu: 250, createdDaysAgo: 28, deploys: 1 }),

@@ -292,7 +292,7 @@ const importAll = useMutation({
 </script>
 
 <template>
-  <div class="grid gap-4">
+  <div class="@container grid gap-6">
     <ConnectionCard v-if="serverApp" :app="app.data.value!" />
     <!-- A database's own variables are what its server starts with: folded away, the card above is what other apps use. -->
     <Card v-if="serverApp && !showServer">
@@ -304,180 +304,188 @@ const importAll = useMutation({
         <Button variant="outline" @click="showServer = true"><ChevronDown /> Show {{ list.length || '' }} {{ list.length === 1 ? 'setting' : 'settings' }}</Button>
       </CardHeader>
     </Card>
-    <Card v-else>
-      <CardHeader class="flex flex-row flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <div class="grid min-w-0 gap-1.5">
-          <CardTitle>{{ service ? 'Variables' : serverApp ? `This ${serverWhat}'s own variables` : 'Environment variables' }}</CardTitle>
-          <CardDescription v-if="serverApp">{{ serverBlurb }}</CardDescription>
-          <CardDescription v-else-if="scope">
-            Only <span class="font-medium text-foreground">{{ scope }}</span> gets these, and they win over shared ones with the same name. A change applies after a restart.
-          </CardDescription>
-          <CardDescription v-else-if="multi">
-            Every service gets these. A change applies after a restart, or on the next deploy if the build uses it.
-          </CardDescription>
-          <CardDescription v-else-if="site">
-            Values your site needs while it builds, like VITE_API_URL. Visitors can read VITE_ and NEXT_PUBLIC_ values, so never put a password in one. A change applies on
-            the next deploy.
-          </CardDescription>
-          <CardDescription v-else>
-            A change applies after a restart, or on the next deploy if the build uses it.
-          </CardDescription>
-        </div>
-        <div class="flex gap-2">
+    <!-- Adding sits next to the list where there is room, above it where there is not. -->
+    <div v-else class="grid gap-6 @4xl:grid-cols-[minmax(0,1fr)_22rem] @4xl:items-start">
+      <Card class="@4xl:col-start-2 @4xl:row-start-1">
+        <CardHeader class="flex flex-row flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <CardTitle>{{ scope ? `Add to ${scope}` : 'Add a variable' }}</CardTitle>
+          <Button variant="outline" size="sm" @click="openPaste"><ClipboardPaste /> Paste .env</Button>
+        </CardHeader>
+        <CardContent>
+          <FormScope :form="addForm">
+            <form id="env-add" class="grid gap-3 @lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] @lg:items-start @4xl:grid-cols-1 @4xl:gap-4" novalidate @submit.prevent="submitAdd">
+              <!-- Not on blur: after adding one the empty field has the focus, and leaving it is no mistake. -->
+              <FormField v-slot="{ componentField }" name="name" :validate-on-blur="false">
+                <FormItem>
+                  <FormLabel>Name</FormLabel>
+                  <FormControl><Input placeholder="API_KEY" autocapitalize="off" autocomplete="off" spellcheck="false" class="font-mono" v-bind="componentField" /></FormControl>
+                  <FormMessage />
+                </FormItem>
+              </FormField>
+              <FormField v-slot="{ componentField }" name="value">
+                <FormItem>
+                  <FormLabel>Value</FormLabel>
+                  <FormControl>
+                    <Textarea
+                      rows="1"
+                      placeholder="Paste the value"
+                      autocomplete="off"
+                      spellcheck="false"
+                      class="min-h-9 resize-y py-[7px] leading-5 font-mono @4xl:min-h-24"
+                      v-bind="componentField"
+                      @keydown="onAddKey"
+                    />
+                  </FormControl>
+                  <FormMessage />
+                  <label class="flex w-fit items-center gap-2 text-xs text-muted-foreground" title="The value is never shown again, not even to you">
+                    <Checkbox :model-value="addHidden" @update:model-value="(v) => (addHiddenPicked = v === true)" />
+                    {{ addHidden ? 'Hidden: the value is never shown again' : 'Hidden' }}
+                  </label>
+                </FormItem>
+              </FormField>
+              <Button type="submit" class="order-last @lg:order-none @lg:mt-[1.375rem] @4xl:order-last @4xl:mt-0" :disabled="save.isPending.value && !editing">
+                <Plus /> {{ addingExisting ? 'Replace' : 'Add' }}
+              </Button>
+              <div v-if="suggestions.length && !scope && !app.data.value?.template" class="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground @lg:col-span-3 @4xl:col-span-1">
+                <span>Use another app of {{ project?.name }}:</span>
+                <button
+                  v-for="sg in suggestions"
+                  :key="sg.app.id"
+                  type="button"
+                  class="inline-flex items-center gap-1 rounded-md border bg-card px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
+                  :title="`Fills in ${sg.name}=${sg.value}`"
+                  @click="pickSuggestion(sg)"
+                >
+                  <span class="font-mono text-foreground/85">{{ sg.name }}</span> from {{ aliasOf(sg.app) }}
+                </button>
+              </div>
+              <p v-if="addingExisting" class="text-xs text-muted-foreground @lg:col-span-3 @4xl:col-span-1">
+                <span class="font-mono">{{ addForm.values.name?.trim() }}</span> already exists. Saving replaces its value.
+              </p>
+            </form>
+          </FormScope>
+        </CardContent>
+      </Card>
+      <Card class="min-w-0 @4xl:col-start-1 @4xl:row-start-1">
+        <CardHeader class="flex flex-row flex-wrap items-start justify-between gap-x-4 gap-y-3">
+          <div class="grid min-w-0 gap-1.5">
+            <CardTitle>{{ service ? 'Variables' : serverApp ? `This ${serverWhat}'s own variables` : 'Environment variables' }}</CardTitle>
+            <CardDescription v-if="serverApp">{{ serverBlurb }}</CardDescription>
+            <CardDescription v-else-if="scope">
+              Only <span class="font-medium text-foreground">{{ scope }}</span> gets these, and they win over shared ones with the same name. A change applies after a restart.
+            </CardDescription>
+            <CardDescription v-else-if="multi">
+              Every service gets these. A change applies after a restart, or on the next deploy if the build uses it.
+            </CardDescription>
+            <CardDescription v-else-if="site">
+              Values your site needs while it builds, like VITE_API_URL. Visitors can read VITE_ and NEXT_PUBLIC_ values, so never put a password in one. A change applies on
+              the next deploy.
+            </CardDescription>
+            <CardDescription v-else>
+              A change applies after a restart, or on the next deploy if the build uses it.
+            </CardDescription>
+          </div>
           <Button v-if="serverApp" variant="ghost" @click="showServer = false"><ChevronUp /> Hide</Button>
-          <Button variant="outline" @click="openPaste"><ClipboardPaste /> Paste .env</Button>
-        </div>
-      </CardHeader>
-      <CardContent class="grid gap-4">
-        <!-- Whose variables: shared, or one service's own. -->
-        <div v-if="multi && service === undefined" class="flex flex-wrap gap-1.5" role="group" aria-label="Whose variables">
-          <button
-            v-for="o in scopes"
-            :key="o.value"
-            type="button"
-            :aria-pressed="scope === o.value"
-            class="inline-flex h-8 items-center gap-1.5 rounded-lg border bg-card px-2.5 text-xs text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground aria-pressed:border-primary/70 aria-pressed:bg-muted/50 aria-pressed:text-foreground"
-            @click="pickedScope = o.value"
-          >
-            <span class="font-medium text-foreground">{{ o.label }}</span>
-            <span>{{ o.sub }}</span>
-            <span v-if="o.count" class="rounded-md bg-muted px-1.5 tabular-nums">{{ o.count }}</span>
-          </button>
-        </div>
+        </CardHeader>
+        <CardContent class="grid gap-4">
+          <!-- Whose variables: shared, or one service's own. -->
+          <div v-if="multi && service === undefined" class="flex flex-wrap gap-1.5" role="group" aria-label="Whose variables">
+            <button
+              v-for="o in scopes"
+              :key="o.value"
+              type="button"
+              :aria-pressed="scope === o.value"
+              class="inline-flex h-8 items-center gap-1.5 rounded-lg border bg-card px-2.5 text-xs text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground aria-pressed:border-primary/70 aria-pressed:bg-muted/50 aria-pressed:text-foreground"
+              @click="pickedScope = o.value"
+            >
+              <span class="font-medium text-foreground">{{ o.label }}</span>
+              <span>{{ o.sub }}</span>
+              <span v-if="o.count" class="rounded-md bg-muted px-1.5 tabular-nums">{{ o.count }}</span>
+            </button>
+          </div>
 
-        <FormScope :form="addForm">
-          <form id="env-add" class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_auto] sm:items-start" novalidate @submit.prevent="submitAdd">
-            <FormField v-slot="{ componentField }" name="name">
-              <FormItem>
-                <FormLabel>Name</FormLabel>
-                <FormControl><Input placeholder="API_KEY" autocapitalize="off" autocomplete="off" spellcheck="false" class="font-mono" v-bind="componentField" /></FormControl>
-                <FormMessage />
-              </FormItem>
-            </FormField>
-            <FormField v-slot="{ componentField }" name="value">
-              <FormItem>
-                <FormLabel>Value</FormLabel>
-                <FormControl>
+          <QueryError v-if="env.isError.value" :error="env.error.value" @retry="env.refetch()" />
+          <Skeleton v-else-if="env.isPending.value" class="h-24 w-full rounded-lg" />
+          <p v-else-if="!list.length && !inherited.length" class="text-[13px] text-muted-foreground">
+            {{ scope ? `${scope} has no variables of its own yet.` : multi ? 'No shared variables yet.' : 'No variables yet.' }}
+          </p>
+          <template v-else>
+            <ListSearch v-if="list.length + inherited.length > 6" v-model="search" class="sm:max-w-xs" placeholder="Find a variable" label="Find a variable" />
+            <p v-if="!shown.length && list.length" class="flex items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-[13px] text-muted-foreground"><SearchX class="size-4" /> No variable is called “{{ search.trim() }}”.</p>
+            <p v-else-if="!list.length" class="text-[13px] text-muted-foreground">No variables of its own yet.</p>
+            <ul v-else class="divide-y overflow-hidden rounded-lg border">
+              <li v-for="v in shown" :key="v.name" class="px-4 py-2.5 transition-colors hover:bg-muted/40">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span class="font-mono text-[13px] font-medium break-all">{{ v.name }}</span>
+                  <span v-if="valueParts(v)" class="inline-flex min-w-0 flex-wrap items-center gap-0.5 font-mono text-[13px] text-muted-foreground">
+                    <template v-for="(part, i) in valueParts(v)!" :key="i">
+                      <RouterLink
+                        v-if="'ref' in part && byAlias.get(part.ref.app)"
+                        :to="appRoute(byAlias.get(part.ref.app)!)"
+                        class="inline-flex items-center gap-1 rounded-md bg-brand/8 px-1.5 py-0.5 text-xs text-primary-text transition-colors hover:bg-brand/15"
+                        :title="`${part.ref.variable} of ${part.ref.app}, kept up to date by bitploy`"
+                      ><span>{{ part.ref.app }}</span><span class="text-muted-foreground">.</span>{{ part.ref.variable }}</RouterLink>
+                      <span v-else-if="'ref' in part" class="rounded-md border border-dashed px-1.5 py-0.5 text-xs" :title="`No app called ${part.ref.app} in this project`">{{ part.ref.raw }}</span>
+                      <span v-else-if="part.text.includes('•')" class="tracking-tight" title="The rest of the value is hidden">{{ part.text }}</span>
+                      <span v-else>{{ part.text }}</span>
+                    </template>
+                  </span>
+                  <span v-else-if="v.value !== undefined" class="min-w-0 max-w-full truncate font-mono text-[13px] text-muted-foreground sm:max-w-md" :title="v.value">{{ v.value }}</span>
+                  <span v-else class="inline-flex items-center gap-1 font-mono text-[13px] text-muted-foreground" title="Hidden: the value is never shown again">
+                    {{ v.masked }}<Lock class="size-3" />
+                  </span>
+                  <span class="text-xs text-muted-foreground">changed <RelativeTime :date="v.updated_at" /></span>
+                  <div v-if="editing !== v.name" class="ml-auto flex gap-1">
+                    <Button size="icon-sm" variant="ghost" class="text-muted-foreground" :title="`Change ${v.name}`" :aria-label="`Change ${v.name}`" @click="startEdit(v)"><Pencil /></Button>
+                    <Button size="icon-sm" variant="ghost" :class="quietDestructive" :title="`Remove ${v.name}`" :aria-label="`Remove ${v.name}`" @click="toRemove = v.name"><Trash2 /></Button>
+                  </div>
+                </div>
+                <form v-if="editing === v.name" class="mt-2 grid gap-2" novalidate @submit.prevent="saveEdit">
+                  <Label :for="`env-edit-${v.name}`" class="sr-only">Value of {{ v.name }}</Label>
                   <Textarea
+                    :id="`env-edit-${v.name}`"
+                    v-model="editValue"
                     rows="1"
-                    placeholder="Paste the value"
+                    :placeholder="v.hidden ? 'The new value' : 'The value'"
                     autocomplete="off"
                     spellcheck="false"
                     class="min-h-8 resize-y py-[5px] leading-5 font-mono"
-                    v-bind="componentField"
-                    @keydown="onAddKey"
+                    @keydown="onEditKey"
                   />
-                </FormControl>
-                <FormMessage />
-                <label class="flex w-fit items-center gap-2 text-xs text-muted-foreground" title="The value is never shown again, not even to you">
-                  <Checkbox :model-value="addHidden" @update:model-value="(v) => (addHiddenPicked = v === true)" />
-                  {{ addHidden ? 'Hidden: the value is never shown again' : 'Hidden' }}
-                </label>
-              </FormItem>
-            </FormField>
-            <Button type="submit" class="max-sm:order-last sm:mt-[1.375rem]" :disabled="save.isPending.value && !editing">
-              <Plus /> {{ addingExisting ? 'Replace' : 'Add' }}
-            </Button>
-            <div v-if="suggestions.length && !scope && !app.data.value?.template" class="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground sm:col-span-3">
-              <span>Use another app of {{ project?.name }}:</span>
-              <button
-                v-for="sg in suggestions"
-                :key="sg.app.id"
-                type="button"
-                class="inline-flex items-center gap-1 rounded-md border bg-card px-1.5 py-0.5 text-[11px] text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground"
-                :title="`Fills in ${sg.name}=${sg.value}`"
-                @click="pickSuggestion(sg)"
-              >
-                <span class="font-mono text-foreground/85">{{ sg.name }}</span> from {{ aliasOf(sg.app) }}
-              </button>
-            </div>
-            <p v-if="addingExisting" class="text-xs text-muted-foreground sm:col-span-3">
-              <span class="font-mono">{{ addForm.values.name?.trim() }}</span> already exists. Saving replaces its value.
-            </p>
-          </form>
-        </FormScope>
-
-        <QueryError v-if="env.isError.value" :error="env.error.value" @retry="env.refetch()" />
-        <Skeleton v-else-if="env.isPending.value" class="h-24 w-full rounded-lg" />
-        <p v-else-if="!list.length && !inherited.length" class="text-[13px] text-muted-foreground">
-          {{ scope ? `${scope} has no variables of its own yet.` : multi ? 'No shared variables yet.' : 'No variables yet.' }}
-        </p>
-        <template v-else>
-          <ListSearch v-if="list.length + inherited.length > 6" v-model="search" class="sm:max-w-xs" placeholder="Find a variable" label="Find a variable" />
-          <p v-if="!shown.length && list.length" class="flex items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-[13px] text-muted-foreground"><SearchX class="size-4" /> No variable is called “{{ search.trim() }}”.</p>
-          <p v-else-if="!list.length" class="text-[13px] text-muted-foreground">No variables of its own yet.</p>
-          <ul v-else class="divide-y overflow-hidden rounded-lg border">
-            <li v-for="v in shown" :key="v.name" class="px-4 py-2.5 transition-colors hover:bg-muted/40">
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <span class="font-mono text-[13px] font-medium break-all">{{ v.name }}</span>
-                <span v-if="valueParts(v)" class="inline-flex min-w-0 flex-wrap items-center gap-0.5 font-mono text-[13px] text-muted-foreground">
-                  <template v-for="(part, i) in valueParts(v)!" :key="i">
-                    <RouterLink
-                      v-if="'ref' in part && byAlias.get(part.ref.app)"
-                      :to="appRoute(byAlias.get(part.ref.app)!)"
-                      class="inline-flex items-center gap-1 rounded-md bg-brand/8 px-1.5 py-0.5 text-xs text-primary-text transition-colors hover:bg-brand/15"
-                      :title="`${part.ref.variable} of ${part.ref.app}, kept up to date by bitploy`"
-                    ><span>{{ part.ref.app }}</span><span class="text-muted-foreground">.</span>{{ part.ref.variable }}</RouterLink>
-                    <span v-else-if="'ref' in part" class="rounded-md border border-dashed px-1.5 py-0.5 text-xs" :title="`No app called ${part.ref.app} in this project`">{{ part.ref.raw }}</span>
-                    <span v-else-if="part.text.includes('•')" class="tracking-tight" title="The rest of the value is hidden">{{ part.text }}</span>
-                    <span v-else>{{ part.text }}</span>
-                  </template>
-                </span>
-                <span v-else-if="v.value !== undefined" class="min-w-0 max-w-full truncate font-mono text-[13px] text-muted-foreground sm:max-w-md" :title="v.value">{{ v.value }}</span>
-                <span v-else class="inline-flex items-center gap-1 font-mono text-[13px] text-muted-foreground" title="Hidden: the value is never shown again">
-                  {{ v.masked }}<Lock class="size-3" />
-                </span>
-                <span class="text-xs text-muted-foreground">changed <RelativeTime :date="v.updated_at" /></span>
-                <div v-if="editing !== v.name" class="ml-auto flex gap-1">
-                  <Button size="icon-sm" variant="ghost" class="text-muted-foreground" :title="`Change ${v.name}`" :aria-label="`Change ${v.name}`" @click="startEdit(v)"><Pencil /></Button>
-                  <Button size="icon-sm" variant="ghost" :class="quietDestructive" :title="`Remove ${v.name}`" :aria-label="`Remove ${v.name}`" @click="toRemove = v.name"><Trash2 /></Button>
-                </div>
-              </div>
-              <form v-if="editing === v.name" class="mt-2 grid gap-2" novalidate @submit.prevent="saveEdit">
-                <Label :for="`env-edit-${v.name}`" class="sr-only">Value of {{ v.name }}</Label>
-                <Textarea
-                  :id="`env-edit-${v.name}`"
-                  v-model="editValue"
-                  rows="1"
-                  :placeholder="v.hidden ? 'The new value' : 'The value'"
-                  autocomplete="off"
-                  spellcheck="false"
-                  class="min-h-8 resize-y py-[5px] leading-5 font-mono"
-                  @keydown="onEditKey"
-                />
-                <div class="flex flex-wrap items-center gap-2">
-                  <Button type="submit" size="sm" :disabled="save.isPending.value || editNeedsValue">{{ save.isPending.value ? 'Saving...' : 'Save' }}</Button>
-                  <Button type="button" size="sm" variant="ghost" :disabled="save.isPending.value" @click="cancelEdit">Cancel</Button>
-                  <label class="flex items-center gap-2 text-xs text-muted-foreground" title="The value is never shown again, not even to you">
-                    <Checkbox v-model="editHidden" />
-                    Hidden
-                  </label>
-                  <span class="text-xs text-muted-foreground">{{
-                    editNeedsValue
-                      ? 'Enter the value again to make it readable.'
-                      : editHidden && !v.hidden
-                        ? 'Saved hidden, the value is never shown again. Enter saves, Esc cancels.'
-                        : v.hidden
-                          ? 'The old value is not shown; leave the box empty to keep it. Enter saves, Esc cancels.'
-                          : 'Enter saves, Esc cancels.'
-                  }}</span>
-                </div>
-              </form>
-            </li>
-          </ul>
-          <div v-if="shownInherited.length" class="grid gap-2">
-            <p class="text-xs text-muted-foreground">Also gets {{ shownInherited.length === 1 ? 'this shared variable' : `these ${shownInherited.length} shared variables` }}. Change them under Shared.</p>
-            <ul class="divide-y divide-dashed rounded-lg border border-dashed">
-              <li v-for="v in shownInherited" :key="v.name" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5" :class="names.has(v.name) && 'opacity-60'">
-                <span class="font-mono text-[13px] break-all" :class="names.has(v.name) && 'line-through'">{{ v.name }}</span>
-                <span class="min-w-0 max-w-full truncate font-mono text-[13px] text-muted-foreground sm:max-w-md" :title="v.value">{{ v.value ?? v.masked }}</span>
-                <Badge variant="outline" class="ml-auto font-normal text-muted-foreground">{{ names.has(v.name) ? 'replaced by its own' : 'shared' }}</Badge>
+                  <div class="flex flex-wrap items-center gap-2">
+                    <Button type="submit" size="sm" :disabled="save.isPending.value || editNeedsValue">{{ save.isPending.value ? 'Saving...' : 'Save' }}</Button>
+                    <Button type="button" size="sm" variant="ghost" :disabled="save.isPending.value" @click="cancelEdit">Cancel</Button>
+                    <label class="flex items-center gap-2 text-xs text-muted-foreground" title="The value is never shown again, not even to you">
+                      <Checkbox v-model="editHidden" />
+                      Hidden
+                    </label>
+                    <span class="text-xs text-muted-foreground">{{
+                      editNeedsValue
+                        ? 'Enter the value again to make it readable.'
+                        : editHidden && !v.hidden
+                          ? 'Saved hidden, the value is never shown again. Enter saves, Esc cancels.'
+                          : v.hidden
+                            ? 'The old value is not shown; leave the box empty to keep it. Enter saves, Esc cancels.'
+                            : 'Enter saves, Esc cancels.'
+                    }}</span>
+                  </div>
+                </form>
               </li>
             </ul>
-          </div>
-        </template>
-      </CardContent>
-    </Card>
+            <div v-if="shownInherited.length" class="grid gap-2">
+              <p class="text-xs text-muted-foreground">Also gets {{ shownInherited.length === 1 ? 'this shared variable' : `these ${shownInherited.length} shared variables` }}. Change them under Shared.</p>
+              <ul class="divide-y divide-dashed rounded-lg border border-dashed">
+                <li v-for="v in shownInherited" :key="v.name" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5" :class="names.has(v.name) && 'opacity-60'">
+                  <span class="font-mono text-[13px] break-all" :class="names.has(v.name) && 'line-through'">{{ v.name }}</span>
+                  <span class="min-w-0 max-w-full truncate font-mono text-[13px] text-muted-foreground sm:max-w-md" :title="v.value">{{ v.value ?? v.masked }}</span>
+                  <Badge variant="outline" class="ml-auto font-normal text-muted-foreground">{{ names.has(v.name) ? 'replaced by its own' : 'shared' }}</Badge>
+                </li>
+              </ul>
+            </div>
+          </template>
+        </CardContent>
+      </Card>
+    </div>
 
     <Dialog v-model:open="pasteOpen">
       <DialogContent class="sm:max-w-lg">

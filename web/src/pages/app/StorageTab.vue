@@ -490,314 +490,327 @@ const restoreText = computed(() => {
   }
   return `The saved files are replaced by this backup.${appWillRestart.value ? ' The app restarts.' : ''} The current files are backed up first, so you can undo this.`
 })
+
+/** Is there anything next to the settings: files or backups? */
+const hasMain = computed(() => !noBackupsText.value || (multi.value ? !!vol.value : !!data.value?.volume && !service.value))
 </script>
 
 <template>
-  <div v-if="data" class="grid gap-6">
-    <Card v-if="multi">
-      <CardHeader class="flex flex-row flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <div class="grid min-w-0 gap-1.5">
-          <CardTitle>Saved files</CardTitle>
-          <CardDescription>
-            What the services write to a volume is kept between deploys. Volumes and their sizes come from your compose file.
-          </CardDescription>
-        </div>
-        <Select v-if="volumes.length > 1" :model-value="vol?.name" @update:model-value="(v) => (picked = String(v) === volumes[0]?.name ? '' : String(v))">
-          <SelectTrigger class="w-full sm:w-56" aria-label="Volume"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem v-for="v in volumes" :key="v.name" :value="v.name">
-              <span class="font-mono">{{ v.name }}</span> <span class="text-xs text-muted-foreground">of {{ v.service }}</span>
-            </SelectItem>
-          </SelectContent>
-        </Select>
-      </CardHeader>
-      <CardContent>
-        <EmptyState v-if="!vol" :icon="HardDrive" title="This app has no saved files." description="What the services write is lost on every deploy. To keep files, add a volume in your compose file." />
-        <div v-else class="grid gap-3">
-          <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
-            <span class="min-w-0 text-[13px] text-muted-foreground">
-              <span class="font-mono text-foreground">{{ vol.name }}</span>, used by
-              {{ volService ? `the ${serviceRole(volService).label.toLowerCase()} ` : '' }}<span class="font-mono text-foreground">{{ vol.service }}</span>
-              at <span class="font-mono text-foreground">{{ vol.mount_path }}</span>
-            </span>
-            <span class="flex shrink-0 items-baseline gap-1.5 tabular-nums">
-              <template v-if="vol.used_mb !== null"><span class="text-2xl leading-none font-semibold tracking-[-0.02em]">{{ formatMB(vol.used_mb) }}</span> <span class="text-sm text-muted-foreground">of {{ formatMB(vol.size_mb) }}</span></template>
-              <template v-else><span class="text-sm text-muted-foreground">Not measured yet, limit {{ formatMB(vol.size_mb) }}</span></template>
-            </span>
-          </div>
-          <Progress class="h-1.5" :model-value="pct(vol.used_mb ?? 0, vol.size_mb)" />
-        </div>
-      </CardContent>
-    </Card>
-
-    <FormScope v-else-if="service" :form="dataForm">
-      <form novalidate data-testid="service-storage" @submit.prevent="submitLimit">
-        <FormCard title="Saved data">
-          <template #description>
-            {{ serviceName }} keeps its data in <span class="font-mono">{{ serviceMount }}</span>.
-          </template>
-          <div class="grid gap-4">
-            <div class="grid gap-3">
-              <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-                <span class="text-[13px] font-medium text-muted-foreground">In use</span>
+  <div v-if="data" class="@container">
+    <!-- The files and backups, with their settings next to them where there is room and above them where there is not. -->
+    <div class="grid gap-6" :class="hasMain && '@min-[58rem]:grid-cols-[minmax(0,1fr)_19rem] @min-[58rem]:items-start @5xl:grid-cols-[minmax(0,1fr)_22rem]'">
+      <div class="grid min-w-0 gap-6" :class="hasMain && '@min-[58rem]:col-start-2 @min-[58rem]:row-start-1'">
+        <Card v-if="multi">
+          <CardHeader class="flex flex-row flex-wrap items-start justify-between gap-x-4 gap-y-3">
+            <div class="grid min-w-0 gap-1.5">
+              <CardTitle>Saved files</CardTitle>
+              <CardDescription>
+                What the services write to a volume is kept between deploys. Volumes and their sizes come from your compose file.
+              </CardDescription>
+            </div>
+            <Select v-if="volumes.length > 1" :model-value="vol?.name" @update:model-value="(v) => (picked = String(v) === volumes[0]?.name ? '' : String(v))">
+              <SelectTrigger class="w-full sm:w-56" aria-label="Volume"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem v-for="v in volumes" :key="v.name" :value="v.name">
+                  <span class="font-mono">{{ v.name }}</span> <span class="text-xs text-muted-foreground">of {{ v.service }}</span>
+                </SelectItem>
+              </SelectContent>
+            </Select>
+          </CardHeader>
+          <CardContent>
+            <EmptyState v-if="!vol" :icon="HardDrive" title="This app has no saved files." description="What the services write is lost on every deploy. To keep files, add a volume in your compose file." />
+            <div v-else class="grid gap-3">
+              <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
+                <span class="min-w-0 text-[13px] text-muted-foreground">
+                  <span class="font-mono text-foreground">{{ vol.name }}</span>, used by
+                  {{ volService ? `the ${serviceRole(volService).label.toLowerCase()} ` : '' }}<span class="font-mono text-foreground">{{ vol.service }}</span>
+                  at <span class="font-mono text-foreground">{{ vol.mount_path }}</span>
+                </span>
                 <span class="flex shrink-0 items-baseline gap-1.5 tabular-nums">
-                  <template v-if="data.volume_used_mb !== null"><span class="text-2xl leading-none font-semibold tracking-[-0.02em]">{{ formatMB(data.volume_used_mb) }}</span> <span class="text-sm text-muted-foreground">of {{ formatMB(data.volume_mb) }}</span></template>
-                  <template v-else><span class="text-sm text-muted-foreground">Not measured yet, limit {{ formatMB(data.volume_mb) }}</span></template>
+                  <template v-if="vol.used_mb !== null"><span class="text-2xl leading-none font-semibold tracking-[-0.02em]">{{ formatMB(vol.used_mb) }}</span> <span class="text-sm text-muted-foreground">of {{ formatMB(vol.size_mb) }}</span></template>
+                  <template v-else><span class="text-sm text-muted-foreground">Not measured yet, limit {{ formatMB(vol.size_mb) }}</span></template>
                 </span>
               </div>
-              <Progress class="h-1.5" :model-value="pct(data.volume_used_mb ?? 0, data.volume_mb)" />
+              <Progress class="h-1.5" :model-value="pct(vol.used_mb ?? 0, vol.size_mb)" />
             </div>
-            <FormField v-slot="{ componentField }" name="volume_gb">
-              <FormItem class="sm:max-w-[calc(50%-0.5rem)]">
-                <FormLabel>Limit (GB)</FormLabel>
-                <FormControl><Input type="number" min="0.1" step="0.5" inputmode="decimal" v-bind="componentField" /></FormControl>
-                <FormMessage />
-              </FormItem>
-            </FormField>
-            <div v-if="serverDb">
-              <Button as-child variant="outline" size="sm">
-                <RouterLink :to="{ name: 'app-database-default', params: { slug } }"><Database /> Open the database</RouterLink>
-              </Button>
-            </div>
-          </div>
-          <template #hint>{{ storageFree }}</template>
-          <template #actions>
-            <Button type="submit" :disabled="saveLimit.isPending.value || !dataForm.meta.value.dirty">{{ saveLimit.isPending.value ? 'Saving...' : 'Save limit' }}</Button>
-          </template>
-        </FormCard>
-      </form>
-    </FormScope>
+          </CardContent>
+        </Card>
 
-    <FormScope v-else :form="dataForm">
-      <form novalidate @submit.prevent="submitLimit">
-        <FormCard title="Saved files">
-          <template #description>Files your app saves in <span class="font-mono">/data</span>, like uploads or a database, are kept between deploys.</template>
-          <div class="grid gap-5">
-            <div class="flex items-center justify-between gap-4">
-              <div class="grid gap-0.5">
-                <Label for="keep-data" class="text-[13px]">Keep saved files</Label>
-                <p v-if="isStatic && !data.volume" class="text-xs text-muted-foreground">Static sites have no saved files.</p>
-                <p v-else class="text-xs text-muted-foreground">While this is on, each deploy takes the app offline for a few seconds.</p>
-              </div>
-              <div class="flex shrink-0 items-center gap-2">
-                <Loader2 v-if="switching" class="size-4 animate-spin text-muted-foreground" />
-                <Switch
-                  id="keep-data"
-                  :model-value="data.volume"
-                  :disabled="switching || (isStatic && !data.volume)"
-                  @update:model-value="(v) => onSwitch(v === true)"
-                />
-              </div>
-            </div>
-            <div v-if="data.volume" class="grid gap-3">
-              <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
-                <span class="text-[13px] font-medium text-muted-foreground">In use</span>
-                <span class="flex shrink-0 items-baseline gap-1.5 tabular-nums">
-                  <template v-if="data.volume_used_mb !== null"><span class="text-2xl leading-none font-semibold tracking-[-0.02em]">{{ formatMB(data.volume_used_mb) }}</span> <span class="text-sm text-muted-foreground">of {{ formatMB(data.volume_mb) }}</span></template>
-                  <template v-else><span class="text-sm text-muted-foreground">Not measured yet, limit {{ formatMB(data.volume_mb) }}</span></template>
-                </span>
-              </div>
-              <Progress class="h-1.5" :model-value="pct(data.volume_used_mb ?? 0, data.volume_mb)" />
-            </div>
-
-            <template v-if="data.volume">
-              <FormField v-slot="{ componentField }" name="volume_gb">
-                <FormItem class="sm:max-w-[calc(50%-0.5rem)]">
-                  <FormLabel>Limit (GB)</FormLabel>
-                  <FormControl><Input type="number" min="0.1" step="0.5" inputmode="decimal" v-bind="componentField" /></FormControl>
-                  <FormMessage />
-                </FormItem>
-              </FormField>
-            </template>
-          </div>
-          <template v-if="data.volume" #hint>{{ storageFree }}</template>
-          <template v-if="data.volume" #actions>
-            <Button type="submit" :disabled="saveLimit.isPending.value || !dataForm.meta.value.dirty">{{ saveLimit.isPending.value ? 'Saving...' : 'Save limit' }}</Button>
-          </template>
-        </FormCard>
-      </form>
-    </FormScope>
-
-    <DataFiles v-if="multi && vol" :key="vol.name" :slug="slug" :running="data.status === 'running'" :volume="vol.name" :mount-path="vol.mount_path" :can-open-database="isFirstVolume" :backups="!noBackupsText" :backup-busy="working" />
-    <DataFiles v-else-if="!multi && data.volume && !service" :slug="slug" :running="data.status === 'running'" :backups="!noBackupsText" :backup-busy="working" />
-
-    <p v-if="noBackupsText" class="px-1 text-[13px] text-muted-foreground" data-testid="no-backups">{{ noBackupsText }}</p>
-    <Card v-else id="backups" class="scroll-mt-4">
-      <CardHeader class="flex flex-row flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        <div class="grid min-w-0 gap-1">
-          <CardTitle>Backups</CardTitle>
-          <CardDescription v-if="hasData && list?.items.length">
-            {{ list.items.length }} {{ list.items.length === 1 ? 'backup' : 'backups' }}, {{ formatBytes(list.total_bytes) }} in total.
-          </CardDescription>
-          <CardDescription v-else-if="dumpTool">Dumps of every database that you can download or restore.</CardDescription>
-          <CardDescription v-else>Copies of {{ multi && vol ? `the volume ${vol.name}` : 'the saved files' }} that you can download or restore.</CardDescription>
-        </div>
-        <div v-if="hasData" class="flex flex-wrap gap-2">
-          <input ref="fileInput" type="file" accept=".gz,.tgz,application/gzip,application/x-gzip" class="hidden" @change="onFile" />
-          <Button variant="outline" :disabled="working" title="A .tar.gz file with the files for /data" @click="fileInput?.click()">
-            <Loader2 v-if="uploading" class="animate-spin" /><Upload v-else />
-            {{ uploading ? (processing ? 'Checking file...' : `Uploading ${Math.round(progress * 100)}%`) : 'Upload backup' }}
-          </Button>
-          <Button :disabled="working" @click="createBackup.mutate()">
-            <Loader2 v-if="createBackup.isPending.value || backingUp" class="animate-spin" /><Archive v-else />
-            {{ createBackup.isPending.value || backingUp ? 'Backing up...' : 'Back up now' }}
-          </Button>
-        </div>
-      </CardHeader>
-      <CardContent class="grid gap-4">
-        <Alert v-if="restoring" class="rounded-xl bg-brand/8 px-4 py-3">
-          <Loader2 class="animate-spin text-primary-text" />
-          <AlertTitle>Restoring a backup...</AlertTitle>
-          <AlertDescription>{{ !restoringDump && list?.restore?.app_restarts ? 'The app restarts when it is done. ' : '' }}This can take a few minutes.</AlertDescription>
-        </Alert>
-        <Alert v-else-if="failedRestore" variant="destructive" class="rounded-xl bg-destructive/8 px-4 py-3">
-          <AlertTitle>The backup was not restored.</AlertTitle>
-          <AlertDescription>
-            <p>{{ failedRestore.error }}</p>
-            <button type="button" class="mt-1 w-fit font-medium underline underline-offset-4" :disabled="dismissRestore.isPending.value" @click="dismissRestore.mutate()">Dismiss</button>
-          </AlertDescription>
-        </Alert>
-
-        <FormScope v-if="hasData && list && (!multi || isFirstVolume)" :form="backupForm">
-          <form class="grid gap-4 sm:grid-cols-2 sm:items-start" novalidate @submit.prevent="submitSettings">
-            <FormField v-slot="{ componentField }" name="schedule">
-              <FormItem>
-                <FormLabel>Automatic backups</FormLabel>
-                <Select v-bind="componentField">
-                  <FormControl><SelectTrigger class="w-full"><SelectValue /></SelectTrigger></FormControl>
-                  <SelectContent>
-                    <SelectItem value="off">Off</SelectItem>
-                    <SelectItem value="every_6h">Every 6 hours</SelectItem>
-                    <SelectItem value="every_12h">Every 12 hours</SelectItem>
-                    <SelectItem value="daily">Every night</SelectItem>
-                    <SelectItem value="weekly">Every week</SelectItem>
-                    <SelectItem value="monthly">Every month</SelectItem>
-                  </SelectContent>
-                </Select>
-                <FormDescription class="text-xs">
-                  {{ scheduleHint }}
-                  <template v-if="nextAt"> Next: <template v-if="nextIsPast">soon</template><RelativeTime v-else :date="nextAt" />.</template>
-                </FormDescription>
-                <FormMessage />
-              </FormItem>
-            </FormField>
-            <div class="grid gap-2">
-              <Label as="span">Keep</Label>
-              <div class="flex items-center gap-2">
-                <FormField v-slot="{ componentField }" name="keep">
-                  <FormItem class="w-20 shrink-0">
-                    <FormControl><Input type="number" min="1" step="1" inputmode="numeric" aria-label="How many to keep" v-bind="componentField" /></FormControl>
+        <FormScope v-else-if="service" :form="dataForm">
+          <form novalidate data-testid="service-storage" @submit.prevent="submitLimit">
+            <FormCard title="Saved data">
+              <template #description>
+                {{ serviceName }} keeps its data in <span class="font-mono">{{ serviceMount }}</span>.
+              </template>
+              <div class="grid gap-4">
+                <div class="grid gap-3">
+                  <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+                    <span class="text-[13px] font-medium text-muted-foreground">In use</span>
+                    <span class="flex shrink-0 items-baseline gap-1.5 tabular-nums">
+                      <template v-if="data.volume_used_mb !== null"><span class="text-2xl leading-none font-semibold tracking-[-0.02em]">{{ formatMB(data.volume_used_mb) }}</span> <span class="text-sm text-muted-foreground">of {{ formatMB(data.volume_mb) }}</span></template>
+                      <template v-else><span class="text-sm text-muted-foreground">Not measured yet, limit {{ formatMB(data.volume_mb) }}</span></template>
+                    </span>
+                  </div>
+                  <Progress class="h-1.5" :model-value="pct(data.volume_used_mb ?? 0, data.volume_mb)" />
+                </div>
+                <FormField v-slot="{ componentField }" name="volume_gb">
+                  <FormItem class="max-w-xs">
+                    <FormLabel>Limit (GB)</FormLabel>
+                    <FormControl><Input type="number" min="0.1" step="0.5" inputmode="decimal" v-bind="componentField" /></FormControl>
+                    <FormMessage />
                   </FormItem>
                 </FormField>
-                <FormField v-slot="{ componentField }" name="keep_mode">
-                  <FormItem class="min-w-0 flex-1">
-                    <Select v-bind="componentField">
-                      <FormControl><SelectTrigger class="w-full" aria-label="Count backups or days"><SelectValue /></SelectTrigger></FormControl>
-                      <SelectContent>
-                        <SelectItem value="last">latest backups</SelectItem>
-                        <SelectItem value="days">days of backups</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </FormItem>
-                </FormField>
+                <div v-if="serverDb">
+                  <Button as-child variant="outline" size="sm">
+                    <RouterLink :to="{ name: 'app-database-default', params: { slug } }"><Database /> Open the database</RouterLink>
+                  </Button>
+                </div>
               </div>
-              <p v-if="backupForm.errors.value.keep" class="text-xs font-medium text-destructive">{{ backupForm.errors.value.keep }}</p>
-            </div>
-            <div class="flex justify-end sm:col-span-2">
-              <Button type="submit" :disabled="saveSettings.isPending.value || !backupForm.meta.value.dirty">
-                {{ saveSettings.isPending.value ? 'Saving...' : 'Save schedule' }}
-              </Button>
-            </div>
+              <template #hint>{{ storageFree }}</template>
+              <template #actions>
+                <Button type="submit" :disabled="saveLimit.isPending.value || !dataForm.meta.value.dirty">{{ saveLimit.isPending.value ? 'Saving...' : 'Save limit' }}</Button>
+              </template>
+            </FormCard>
           </form>
         </FormScope>
 
-        <div v-if="hasData && excludes.length" class="grid gap-2">
-          <Label as="span">Left out of backups</Label>
-          <ul class="flex flex-wrap gap-1.5">
-            <li v-for="x in excludes" :key="x.path">
-              <Badge variant="outline" class="gap-1 py-0.5 pr-1 font-mono text-xs font-normal">
-                {{ x.path }}
-                <button
-                  type="button"
-                  class="rounded-sm p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
-                  :disabled="include.isPending.value || working"
-                  :title="`Back up ${x.path} again`"
-                  :aria-label="`Back up ${x.path} again`"
-                  @click="include.mutate(x.path)"
-                >
-                  <X class="size-3" />
-                </button>
-              </Badge>
-            </li>
-          </ul>
-          <p class="text-xs text-muted-foreground">A restore keeps these as they are, unless the backup holds them.</p>
-        </div>
+        <FormScope v-else :form="dataForm">
+          <form novalidate @submit.prevent="submitLimit">
+            <FormCard title="Saved files">
+              <template #description>Files your app saves in <span class="font-mono">/data</span>, like uploads or a database, are kept between deploys.</template>
+              <div class="grid gap-5">
+                <div class="flex items-center justify-between gap-4">
+                  <div class="grid gap-0.5">
+                    <Label for="keep-data" class="text-[13px]">Keep saved files</Label>
+                    <p v-if="isStatic && !data.volume" class="text-xs text-muted-foreground">Static sites have no saved files.</p>
+                    <p v-else class="text-xs text-muted-foreground">While this is on, each deploy takes the app offline for a few seconds.</p>
+                  </div>
+                  <div class="flex shrink-0 items-center gap-2">
+                    <Loader2 v-if="switching" class="size-4 animate-spin text-muted-foreground" />
+                    <Switch
+                      id="keep-data"
+                      :model-value="data.volume"
+                      :disabled="switching || (isStatic && !data.volume)"
+                      @update:model-value="(v) => onSwitch(v === true)"
+                    />
+                  </div>
+                </div>
+                <div v-if="data.volume" class="grid gap-3">
+                  <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+                    <span class="text-[13px] font-medium text-muted-foreground">In use</span>
+                    <span class="flex shrink-0 items-baseline gap-1.5 tabular-nums">
+                      <template v-if="data.volume_used_mb !== null"><span class="text-2xl leading-none font-semibold tracking-[-0.02em]">{{ formatMB(data.volume_used_mb) }}</span> <span class="text-sm text-muted-foreground">of {{ formatMB(data.volume_mb) }}</span></template>
+                      <template v-else><span class="text-sm text-muted-foreground">Not measured yet, limit {{ formatMB(data.volume_mb) }}</span></template>
+                    </span>
+                  </div>
+                  <Progress class="h-1.5" :model-value="pct(data.volume_used_mb ?? 0, data.volume_mb)" />
+                </div>
 
-        <QueryError v-if="backups.isError.value && !list" :error="backups.error.value" @retry="backups.refetch()" />
-        <Skeleton v-else-if="!list" class="h-24 w-full rounded-lg" />
-        <EmptyState
-          v-else-if="!list.items.length && !hasData && !multi"
-          :icon="HardDrive"
-          title="Saved files are off."
-          :description="isStatic ? `Static sites have no saved files.` : `Turn them on to keep your app's files between deploys and back them up.`"
-        >
-          <Button v-if="!isStatic" :disabled="switching" @click="turnOn.mutate()">{{ turnOn.isPending.value ? 'Turning on...' : 'Turn on saved files' }}</Button>
-        </EmptyState>
-        <EmptyState
-          v-else-if="!list.items.length && hasData"
-          :icon="Archive"
-          title="No backups yet."
-          :description="multi && !isFirstVolume ? 'Back up now. Automatic backups cover every volume.' : 'Back up now, or let the automatic backups above make one.'"
-        />
-        <p v-else-if="!list.items.length" class="text-[13px] text-muted-foreground">Nothing to back up: this app has no saved files.</p>
-        <ul v-else class="divide-y overflow-hidden rounded-lg border">
-          <li v-for="b in list.items" :key="b.id" class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 transition-colors hover:bg-muted/40">
-            <div class="flex min-w-0 flex-[1_1_16rem] flex-wrap items-center gap-x-3 gap-y-1">
-              <span class="text-sm font-medium"><RelativeTime :date="b.created_at" /></span>
-              <span class="hidden text-[13px] text-muted-foreground tabular-nums sm:inline">{{ formatDateTime(b.created_at) }}</span>
-              <span v-if="multi && b.volume" class="font-mono text-xs text-muted-foreground">{{ b.volume }}</span>
-              <Badge variant="secondary">{{ kindLabel[b.kind] }}</Badge>
-              <Badge v-if="b.format === 'dump'" variant="outline" :title="b.tool || undefined">Dump</Badge>
-              <Badge v-else-if="dumpTool" variant="outline">Files</Badge>
-              <span v-if="b.status === 'running'" class="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground">
-                <Loader2 class="size-3.5 animate-spin" /> Working...
-              </span>
-              <span v-else-if="b.status === 'failed'" class="min-w-0 text-[13px] text-destructive">{{ b.error || 'This backup failed.' }}</span>
-              <span v-else class="text-[13px] whitespace-nowrap text-muted-foreground tabular-nums">{{ formatBytes(b.size_bytes) }}</span>
-            </div>
-            <div class="ml-auto flex gap-1">
-              <template v-if="b.status === 'ready'">
-                <Button as-child size="sm" variant="ghost">
-                  <a :href="paths.appBackupDownload(slug, b.id)" download :aria-label="`Download the backup from ${formatDateTime(b.created_at)}`"><Download /> Download</a>
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  :disabled="working || !!restoreTitle(b)"
-                  :title="restoreTitle(b)"
-                  :aria-label="`Restore the backup from ${formatDateTime(b.created_at)}`"
-                  @click="toRestore = b"
-                >
-                  <RotateCcw /> Restore
-                </Button>
+                <template v-if="data.volume">
+                  <FormField v-slot="{ componentField }" name="volume_gb">
+                    <FormItem class="max-w-xs">
+                      <FormLabel>Limit (GB)</FormLabel>
+                      <FormControl><Input type="number" min="0.1" step="0.5" inputmode="decimal" v-bind="componentField" /></FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  </FormField>
+                </template>
+              </div>
+              <template v-if="data.volume" #hint>{{ storageFree }}</template>
+              <template v-if="data.volume" #actions>
+                <Button type="submit" :disabled="saveLimit.isPending.value || !dataForm.meta.value.dirty">{{ saveLimit.isPending.value ? 'Saving...' : 'Save limit' }}</Button>
               </template>
-              <Button
-                v-if="b.status !== 'running'"
-                size="icon-sm"
-                variant="ghost"
-                :class="quietDestructive"
-                :disabled="working || !owner"
-                :title="owner ? 'Delete' : ownerOnlyTitle('delete backups')"
-                :aria-label="`Delete the backup from ${formatDateTime(b.created_at)}`"
-                @click="toDelete = b"
-              >
-                <Trash2 />
+            </FormCard>
+          </form>
+        </FormScope>
+
+            <FormScope v-if="!noBackupsText && hasData && list && (!multi || isFirstVolume)" :form="backupForm">
+              <form novalidate @submit.prevent="submitSettings">
+              <FormCard title="Automatic backups">
+              <div class="grid gap-4 @lg:grid-cols-2 @lg:items-start @min-[58rem]:grid-cols-1">
+                <FormField v-slot="{ componentField }" name="schedule">
+                  <FormItem>
+                    <FormLabel>How often</FormLabel>
+                    <Select v-bind="componentField">
+                      <FormControl><SelectTrigger class="w-full"><SelectValue /></SelectTrigger></FormControl>
+                      <SelectContent>
+                        <SelectItem value="off">Off</SelectItem>
+                        <SelectItem value="every_6h">Every 6 hours</SelectItem>
+                        <SelectItem value="every_12h">Every 12 hours</SelectItem>
+                        <SelectItem value="daily">Every night</SelectItem>
+                        <SelectItem value="weekly">Every week</SelectItem>
+                        <SelectItem value="monthly">Every month</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormDescription class="text-xs">
+                      {{ scheduleHint }}
+                      <template v-if="nextAt"> Next: <template v-if="nextIsPast">soon</template><RelativeTime v-else :date="nextAt" />.</template>
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                </FormField>
+                <div class="grid gap-2">
+                  <Label as="span">Keep</Label>
+                  <div class="flex items-center gap-2">
+                    <FormField v-slot="{ componentField }" name="keep">
+                      <FormItem class="w-20 shrink-0">
+                        <FormControl><Input type="number" min="1" step="1" inputmode="numeric" aria-label="How many to keep" v-bind="componentField" /></FormControl>
+                      </FormItem>
+                    </FormField>
+                    <FormField v-slot="{ componentField }" name="keep_mode">
+                      <FormItem class="min-w-0 flex-1">
+                        <Select v-bind="componentField">
+                          <FormControl><SelectTrigger class="w-full" aria-label="Count backups or days"><SelectValue /></SelectTrigger></FormControl>
+                          <SelectContent>
+                            <SelectItem value="last">latest backups</SelectItem>
+                            <SelectItem value="days">days of backups</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </FormItem>
+                    </FormField>
+                  </div>
+                  <p v-if="backupForm.errors.value.keep" class="text-xs font-medium text-destructive">{{ backupForm.errors.value.keep }}</p>
+                </div>
+              </div>
+              <template #actions>
+                  <Button type="submit" :disabled="saveSettings.isPending.value || !backupForm.meta.value.dirty">
+                    {{ saveSettings.isPending.value ? 'Saving...' : 'Save schedule' }}
+                  </Button>
+              </template>
+              </FormCard>
+              </form>
+            </FormScope>
+      </div>
+      <div class="grid min-w-0 gap-6" :class="hasMain && '@min-[58rem]:col-start-1 @min-[58rem]:row-start-1'">
+        <DataFiles v-if="multi && vol" :key="vol.name" :slug="slug" :running="data.status === 'running'" :volume="vol.name" :mount-path="vol.mount_path" :can-open-database="isFirstVolume" :backups="!noBackupsText" :backup-busy="working" />
+        <DataFiles v-else-if="!multi && data.volume && !service" :slug="slug" :running="data.status === 'running'" :backups="!noBackupsText" :backup-busy="working" />
+
+        <p v-if="noBackupsText" class="px-1 text-[13px] text-muted-foreground" data-testid="no-backups">{{ noBackupsText }}</p>
+        <Card v-else id="backups" class="scroll-mt-4">
+          <CardHeader class="flex flex-row flex-wrap items-center justify-between gap-x-4 gap-y-3">
+            <div class="grid min-w-0 gap-1">
+              <CardTitle>Backups</CardTitle>
+              <CardDescription v-if="hasData && list?.items.length">
+                {{ list.items.length }} {{ list.items.length === 1 ? 'backup' : 'backups' }}, {{ formatBytes(list.total_bytes) }} in total.
+              </CardDescription>
+              <CardDescription v-else-if="dumpTool">Dumps of every database that you can download or restore.</CardDescription>
+              <CardDescription v-else>Copies of {{ multi && vol ? `the volume ${vol.name}` : 'the saved files' }} that you can download or restore.</CardDescription>
+            </div>
+            <div v-if="hasData" class="flex flex-wrap gap-2">
+              <input ref="fileInput" type="file" accept=".gz,.tgz,application/gzip,application/x-gzip" class="hidden" @change="onFile" />
+              <Button variant="outline" :disabled="working" title="A .tar.gz file with the files for /data" @click="fileInput?.click()">
+                <Loader2 v-if="uploading" class="animate-spin" /><Upload v-else />
+                {{ uploading ? (processing ? 'Checking file...' : `Uploading ${Math.round(progress * 100)}%`) : 'Upload backup' }}
+              </Button>
+              <Button :disabled="working" @click="createBackup.mutate()">
+                <Loader2 v-if="createBackup.isPending.value || backingUp" class="animate-spin" /><Archive v-else />
+                {{ createBackup.isPending.value || backingUp ? 'Backing up...' : 'Back up now' }}
               </Button>
             </div>
-          </li>
-        </ul>
-      </CardContent>
-    </Card>
+          </CardHeader>
+          <CardContent class="grid gap-4">
+            <Alert v-if="restoring" class="rounded-xl bg-brand/8 px-4 py-3">
+              <Loader2 class="animate-spin text-primary-text" />
+              <AlertTitle>Restoring a backup...</AlertTitle>
+              <AlertDescription>{{ !restoringDump && list?.restore?.app_restarts ? 'The app restarts when it is done. ' : '' }}This can take a few minutes.</AlertDescription>
+            </Alert>
+            <Alert v-else-if="failedRestore" variant="destructive" class="rounded-xl bg-destructive/8 px-4 py-3">
+              <AlertTitle>The backup was not restored.</AlertTitle>
+              <AlertDescription>
+                <p>{{ failedRestore.error }}</p>
+                <button type="button" class="mt-1 w-fit font-medium underline underline-offset-4" :disabled="dismissRestore.isPending.value" @click="dismissRestore.mutate()">Dismiss</button>
+              </AlertDescription>
+            </Alert>
+
+            <div v-if="hasData && excludes.length" class="grid gap-2">
+              <Label as="span">Left out of backups</Label>
+              <ul class="flex flex-wrap gap-1.5">
+                <li v-for="x in excludes" :key="x.path">
+                  <Badge variant="outline" class="gap-1 py-0.5 pr-1 font-mono text-xs font-normal">
+                    {{ x.path }}
+                    <button
+                      type="button"
+                      class="rounded-sm p-0.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-50"
+                      :disabled="include.isPending.value || working"
+                      :title="`Back up ${x.path} again`"
+                      :aria-label="`Back up ${x.path} again`"
+                      @click="include.mutate(x.path)"
+                    >
+                      <X class="size-3" />
+                    </button>
+                  </Badge>
+                </li>
+              </ul>
+              <p class="text-xs text-muted-foreground">A restore keeps these as they are, unless the backup holds them.</p>
+            </div>
+
+            <QueryError v-if="backups.isError.value && !list" :error="backups.error.value" @retry="backups.refetch()" />
+            <Skeleton v-else-if="!list" class="h-24 w-full rounded-lg" />
+            <EmptyState
+              v-else-if="!list.items.length && !hasData && !multi"
+              :icon="HardDrive"
+              title="Saved files are off."
+              :description="isStatic ? `Static sites have no saved files.` : `Turn them on to keep your app's files between deploys and back them up.`"
+            >
+              <Button v-if="!isStatic" :disabled="switching" @click="turnOn.mutate()">{{ turnOn.isPending.value ? 'Turning on...' : 'Turn on saved files' }}</Button>
+            </EmptyState>
+            <EmptyState
+              v-else-if="!list.items.length && hasData"
+              :icon="Archive"
+              title="No backups yet."
+              :description="multi && !isFirstVolume ? 'Back up now. Automatic backups cover every volume.' : 'Back up now, or let the automatic backups make one.'"
+            />
+            <p v-else-if="!list.items.length" class="text-[13px] text-muted-foreground">Nothing to back up: this app has no saved files.</p>
+            <ul v-else class="divide-y overflow-hidden rounded-lg border">
+              <li v-for="b in list.items" :key="b.id" class="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 transition-colors hover:bg-muted/40">
+                <div class="flex min-w-0 flex-[1_1_16rem] flex-wrap items-center gap-x-3 gap-y-1">
+                  <span class="text-sm font-medium"><RelativeTime :date="b.created_at" /></span>
+                  <span class="hidden text-[13px] text-muted-foreground tabular-nums sm:inline">{{ formatDateTime(b.created_at) }}</span>
+                  <span v-if="multi && b.volume" class="font-mono text-xs text-muted-foreground">{{ b.volume }}</span>
+                  <Badge variant="secondary">{{ kindLabel[b.kind] }}</Badge>
+                  <Badge v-if="b.format === 'dump'" variant="outline" :title="b.tool || undefined">Dump</Badge>
+                  <Badge v-else-if="dumpTool" variant="outline">Files</Badge>
+                  <span v-if="b.status === 'running'" class="inline-flex items-center gap-1.5 text-[13px] text-muted-foreground">
+                    <Loader2 class="size-3.5 animate-spin" /> Working...
+                  </span>
+                  <span v-else-if="b.status === 'failed'" class="min-w-0 text-[13px] text-destructive">{{ b.error || 'This backup failed.' }}</span>
+                  <span v-else class="text-[13px] whitespace-nowrap text-muted-foreground tabular-nums">{{ formatBytes(b.size_bytes) }}</span>
+                </div>
+                <div class="ml-auto flex gap-1">
+                  <template v-if="b.status === 'ready'">
+                    <Button as-child size="sm" variant="ghost">
+                      <a :href="paths.appBackupDownload(slug, b.id)" download :aria-label="`Download the backup from ${formatDateTime(b.created_at)}`"><Download /> Download</a>
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      :disabled="working || !!restoreTitle(b)"
+                      :title="restoreTitle(b)"
+                      :aria-label="`Restore the backup from ${formatDateTime(b.created_at)}`"
+                      @click="toRestore = b"
+                    >
+                      <RotateCcw /> Restore
+                    </Button>
+                  </template>
+                  <Button
+                    v-if="b.status !== 'running'"
+                    size="icon-sm"
+                    variant="ghost"
+                    :class="quietDestructive"
+                    :disabled="working || !owner"
+                    :title="owner ? 'Delete' : ownerOnlyTitle('delete backups')"
+                    :aria-label="`Delete the backup from ${formatDateTime(b.created_at)}`"
+                    @click="toDelete = b"
+                  >
+                    <Trash2 />
+                  </Button>
+                </div>
+              </li>
+            </ul>
+          </CardContent>
+        </Card>
+      </div>
+    </div>
 
     <ConfirmDialog
       v-model:open="restoreOpen"

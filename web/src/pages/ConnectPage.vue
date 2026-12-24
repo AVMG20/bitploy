@@ -55,35 +55,36 @@ function usePasted() {
 </script>
 
 <template>
-  <div class="mx-auto grid w-full max-w-3xl grid-cols-[minmax(0,1fr)] gap-8">
+  <div class="@container grid grid-cols-[minmax(0,1fr)] gap-8">
     <PageHeader title="Connect your AI assistant" description="Your assistant can put your code online for you.">
       <template #icon>
         <span class="flex size-10 items-center justify-center rounded-lg bg-ai/10 text-ai"><Sparkles class="size-5" /></span>
       </template>
     </PageHeader>
 
-    <ol class="grid grid-cols-[minmax(0,1fr)] gap-4">
+    <ol class="grid grid-cols-[minmax(0,1fr)] gap-6 @4xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <!-- 1. A token -->
-      <li class="relative grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-4">
-        <span class="absolute top-9 bottom-[-1rem] left-[13px] w-px bg-border" aria-hidden="true" />
-        <span
-          :class="cn(
-            'relative z-[1] mt-4 flex size-7 items-center justify-center rounded-full text-xs font-semibold tabular-nums',
-            connectToken ? 'bg-success/8 text-success' : 'bg-primary text-primary-foreground',
-          )"
-        >
-          <Check v-if="connectToken" class="size-3.5" aria-label="Done" />
-          <template v-else>1</template>
-        </span>
-        <Card>
+      <li>
+        <Card class="h-full">
           <CardHeader>
-            <CardTitle>Get a token</CardTitle>
+            <CardTitle class="flex items-center gap-2.5">
+              <span
+                :class="cn(
+                  'flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums',
+                  connectToken ? 'bg-success/8 text-success' : 'bg-primary text-primary-foreground',
+                )"
+              >
+                <Check v-if="connectToken" class="size-3.5" aria-label="Done" />
+                <template v-else>1</template>
+              </span>
+              Get a token
+            </CardTitle>
             <CardDescription>It lets your assistant use bitploy as you. Keep it private, like a password.</CardDescription>
           </CardHeader>
           <CardContent class="grid gap-4">
             <div v-if="connectToken" class="flex flex-wrap items-center gap-2.5 rounded-lg bg-success/8 px-3 py-2 text-[13px]">
               <KeyRound class="size-4 shrink-0 text-success" />
-              <span class="flex-1">Your token is filled in below.</span>
+              <span class="flex-1">Your token is filled in at step 2.</span>
               <Button size="sm" variant="ghost" class="-my-1" @click="rememberToken('')">Forget it</Button>
             </div>
             <div class="flex flex-wrap gap-2">
@@ -107,17 +108,18 @@ function usePasted() {
       </li>
 
       <!-- 2. The setup for the tool -->
-      <li class="relative grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-4">
-        <span class="absolute top-9 bottom-[-1rem] left-[13px] w-px bg-border" aria-hidden="true" />
-        <span
-          :class="cn(
-            'relative z-[1] mt-4 flex size-7 items-center justify-center rounded-full text-xs font-semibold tabular-nums',
-            connectToken ? 'bg-primary text-primary-foreground' : 'border bg-card text-muted-foreground',
-          )"
-        >2</span>
-        <Card>
+      <li>
+        <Card class="h-full">
           <CardHeader>
-            <CardTitle>Add bitploy to your tool</CardTitle>
+            <CardTitle class="flex items-center gap-2.5">
+              <span
+                :class="cn(
+                  'flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums',
+                  connectToken ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground',
+                )"
+              >2</span>
+              Add bitploy to your tool
+            </CardTitle>
             <CardDescription>
               Pick your tool and copy the setup.
               <template v-if="!connectToken"> Replace <code class="rounded bg-muted px-1 py-0.5 text-xs">bp_YOUR_TOKEN</code> with your token.</template>
@@ -130,19 +132,21 @@ function usePasted() {
       </li>
 
       <!-- 3. The first prompt, and whether it worked -->
-      <li class="relative grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-4">
-        <span
-          :class="cn(
-            'relative z-[1] mt-4 flex size-7 items-center justify-center rounded-full text-xs font-semibold tabular-nums',
-            current?.last_used_at ? 'bg-success/8 text-success' : 'border bg-card text-muted-foreground',
-          )"
-        >
-          <Check v-if="current?.last_used_at" class="size-3.5" aria-label="Done" />
-          <template v-else>3</template>
-        </span>
-        <Card>
+      <li class="@4xl:col-span-2">
+        <Card class="h-full">
           <CardHeader>
-            <CardTitle>Ask your assistant</CardTitle>
+            <CardTitle class="flex items-center gap-2.5">
+              <span
+                :class="cn(
+                  'flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold tabular-nums',
+                  current?.last_used_at ? 'bg-success/8 text-success' : 'bg-muted text-muted-foreground',
+                )"
+              >
+                <Check v-if="current?.last_used_at" class="size-3.5" aria-label="Done" />
+                <template v-else>3</template>
+              </span>
+              Ask your assistant
+            </CardTitle>
             <CardDescription>Open your code folder in your tool and paste this.</CardDescription>
           </CardHeader>
           <CardContent class="grid gap-3">

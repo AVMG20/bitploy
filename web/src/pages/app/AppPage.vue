@@ -244,7 +244,7 @@ const deleteOpen = ref(false)
       />
 
       <!-- Keyed on the app: switching apps recreates the tab, so no edit or open form carries over to the other app. -->
-      <div :class="onConfigure && 'mx-auto w-full max-w-4xl min-w-0'">
+      <div class="min-w-0">
         <RouterView v-slot="{ Component }">
           <component :is="Component" :key="slug" />
         </RouterView>
@@ -253,7 +253,6 @@ const deleteOpen = ref(false)
       <PendingChanges
         v-if="pending.reasons.value.length && onConfigure"
         sticky
-        class="mx-auto w-full max-w-4xl"
         :text="pending.text.value"
         :needs-build="pending.needsBuild.value"
         :busy="busy"

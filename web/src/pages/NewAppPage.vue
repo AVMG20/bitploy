@@ -522,8 +522,7 @@ const submit = form.handleSubmit(run)
 </script>
 
 <template>
-  <!-- The header lines up with the narrow column of the first step. -->
-  <div class="grid gap-6" :class="!chosenSource && 'mx-auto w-full max-w-[860px]'">
+  <div class="grid gap-6">
     <PageHeader
       :title="project ? `Add an app to ${project.name}` : 'New project'"
       :description="!noOwn && chosenSource ? `Name the ${thing} and press Deploy.` : undefined"
