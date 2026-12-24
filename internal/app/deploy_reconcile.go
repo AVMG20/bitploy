@@ -9,8 +9,11 @@ import (
 	"bytes"
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
+	"maps"
 	"os"
+	"slices"
 	"time"
 
 	"github.com/AVMG20/bitploy/internal/apperr"
@@ -123,11 +126,18 @@ func (s *Service) reconcileDocker(ctx context.Context) {
 	if err != nil {
 		return
 	}
-	byID := make(map[string]db.App, len(apps))
-	current := map[string]map[string]string{} // app id -> service -> container
+	byID := make(map[string]bool, len(apps))
 	for _, a := range apps {
-		byID[a.ID] = a
-		current[a.ID] = s.currentContainers(ctx, a)
+		byID[a.ID] = true
+	}
+	// deleted: no app has this id, asked again because the pass takes a while
+	// and an app made meanwhile is not in the list above.
+	deleted := func(id string) bool {
+		if id == "" || byID[id] {
+			return false
+		}
+		_, err := s.Q.GetApp(ctx, id)
+		return errors.Is(err, sql.ErrNoRows)
 	}
 	s.reconcileTraefikNetworks(ctx, apps)
 	s.reconcileProjectNetworks(ctx, apps)
@@ -146,9 +156,9 @@ func (s *Service) reconcileDocker(ctx context.Context) {
 			if appID == "" || ctx.Err() != nil {
 				continue // not an app container (for example the test Traefik)
 			}
-			if _, ok := byID[appID]; !ok {
-				if _, err := s.Q.GetApp(ctx, appID); err == nil {
-					continue // created after our snapshot
+			if !byID[appID] {
+				if !deleted(appID) {
+					continue
 				}
 				s.Log.Warn("removing container of a deleted app", "container", name)
 				_ = dk.StopContainerGrace(ctx, name, 5)
@@ -162,10 +172,8 @@ func (s *Service) reconcileDocker(ctx context.Context) {
 	// Networks of deleted apps.
 	if ns, err := dk.ListManagedNetworks(ctx); err == nil {
 		for _, n := range ns {
-			if n.Name == deploy.BuilderNetwork || n.Labels[dockerx.LabelAppID] == "" {
-				continue // the builder network and anything that is not an app network
-			}
-			if _, ok := byID[n.Labels[dockerx.LabelAppID]]; !ok {
+			// Not the builder network, nor anything that is not an app network.
+			if n.Name != deploy.BuilderNetwork && deleted(n.Labels[dockerx.LabelAppID]) {
 				_ = dk.DisconnectNetwork(ctx, n.Name, s.Cfg.TraefikContainer)
 				if err := dk.RemoveNetwork(ctx, n.Name); err != nil {
 					s.Log.Warn("remove orphan network", "network", n.Name, "err", err)
@@ -173,33 +181,11 @@ func (s *Service) reconcileDocker(ctx context.Context) {
 			}
 		}
 	}
-	// Volumes and images of deleted apps.
-	if vs, err := dk.ListManagedVolumes(ctx); err == nil {
-		for _, v := range vs {
-			id := v.Labels[dockerx.LabelAppID]
-			if _, ok := byID[id]; id != "" && !ok {
-				_ = dk.RemoveVolume(ctx, v.Name)
-			}
-		}
-	}
-	if ims, err := dk.ListManagedImages(ctx); err == nil {
-		for _, im := range ims {
-			if _, ok := byID[im.AppID]; im.AppID != "" && !ok {
-				for _, t := range im.Tags {
-					_ = dk.RemoveImage(ctx, t)
-				}
-			}
-		}
-	}
+	// Volumes of deleted apps stay: deleting an app removes its volumes before
+	// its rows, so one without an app comes from an older copy of the database
+	// that was put back, and holds data. Admins delete them on the disk page.
 
-	// Images that no deployment knows (a build that finished after bitploy
-	// was killed) are removed.
-	for _, app := range apps {
-		if ctx.Err() != nil {
-			return
-		}
-		s.removeOrphanImages(ctx, app.ID)
-	}
+	s.reconcileImages(ctx, apps, deleted)
 
 	// Apps: bring containers in line with the desired state.
 	for _, app := range apps {
@@ -212,31 +198,82 @@ func (s *Service) reconcileDocker(ctx context.Context) {
 		if app.DesiredState == "running" && app.Status == "crashed" {
 			continue // crash-loop detection stopped it on purpose
 		}
-		var broken []string
-		anyDead := false
-		for svc, name := range current[app.ID] {
-			info, ierr := dk.InspectContainer(ctx, name)
-			missing := dockerx.IsNotFound(ierr)
-			switch app.DesiredState {
-			case "stopped":
-				if ierr == nil && info.State != nil && (info.State.Running || info.State.Restarting) {
+		switch app.DesiredState {
+		case "stopped":
+			for _, name := range s.currentContainers(ctx, app) {
+				if info, err := dk.InspectContainer(ctx, name); err == nil && info.State != nil && (info.State.Running || info.State.Restarting) {
 					s.stopIfStillStopped(ctx, app.ID, name)
 				}
-			case "running":
-				dead := ierr == nil && info.State != nil && info.State.Dead
-				// Exited or never started: bitploy itself stops a current container only
-				// when the app is meant to stop, so this one was left behind (for example
-				// a recreate-mode deploy interrupted by a restart). Docker's restart policy
-				// does not revive a container that was stopped on purpose.
-				idle := ierr == nil && info.State != nil && !info.State.Running && !info.State.Restarting && !info.State.Paused
-				if missing || dead || idle {
-					broken = append(broken, svc)
-					anyDead = anyDead || dead
-				}
+			}
+		case "running":
+			if len(s.brokenServices(ctx, app)) > 0 {
+				s.restoreApp(ctx, app)
 			}
 		}
-		if len(broken) > 0 {
-			s.restoreApp(ctx, app, anyDead, broken)
+	}
+}
+
+// brokenServices are the services of an app whose current container is
+// missing, dead or not running.
+func (s *Service) brokenServices(ctx context.Context, app db.App) []string {
+	var broken []string
+	for svc, name := range s.currentContainers(ctx, app) {
+		info, err := s.Docker.InspectContainer(ctx, name)
+		if err != nil {
+			if dockerx.IsNotFound(err) {
+				broken = append(broken, svc)
+			}
+			continue
+		}
+		// Exited or never started: bitploy itself stops a current container only
+		// when the app is meant to stop, so this one was left behind (for example
+		// a recreate-mode deploy interrupted by a restart). Docker's restart policy
+		// does not revive a container that was stopped on purpose.
+		if st := info.State; st != nil && (st.Dead || !st.Running && !st.Restarting && !st.Paused) {
+			broken = append(broken, svc)
+		}
+	}
+	return broken
+}
+
+// reconcileImages removes the images of deleted apps, and images of the
+// others that no deployment knows (a build that finished after bitploy was
+// killed). One list of images and one of what the deployments refer to say
+// where to look; removeOrphanImages decides per app.
+func (s *Service) reconcileImages(ctx context.Context, apps []db.App, deleted func(id string) bool) {
+	tags, err := s.Docker.ListImagesOfApps(ctx)
+	if err != nil {
+		return
+	}
+	refs, err := s.Q.ListDeploymentImageRefs(ctx)
+	if err != nil {
+		return
+	}
+	known := make(map[[2]string]bool, len(refs))
+	for _, r := range refs {
+		known[[2]string{r.AppID, r.Image}] = true
+	}
+	for _, app := range apps {
+		if ctx.Err() != nil {
+			return
+		}
+		if slices.ContainsFunc(tags[app.ID], func(t string) bool { return !known[[2]string{app.ID, t}] }) {
+			s.removeOrphanImages(ctx, app.ID)
+		}
+		delete(tags, app.ID)
+	}
+	if !slices.ContainsFunc(slices.Collect(maps.Keys(tags)), deleted) {
+		return
+	}
+	ims, err := s.Docker.ListManagedImages(ctx) // only this installation's
+	if err != nil {
+		return
+	}
+	for _, im := range ims {
+		if deleted(im.AppID) {
+			for _, t := range im.Tags {
+				_ = s.Docker.RemoveImage(ctx, t)
+			}
 		}
 	}
 }
@@ -342,10 +379,10 @@ func (s *Service) reconcileTraefikNetworks(ctx context.Context, apps []db.App) {
 	}
 }
 
-// restoreApp recreates the missing containers of an app that should run.
-// broken names the services whose container is missing, dead or stopped;
-// the other services of an app with several services keep running.
-func (s *Service) restoreApp(ctx context.Context, app db.App, dead bool, broken []string) {
+// restoreApp recreates the missing containers of an app that should run
+// (brokenServices); the other services of an app with several services keep
+// running.
+func (s *Service) restoreApp(ctx context.Context, app db.App) {
 	r := &s.deployRT
 	r.mu.Lock()
 	r.init()
@@ -360,7 +397,13 @@ func (s *Service) restoreApp(ctx context.Context, app db.App, dead bool, broken 
 	}
 	defer l.Unlock()
 	fresh, err := s.Q.GetApp(ctx, app.ID)
-	if err != nil || fresh.DesiredState != "running" || s.appBusy(app.ID) {
+	if err != nil || fresh.DesiredState != "running" || fresh.Status == "crashed" || s.appBusy(app.ID) {
+		return
+	}
+	// Again under the lock: a deployment may have gone live, or a restart
+	// finished, since the pass looked.
+	broken := s.brokenServices(ctx, fresh)
+	if len(broken) == 0 {
 		return
 	}
 	s.Log.Warn("restoring missing container", "app", app.Slug, "services", broken)

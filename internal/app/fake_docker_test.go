@@ -198,7 +198,11 @@ func (f *fakeDocker) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case name == "":
 			out := []map[string]any{}
+			want := r.URL.Query().Get("filters")
 			for tag, l := range f.images {
+				if strings.Contains(want, dockerx.LabelAppID+"=") && !strings.Contains(want, dockerx.LabelAppID+"="+l[dockerx.LabelAppID]) {
+					continue
+				}
 				out = append(out, map[string]any{"Id": tag, "RepoTags": []string{tag}, "Labels": l})
 			}
 			reply(200, out)
