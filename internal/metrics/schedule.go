@@ -398,8 +398,20 @@ func (m *Manager) backupDB(ctx context.Context) (string, error) {
 	}
 	name := "bitploy-" + m.now().UTC().Format("20060102T150405Z") + ".db"
 	path := filepath.Join(dir, name)
-	if _, err := m.Store.DB.ExecContext(ctx, "VACUUM INTO ?", path); err != nil {
+	// Under another name until it is complete: a copy cut short by a full disk
+	// or a stop of bitploy is not a backup, and must not push out a good one.
+	stale, _ := filepath.Glob(filepath.Join(dir, "bitploy-*.db.tmp"))
+	for _, f := range stale {
+		_ = os.Remove(f)
+	}
+	tmp := path + ".tmp"
+	if _, err := m.Store.DB.ExecContext(ctx, "VACUUM INTO ?", tmp); err != nil {
+		_ = os.Remove(tmp)
 		return "", fmt.Errorf("vacuum into %s: %w", path, err)
+	}
+	if err := os.Rename(tmp, path); err != nil {
+		_ = os.Remove(tmp)
+		return "", err
 	}
 	summary := "saved a copy"
 	if info, err := os.Stat(path); err == nil {

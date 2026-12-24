@@ -110,7 +110,7 @@ func (m *Manager) HandleEvent(ctx context.Context, ev dockerx.Event) {
 	q := m.Store.Q
 	switch ev.Action {
 	case "start":
-		m.Track(ctx, dockerx.Managed{ID: ev.ID, Name: ev.Name, AppID: ev.AppID, Slug: ev.Slug, State: "running"})
+		m.Track(ctx, dockerx.Managed{ID: ev.ID, Name: ev.Name, AppID: ev.AppID, Slug: ev.Slug, Service: ev.Service, State: "running"})
 		m.ClearStop(ev.Name) // started again: a later die is a real one
 	case "destroy":
 		m.Untrack(ev.ID)
@@ -290,15 +290,6 @@ func (m *Manager) onDie(ctx context.Context, app db.App, ev dockerx.Event) {
 // stopped as a whole.
 func (m *Manager) crashLoop(ctx context.Context, app db.App, ev dockerx.Event, count int) {
 	_ = m.Docker.StopContainerGrace(ctx, ev.Name, 10) // also cancels the restart policy
-	if multi(app) {
-		if cur, err := m.Store.Q.OpsListCurrentContainers(ctx, app.ID); err == nil {
-			for _, c := range cur {
-				if c.ContainerName.Valid && c.ContainerName.String != ev.Name {
-					_ = m.Docker.StopContainerGrace(ctx, c.ContainerName.String, 10)
-				}
-			}
-		}
-	}
 	tail := m.logTail(ctx, ev.Name)
 	msg := fmt.Sprintf("%s: the app stopped %d times in %d minutes, so bitploy stopped it. "+
 		"Fix the error in the log below and redeploy, or start the app again.", msgCrashed, count, int(crashWindow.Minutes()))
@@ -310,16 +301,41 @@ func (m *Manager) crashLoop(ctx context.Context, app db.App, ev dockerx.Event, c
 	if tail != "" {
 		msg += "\n\nLast log lines:\n" + tail
 	}
-	m.setStatus(ctx, app, "crashed", msg)
-	if err := m.Store.Q.OpsSetAppDesiredState(ctx, db.OpsSetAppDesiredStateParams{
-		DesiredState: "stopped", UpdatedAt: m.now().Unix(), ID: app.ID,
-	}); err != nil {
+	m.crashes.Forget(ev.Name)
+	// Stopping took a moment, in which a deployment with the fix can have gone
+	// live: then the container is the old version's, and the app must not be
+	// marked crashed and stopped for it.
+	var cur []db.OpsListCurrentContainersRow
+	current := false
+	now := m.now().Unix()
+	err := m.Store.Tx(ctx, func(q *db.Queries) error {
+		var err error
+		if cur, err = q.OpsListCurrentContainers(ctx, app.ID); err != nil {
+			return err
+		}
+		if current = isCurrent(cur, ev.Name); !current {
+			return nil
+		}
+		if err := q.SetAppStatus(ctx, db.SetAppStatusParams{Status: "crashed", StatusMessage: msg, UpdatedAt: now, ID: app.ID}); err != nil {
+			return err
+		}
+		return q.OpsSetAppDesiredState(ctx, db.OpsSetAppDesiredStateParams{DesiredState: "stopped", UpdatedAt: now, ID: app.ID})
+	})
+	if err != nil {
 		m.Log.Error("marking crashed app as stopped failed", "app", app.ID, "err", err)
+	} else if !current {
+		return
 	}
 	if m.Notify != nil {
-		m.Notify(ctx, app.ID) // desired_state changed after the status
+		m.Notify(ctx, app.ID)
 	}
-	m.crashes.Forget(ev.Name)
+	if multi(app) {
+		for _, c := range cur {
+			if c.ContainerName.Valid && c.ContainerName.String != ev.Name {
+				_ = m.Docker.StopContainerGrace(ctx, c.ContainerName.String, 10)
+			}
+		}
+	}
 	m.audit(ctx, "app.crashed", "app", app.ID, map[string]any{
 		"container": ev.Name, "service": ServiceOf(ev.Service), "deaths_in_window": count, "log_tail": tail,
 	})

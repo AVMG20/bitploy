@@ -151,6 +151,10 @@ func TestListsOnlyReturnOwnResources(t *testing.T) {
 	if err != nil || len(tags) != 2 || tags[0] == "bitploy/b:1" || tags[1] == "bitploy/b:1" {
 		t.Errorf("app images = %v, %v", tags, err)
 	}
+	all, err := c.ListImagesOfApps(ctx)
+	if err != nil || len(all) != 2 || len(all["app_a"]) != 1 || len(all["app_c"]) != 1 {
+		t.Errorf("images of apps = %v, %v (this installation's and legacy ones)", all, err)
+	}
 }
 
 // Without an instance id nothing is listed, pruned or watched.
@@ -171,6 +175,9 @@ func TestNoInstanceRefusesEverything(t *testing.T) {
 	}
 	if _, err := c.ListManagedImages(ctx); err != ErrNoInstance {
 		t.Errorf("images: %v", err)
+	}
+	if _, err := c.ListImagesOfApps(ctx); err != ErrNoInstance {
+		t.Errorf("images of apps: %v", err)
 	}
 	if _, err := c.ListAppContainers(ctx, "app_x"); err != ErrNoInstance {
 		t.Errorf("app containers: %v", err)

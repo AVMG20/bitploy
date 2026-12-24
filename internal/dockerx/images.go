@@ -129,6 +129,26 @@ type ManagedImage struct {
 	Tags  []string
 }
 
+// ListImagesOfApps is ListAppImages for every app at once, by app id. Images
+// from before instance ids are included, so an app id that is not in this
+// installation's database proves nothing: use ListManagedImages for those.
+func (c *Client) ListImagesOfApps(ctx context.Context) (map[string][]string, error) {
+	if c.Instance == "" {
+		return nil, ErrNoInstance
+	}
+	res, err := c.API.ImageList(ctx, client.ImageListOptions{Filters: client.Filters{}.Add("label", LabelManaged+"=1")})
+	if err != nil {
+		return nil, err
+	}
+	out := map[string][]string{}
+	for _, im := range res.Items {
+		if id := im.Labels[LabelAppID]; id != "" && c.ownedOrLegacy(im.Labels) {
+			out[id] = append(out[id], im.RepoTags...)
+		}
+	}
+	return out, nil
+}
+
 // ListManagedImages lists images carrying the managed label.
 func (c *Client) ListManagedImages(ctx context.Context) ([]ManagedImage, error) {
 	f, err := c.ownedFilter()

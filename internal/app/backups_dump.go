@@ -358,6 +358,10 @@ func (s *Service) makeDump(ctx context.Context, app db.App, owner db.User, b db.
 	}
 	if err != nil {
 		_ = os.Remove(tmp)
+		var de *dumpError
+		if errors.As(err, &de) && !appLocked && s.appBusy(app.ID) {
+			return 0, errDeployBusy // a deployment replaced the container meanwhile: not the backup's fault
+		}
 		return 0, err
 	}
 	return size, nil

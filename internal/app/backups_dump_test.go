@@ -29,6 +29,7 @@ type fakeDB struct {
 	stdin    []string // what each restore read
 	failDump string   // stderr of a failing dump
 	cutDump  bool     // the dump ends early without an error
+	onDump   func()   // while a dump runs
 	failRepl []bool   // restore calls (in order) that fail
 	replN    int
 }
@@ -64,6 +65,9 @@ func (f *fakeDB) Exec(_ context.Context, _ db.App, script string, stdin io.Reade
 		f.mu.Lock()
 		data, fail, cut := f.data, f.failDump, f.cutDump
 		f.mu.Unlock()
+		if f.onDump != nil {
+			f.onDump()
+		}
 		if fail != "" {
 			return fail, &dockerx.ExecError{Code: 1, Tail: fail}
 		}
@@ -227,6 +231,18 @@ func TestDumpBackupFailures(t *testing.T) {
 		}
 		e.wait()
 		if it := e.list(t).Items[0]; it.Status != "failed" || !strings.Contains(it.Error, "stopped before it was complete") {
+			t.Errorf("backup = %+v", it)
+		}
+	})
+	t.Run("a deployment replaces the database", func(t *testing.T) {
+		e, f := newDumpEnv(t)
+		f.cutDump = true
+		f.onDump = func() { e.s.tryBusy(e.app.ID, "dep_new", func() {}) }
+		if _, err := e.s.CreateBackup(context.Background(), e.user, e.app.Slug); err != nil {
+			t.Fatal(err)
+		}
+		e.wait()
+		if it := e.list(t).Items[0]; it.Status != "failed" || !strings.Contains(it.Error, "A new version of the app was being deployed") {
 			t.Errorf("backup = %+v", it)
 		}
 	})

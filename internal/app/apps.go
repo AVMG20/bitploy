@@ -19,7 +19,10 @@ import (
 	"os"
 	"path"
 	"runtime"
+	"runtime/debug"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -894,7 +897,10 @@ func (s *Service) renameApp(ctx context.Context, row db.App, p db.UpdateAppSetti
 		}
 	}
 
-	// 4. Start the current image again under the new names.
+	// 4. Start the current image again under the new names, also when the
+	// client is gone by now: the old containers are.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), bringUpTimeout)
+	defer cancel()
 	fresh, err := s.Q.GetApp(ctx, row.ID)
 	if err != nil {
 		return apperr.Internal(err)
@@ -1007,14 +1013,16 @@ func (s *Service) deleteApp(ctx context.Context, a Actor, ref, confirmSlug strin
 		_ = os.RemoveAll(s.Cfg.BuildDir(d.ID))
 		_ = os.Remove(s.sourceZip(d.ID))
 	}
-	if err := s.Store.Tx(ctx, func(q *db.Queries) error {
-		if err := q.DeleteAppRow(ctx, row.ID); err != nil {
+	// Not the request's context: the containers and the volume are gone, so
+	// the rows go too when the client has left.
+	if err := s.Store.Tx(bg, func(q *db.Queries) error {
+		if err := q.DeleteAppRow(bg, row.ID); err != nil {
 			return err
 		}
-		if err := q.DeleteAutoProjectIfEmpty(ctx, row.ProjectID); err != nil {
+		if err := q.DeleteAutoProjectIfEmpty(bg, row.ProjectID); err != nil {
 			return err
 		}
-		return q.UpsertSlugReservation(ctx, db.UpsertSlugReservationParams{
+		return q.UpsertSlugReservation(bg, db.UpsertSlugReservationParams{
 			Slug: row.Slug, UserID: row.UserID, ExpiresAt: s.now() + slugReserveDays*86400,
 		})
 	}); err != nil {
@@ -1031,7 +1039,7 @@ func (s *Service) deleteApp(ctx context.Context, a Actor, ref, confirmSlug strin
 	}
 	s.trafficMgr().Forget(row.ID)    // the stored stats went with the app row (foreign key cascade)
 	s.wireProject(bg, row.ProjectID) // one app left: the project network goes
-	s.auditAbout(ctx, a, appScope(row), "app.delete", "app", row.ID, map[string]any{"slug": row.Slug})
+	s.auditAbout(bg, a, appScope(row), "app.delete", "app", row.ID, map[string]any{"slug": row.Slug})
 	s.metricsMgr().MeasureSoon()
 	return nil
 }
@@ -1349,10 +1357,31 @@ func (s *Service) checkSlugFree(ctx context.Context, slug, userID, baseDomain st
 	return nil
 }
 
+// appViewsAtOnce is how many apps of a list are looked up at the same time.
+// Most of the time goes into asking Docker about each running app.
+const appViewsAtOnce = 6
+
+// appViews builds the App of every row, in the same order.
 func (s *Service) appViews(ctx context.Context, a Actor, rows []db.App) []App {
-	out := make([]App, 0, len(rows))
-	for _, r := range rows {
-		out = append(out, s.appView(ctx, a, r))
+	out := make([]App, len(rows))
+	var next atomic.Int64
+	var wg sync.WaitGroup
+	var panicked atomic.Value
+	for range min(appViewsAtOnce, len(rows)) {
+		wg.Go(func() {
+			defer func() {
+				if r := recover(); r != nil {
+					panicked.Store(fmt.Sprintf("%v\n%s", r, debug.Stack()))
+				}
+			}()
+			for i := next.Add(1) - 1; i < int64(len(rows)); i = next.Add(1) - 1 {
+				out[i] = s.appView(ctx, a, rows[i])
+			}
+		})
+	}
+	wg.Wait()
+	if p := panicked.Load(); p != nil {
+		panic(p) // on the caller's goroutine, where the HTTP server recovers it
 	}
 	return out
 }
