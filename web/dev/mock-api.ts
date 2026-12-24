@@ -41,7 +41,9 @@ import type {
   ComposeCheck,
   ComposeService,
   DataFileList,
+  DbFilter,
   DbSchema,
+  DbSqlResponse,
   DbTable,
   DbValue,
   Deployment,
@@ -1863,6 +1865,17 @@ function buildStats(window: string): BuildStats {
 // ---------------------------------------------------------------- a SQLite file in /data, and bitploy's own database
 
 const col = (name: string, type: string, pk = 0, notnull = false, redacted = false) => ({ name, type, notnull, default: null, pk, hidden: false, generated: false, redacted })
+const unixAgo = (minutes: number) => Math.floor(Date.now() / 1000) - minutes * 60
+/** A table of the mock databases from a short list of columns; "table.column" makes a foreign key. */
+function mockTable(name: string, columns: [name: string, type: string, ref?: string][], rows: DbValue[][], editable: boolean, secret: string[] = []): { table: DbTable; rows: DbValue[][] } {
+  const defs = columns.map(([c, type, ref], i) => `  ${c} ${type}${i === 0 ? ' PRIMARY KEY' : ''}${ref ? ` REFERENCES ${ref.replace('.', '(')})` : ''}`)
+  return {
+    table: { name, type: 'table', without_rowid: false, editable, rows: rows.length, sql: `CREATE TABLE ${name} (\n${defs.join(',\n')}\n)`, columns: columns.map(([c, type], i) => col(c, type, i === 0 ? 1 : 0, i < 2, secret.includes(c))), indexes: [] },
+    rows,
+  }
+}
+const pickOf = <T>(list: T[], i: number): T => list[(i * 7 + (i >> 2)) % list.length]!
+const NAMES = ['Ada Lovelace', 'Grace Hopper', 'Linus Pauling', 'Mae Jemison', 'Alan Kay', 'Radia Perlman']
 const dbTables: Record<'app' | 'admin', { table: DbTable; rows: DbValue[][] }[]> = {
   app: [
     {
@@ -1881,6 +1894,16 @@ const dbTables: Record<'app' | 'admin', { table: DbTable; rows: DbValue[][] }[]>
         [2, 'work'],
       ],
     },
+    mockTable('customers', [['id', 'INTEGER'], ['name', 'TEXT'], ['email', 'TEXT'], ['created_at', 'INTEGER']], NAMES.map((n, i) => [i + 1, n, `${n.split(' ')[0]!.toLowerCase()}@example.com`, unixAgo(60 * 24 * (90 - i * 9))]), true),
+    mockTable(
+      'orders',
+      [['id', 'INTEGER'], ['customer_id', 'INTEGER', 'customers.id'], ['status', 'TEXT'], ['total_cents', 'INTEGER'], ['details', 'TEXT'], ['note', 'TEXT'], ['paid_at', 'INTEGER'], ['created_at', 'INTEGER']],
+      Array.from({ length: 1240 }, (_, i) => {
+        const status = pickOf(['paid', 'paid', 'shipped', 'open', 'refunded'], i)
+        return [i + 1, (i % NAMES.length) + 1, status, 995 + ((i * 7919) % 24000), JSON.stringify({ items: (i % 4) + 1, currency: 'EUR', shipping: { method: pickOf(['post', 'courier'], i), country: pickOf(['NL', 'BE', 'DE'], i) } }), i % 5 ? null : i % 2 ? '' : 'Leave it with the neighbours', status === 'open' ? null : unixAgo(i * 37), unixAgo(i * 37 + 12)]
+      }),
+      true,
+    ),
   ],
   admin: [
     {
@@ -1891,18 +1914,40 @@ const dbTables: Record<'app' | 'admin', { table: DbTable; rows: DbValue[][] }[]>
       table: { name: 'apps', type: 'table', without_rowid: false, editable: false, rows: null, sql: 'CREATE TABLE apps (id TEXT PRIMARY KEY, slug TEXT NOT NULL, status TEXT)', columns: [col('id', 'TEXT', 1), col('slug', 'TEXT', 0, true), col('status', 'TEXT')], indexes: [] },
       rows: [],
     },
+    mockTable('api_tokens', [['id', 'TEXT'], ['user_id', 'TEXT', 'users.id'], ['name', 'TEXT'], ['prefix', 'TEXT'], ['hash', 'TEXT'], ['scope', 'TEXT'], ['expires_at', 'INTEGER'], ['last_used_at', 'INTEGER'], ['created_at', 'INTEGER']], Array.from({ length: 12 }, (_, i) => [`tok_mock${String(i).padStart(12, '0')}`, `usr_${i % 3}`, i === 1 ? 'Test' : 'Connect AI', `bp_m0ck${i}`, null, i === 1 ? 'read' : 'deploy', null, i % 4 === 3 ? null : unixAgo(i * 900), unixAgo(60 * 24 * (30 + i))]), false, ['hash']),
+    mockTable('audit_log', [['id', 'INTEGER'], ['user_id', 'TEXT', 'users.id'], ['action', 'TEXT'], ['target', 'TEXT'], ['details', 'TEXT'], ['created_at', 'INTEGER']], Array.from({ length: 2698 }, (_, i) => [2698 - i, `usr_${i % 3}`, pickOf(['app.deploy', 'app.update', 'env.set', 'domain.add', 'login'], i), pickOf(['web', 'api', 'shop'], i), JSON.stringify({ channel: pickOf(['git', 'mcp', 'dashboard'], i), version: 40 + (i % 9) }), unixAgo(i * 21)]), false),
+    ...['app_backups', 'app_domains', 'app_services', 'app_volumes', 'build_history', 'deployments', 'disk_cleanups', 'domains', 'env_vars', 'github_deliveries', 'github_installation_repos', 'goose_db_version', 'host_rollups', 'host_samples', 'idempotency_keys', 'invites', 'notification_channels', 'project_members', 'projects', 'server_settings', 'sessions', 'traffic_hours', 'uploads'].map((name, i) =>
+      mockTable(name, [['id', 'INTEGER'], ['name', 'TEXT'], ['size_bytes', 'INTEGER'], ['created_at', 'INTEGER']], Array.from({ length: i % 6 === 0 ? 0 : (i * 137) % 900 }, (_, r) => [r + 1, `${name} ${r + 1}`, (r * 65_537) % 9_000_000, unixAgo(r * 60)]), false),
+    ),
   ],
 }
 function dbTablesOf(kind: 'app' | 'admin') {
   if (kind === 'admin') {
     dbTables.admin[0]!.rows = adminUsers().map((u) => [u.id, u.email, u.role, null])
     dbTables.admin[1]!.rows = apps.map((a) => [a.id, a.slug, a.status])
+    const users = dbTables.admin[0]!.rows
+    for (const t of dbTables.admin) {
+      const at = t.table.sql?.includes('REFERENCES users') ? t.table.columns.findIndex((c) => c.name === 'user_id') : -1
+      if (at > 0) t.rows.forEach((r, i) => (r[at] = users[i % users.length]![0]!))
+    }
   }
   return dbTables[kind]
 }
 function dbSchema(kind: 'app' | 'admin', path: string): DbSchema {
   const tables = dbTablesOf(kind).map((t) => ({ ...t.table, rows: t.rows.length }))
   return { path: kind === 'admin' ? '/var/lib/bitploy/bitploy.db' : `/data/${path}`, size: kind === 'admin' ? 1_482_752 : 24_576, journal_mode: 'wal', page_size: 4096, sqlite_version: '3.46.1', tables }
+}
+function dbMatches(v: DbValue, f: DbFilter): boolean {
+  if (f.op === 'is null') return v === null
+  if (f.op === 'is not null') return v !== null
+  if (v === null) return false
+  const want = f.value ?? null
+  if (f.op === 'like' || f.op === 'not like') {
+    const re = new RegExp(`^${String(want).replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replaceAll('%', '.*')}$`, 'i')
+    return re.test(String(v)) === (f.op === 'like')
+  }
+  const d = typeof v === 'number' && typeof want === 'number' ? v - want : String(v).localeCompare(String(want))
+  return { '=': d === 0, '!=': d !== 0, '<': d < 0, '<=': d <= 0, '>': d > 0, '>=': d >= 0 }[f.op]
 }
 function dbRows(kind: 'app' | 'admin', body: Record<string, unknown>) {
   const t = dbTablesOf(kind).find((x) => x.table.name === body.table)
@@ -1911,7 +1956,12 @@ function dbRows(kind: 'app' | 'admin', body: Record<string, unknown>) {
   const limit = Number(body.limit ?? 100)
   const offset = Number(body.offset ?? 0)
   const search = String(body.search ?? '').toLowerCase()
-  const list = t.rows.filter((r) => !search || r.some((v) => String(v ?? '').toLowerCase().includes(search)))
+  const list = t.rows.filter((r) => !search || r.some((v) => String(v ?? '').toLowerCase().includes(search))).filter((r) => (Array.isArray(body.filters) ? (body.filters as DbFilter[]) : []).every((f) => dbMatches(r[columns.indexOf(f.column)] ?? null, f)))
+  if (body.order_by) {
+    const at = columns.indexOf(String(body.order_by))
+    const dir = body.desc ? -1 : 1
+    list.sort((a, b) => dir * (typeof a[at] === 'number' && typeof b[at] === 'number' ? a[at] - b[at] : String(a[at] ?? '').localeCompare(String(b[at] ?? ''))))
+  }
   const app = kind === 'app'
   return {
     columns,
@@ -1923,11 +1973,13 @@ function dbRows(kind: 'app' | 'admin', body: Record<string, unknown>) {
     limit,
   }
 }
-function dbSql(kind: 'app' | 'admin', sql: string) {
+function dbSql(kind: 'app' | 'admin', sql: string): DbSqlResponse {
   const name = /from\s+["`]?(\w+)/i.exec(sql)?.[1]
+  const parts = sql.split(';').filter((q) => q.trim())
+  if (parts.length > 1) return { results: parts.flatMap((q) => dbSql(kind, q).results), took_ms: 1.1 }
   const t = dbTablesOf(kind).find((x) => x.table.name === name)
   if (!t) throw new HttpError(422, 'sql_error', name ? `no such table: ${name}` : 'The mock runs only SELECT ... FROM <table>.')
-  return { results: [{ sql, columns: t.table.columns.map((c) => c.name), rows: t.rows, truncated: false, rows_affected: null, last_insert_rowid: null, took_ms: 0.4 }], took_ms: 0.4 }
+  return { results: [{ sql, columns: t.table.columns.map((c) => c.name), rows: t.rows.slice(0, 1000), truncated: t.rows.length > 1000, rows_affected: null, last_insert_rowid: null, took_ms: 0.4 }], took_ms: 0.4 }
 }
 
 const items = <T>(list: T[]) => ({ items: list })
@@ -2627,6 +2679,16 @@ async function handle(req: IncomingMessage, res: ServerResponse, noProjects: boo
     case 'POST /apps/:id/db/rows':
       needApp(id)
       return send(res, 200, dbRows('app', body))
+    case 'POST /apps/:id/db/update': {
+      needApp(id)
+      const t = dbTablesOf('app').find((x) => x.table.name === body.table)
+      const [keyName, keyValue] = Object.entries(body.key as Record<string, DbValue>)[0]!
+      const names = t?.table.columns.map((c) => c.name) ?? []
+      const row = t?.rows.find((r) => r[names.indexOf(keyName)] === keyValue)
+      if (!row) throw new HttpError(404, 'row_not_found', 'That row does not exist any more.')
+      for (const [name, value] of Object.entries(body.values as Record<string, DbValue>)) row[names.indexOf(name)] = value
+      return send(res, 200, { row: { key: body.key, values: row } })
+    }
     case 'POST /apps/:id/db/sql':
       needApp(id)
       return send(res, 200, dbSql('app', String(body.sql ?? '')))

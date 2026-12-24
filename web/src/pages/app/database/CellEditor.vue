@@ -80,8 +80,8 @@ function onBlur() {
 </script>
 
 <template>
-  <div :class="multiline ? 'relative min-h-5' : 'flex min-w-40 items-center gap-1'" @keydown.esc.stop>
-    <div v-if="multiline" class="absolute -top-1.5 -left-2 z-20 grid w-[min(28rem,75vw)] gap-1.5 rounded-lg border bg-popover p-1.5 shadow-raised ring-2 ring-ring/40">
+  <div :class="multiline ? 'absolute inset-0' : 'absolute inset-y-0 left-0 z-20 flex w-44 min-w-full items-center gap-1 bg-card px-1.5 shadow-[inset_0_0_0_1.5px_var(--ring)]'" @keydown.esc.stop>
+    <div v-if="multiline" class="absolute top-0.5 left-0.5 z-20 grid w-[min(28rem,75vw)] gap-1.5 rounded-lg border bg-popover p-1.5 shadow-raised ring-2 ring-ring/40">
       <textarea
         ref="field"
         v-model="text"
@@ -102,8 +102,8 @@ function onBlur() {
       <input
         ref="field"
         v-model="text"
-        class="h-6 min-w-0 flex-1 rounded-md border bg-card px-1.5 font-mono text-[13px] outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/40"
-        :class="error && 'border-destructive'"
+        class="h-6 min-w-0 flex-1 bg-transparent px-1.5 text-left font-mono text-[12.5px] outline-none"
+        :class="error && 'text-destructive'"
         :aria-label="`Value of ${column.name}`"
         :aria-invalid="!!error"
         :title="error || undefined"

@@ -21,6 +21,8 @@ declare module 'vue-router' {
     tab?: string
     /** A page that gets more room than the usual column. */
     wide?: boolean
+    /** A page that fills the window down to the bottom: the usual room under a page is left out. */
+    fill?: boolean
     /**
      * Home, projects and apps share one column, a bit wider than the usual
      * one, so going from one to the other does not change the width.
@@ -116,14 +118,14 @@ export const router = createRouter({
               name: 'app-database-default',
               component: () => import('./pages/app/database/DatabasePage.vue'),
               props: slugProp,
-              meta: { title: 'Database', wide: true },
+              meta: { title: 'Database', wide: true, fill: true },
             },
             {
               path: 'storage/db',
               name: 'app-database',
               component: () => import('./pages/app/database/DatabasePage.vue'),
               props: slugProp,
-              meta: { title: 'Database', wide: true },
+              meta: { title: 'Database', wide: true, fill: true },
             },
             { path: 'settings', name: 'app-settings', component: () => import('./pages/app/SettingsTab.vue'), props: slugProp },
           ],
@@ -149,9 +151,8 @@ export const router = createRouter({
         {
           path: 'admin/database',
           name: 'admin-database',
-          // Not wide: it sits under the Admin tab bar, which keeps the width of the other Admin tabs.
           component: () => import('./pages/admin/AdminDatabasePage.vue'),
-          meta: { title: 'Database', admin: true },
+          meta: { title: 'Database', admin: true, wide: true, fill: true },
         },
         {
           path: 'admin/people/:id',

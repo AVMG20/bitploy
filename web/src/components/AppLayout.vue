@@ -133,7 +133,7 @@ watch(
           scrolled && 'bg-background/90 shadow-[0_1px_0_var(--border)] backdrop-blur-lg',
         )"
       >
-        <div class="page-width flex h-13 items-center gap-1.5 md:h-14">
+        <div :class="['page-width flex h-13 items-center gap-1.5 md:h-14', route.meta.wide && 'max-w-[110rem]']">
           <Button v-if="!docked" variant="ghost" size="icon" class="-ml-2 text-muted-foreground" title="Projects and apps" aria-label="Show projects and apps" @click="showSidebar"><PanelLeft /></Button>
           <RouterLink v-if="!docked" to="/" class="-ml-1 inline-flex shrink-0 items-center gap-2 rounded-lg p-1 outline-none focus-visible:outline-2 focus-visible:outline-ring" aria-label="bitploy, all projects">
             <BrandMark class="size-7" />
@@ -207,7 +207,7 @@ watch(
             <UserMenu />
           </div>
         </div>
-        <div class="page-width flex items-center gap-4 empty-row">
+        <div :class="['page-width flex items-center gap-4 empty-row', route.meta.wide && 'max-w-[110rem]']">
           <div id="section-nav" class="min-w-0 flex-1" />
           <div id="page-actions" class="shrink-0 max-lg:hidden" />
         </div>
@@ -216,7 +216,7 @@ watch(
       <!-- The sidebar has these too. -->
       <SectionNav v-if="onHome && !docked" label="Home" :items="homeSections" :current="String(route.name)" />
 
-      <main id="content" tabindex="-1" :class="['page-width flex-1 pt-6 pb-16 outline-none md:pt-8', route.meta.wide && 'max-w-[110rem]']">
+      <main id="content" tabindex="-1" :class="['page-width flex-1 outline-none', route.meta.fill ? 'pt-5 pb-5' : 'pt-6 pb-16 md:pt-8', route.meta.wide && 'max-w-[110rem]']">
         <div id="page-actions-narrow" class="lg:hidden" />
         <RouterView />
       </main>

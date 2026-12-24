@@ -5,6 +5,7 @@ import type { Ref } from 'vue'
  * A max-height that lets an element reach the bottom of the screen, minus `reserve` pixels for what
  * follows it (a pager, the page padding). The page then fits the window and only that element scrolls.
  * It measures against the scrolling container, so the result does not change while the page scrolls.
+ * Use it as a height instead to keep the element that tall whatever it holds.
  */
 export function useFillHeight(el: Ref<HTMLElement | null>, reserve = 96, min = 220) {
   const maxHeight = ref<string | undefined>()
@@ -44,10 +45,12 @@ export function useFillHeight(el: Ref<HTMLElement | null>, reserve = 96, min = 2
       (node) => {
         observer?.disconnect()
         if (!node) return
-        // What sits above or around the element changes its place: look again when that parent changes size.
-        if (node.parentElement) observer?.observe(node.parentElement)
+        // What sits above the element moves it: look again when anything around it changes size.
         const sc = scroller(node)
-        if (sc) observer?.observe(sc)
+        for (let p = node.parentElement; p; p = p.parentElement) {
+          observer?.observe(p)
+          if (p === sc) break
+        }
         update()
       },
       { immediate: true, flush: 'post' },

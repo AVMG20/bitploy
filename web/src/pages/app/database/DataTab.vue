@@ -1,83 +1,119 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
-import Toolbar from '@/components/Toolbar.vue'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
 import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { useDebounceFn, useMediaQuery } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
-import { ChevronLeft, ChevronRight, Info, ListFilter, Loader2, Pencil, Plus, Search, Trash2, X } from 'lucide-vue-next'
+import { ChevronLeft, ChevronRight, Info, ListFilter, Loader2, PanelRight, Pencil, Plus, Search, SlidersHorizontal, Trash2, X } from 'lucide-vue-next'
 import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import { Button } from '@/components/ui/button'
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useDbRows } from '@/composables/queries'
+import { readableDates, useTableView } from '@/composables/useDbPrefs'
 import { toast } from 'vue-sonner'
 import { ApiError } from '@/lib/api'
+import { filterFor, filtersFromQuery, filtersToQuery, needsNoValue } from '@/lib/dbGrid'
 import type { DbSource } from '@/lib/dbSource'
-import { cellView, filterValue, isBlob, isLongText, isTruncated, keyId, matchValues, rowsLabel } from '@/lib/dbvalue'
+import { cellView, filterValue, inputText, isBlob, isLongText, isTruncated, keyId, matchValues, rowsLabel } from '@/lib/dbvalue'
 import { formatCount } from '@/lib/format'
 import { toastError, toastOk } from '@/lib/notify'
-import type { DbFilter, DbFilterOp, DbKey, DbRowsQuery, DbTable, DbValue } from '@/lib/types'
+import { foreignKeys } from '@/lib/sqlSchema'
+import type { ForeignKeyRef } from '@/lib/sqlSchema'
+import type { DbFilter, DbKey, DbRowsQuery, DbTable, DbValue } from '@/lib/types'
 import BulkEditDialog from './BulkEditDialog.vue'
-import CellEditor from './CellEditor.vue'
 import DataGrid from './DataGrid.vue'
 import DbError from './DbError.vue'
+import ExportMenu from './ExportMenu.vue'
+import FilterBar from './FilterBar.vue'
+import type { FilterDraft } from './FilterBar.vue'
+import type { CellAt } from './grid'
 import InlineError from './InlineError.vue'
 import RowDialog from './RowDialog.vue'
+import RowPanel from './RowPanel.vue'
+import { useRowPanel } from './useRowPanel'
 import ValueDialog from './ValueDialog.vue'
 
 // The rows of one table or view. The parent gives this component a new key per
 // table, so paging, sorting, filters and the selection start fresh for each.
 const props = defineProps<{ source: DbSource; table: DbTable; /** Allow changes is off on the page: nothing can be changed from here. */ readOnly: boolean }>()
+const emit = defineEmits<{ /** Show the row another table has for this value. */ follow: [ref: ForeignKeyRef, value: DbValue] }>()
 const qc = useQueryClient()
 
 const PAGE_SIZES = [50, 100, 250, 500, 1000]
-const OPS: { value: DbFilterOp; label: string }[] = [
-  { value: '=', label: 'equals' },
-  { value: '!=', label: 'does not equal' },
-  { value: '<', label: 'less than' },
-  { value: '<=', label: 'at most' },
-  { value: '>', label: 'greater than' },
-  { value: '>=', label: 'at least' },
-  { value: 'like', label: 'matches (like)' },
-  { value: 'not like', label: 'does not match' },
-  { value: 'is null', label: 'is NULL' },
-  { value: 'is not null', label: 'is not NULL' },
-]
-const noValue = (op: DbFilterOp) => op === 'is null' || op === 'is not null'
 
 // ---------------------------------------------------------------- what to ask for
+// The search, the filters and the sorting live in the address (&q=, &f=, &sort=), so a
+// reload, a shared link and the Back button come back to the same rows.
+const route = useRoute()
+const router = useRouter()
+
+const columnNames = computed(() => props.table.columns.filter((c) => !c.hidden).map((c) => c.name))
+// A column the server hides cannot be filtered or sorted on (it answers column_redacted).
+const filterColumns = computed(() => props.table.columns.filter((c) => !c.hidden && !c.redacted).map((c) => c.name))
+
 const limit = ref(100)
 const offset = ref(0)
 const orderBy = ref<string | undefined>()
 const desc = ref(false)
-
-interface Draft {
-  id: number
-  column: string
-  op: DbFilterOp
-  value: string
-}
-let draftId = 0
-const drafts = ref<Draft[]>([])
+const searchText = ref('')
+const search = ref('')
+const drafts = ref<FilterDraft[]>([])
 const applied = ref<DbFilter[]>([])
-const showFilters = ref(false)
+let draftId = 0
+
+const text = (v: unknown) => (typeof v === 'string' ? v : '')
+const draftOf = (f: DbFilter): FilterDraft => ({ id: ++draftId, column: f.column, op: f.op, value: inputText(f.value ?? null) })
+const address = () => ({
+  q: search.value || undefined,
+  f: filtersToQuery(applied.value),
+  sort: orderBy.value ? (desc.value ? '-' : '') + orderBy.value : undefined,
+})
+const sameAddress = () => {
+  const a = address()
+  return text(route.query.q) === (a.q ?? '') && text(route.query.f) === (a.f ?? '') && text(route.query.sort) === (a.sort ?? '')
+}
+function readAddress() {
+  searchText.value = text(route.query.q)
+  search.value = searchText.value.trim()
+  applied.value = filtersFromQuery(route.query.f, filterColumns.value)
+  drafts.value = applied.value.map(draftOf)
+  const sort = text(route.query.sort)
+  // A column may start with a dash itself.
+  desc.value = sort.startsWith('-') && !filterColumns.value.includes(sort)
+  const name = desc.value ? sort.slice(1) : sort
+  orderBy.value = filterColumns.value.includes(name) ? name : undefined
+  offset.value = 0
+}
+readAddress()
+
+const page = route.name
+const mine = () => alive && route.name === page && (!route.query.table || route.query.table === props.table.name)
+let alive = true
+onBeforeUnmount(() => (alive = false))
+/** What to ask for changed here: from the first page, and in the address. */
+function changed() {
+  offset.value = 0
+  if (mine() && !sameAddress()) void router.replace({ query: { ...route.query, ...address() } })
+}
+// The address changed without us: Back, or a link to other rows of this table.
+watch(
+  () => [route.query.q, route.query.f, route.query.sort],
+  () => {
+    if (mine() && !sameAddress()) readAddress()
+  },
+)
 
 // ---------------------------------------------------------------- search
-// One box that looks in every column. It lives in the address (&q=...), so a reload keeps it.
-const route = useRoute()
-const router = useRouter()
-const searchText = ref(typeof route.query.q === 'string' ? route.query.q : '')
-const search = ref(searchText.value.trim())
+// One box that looks in every column.
 const searchInput = ref<{ $el: HTMLInputElement } | null>(null)
-
 function applySearch() {
   const q = searchText.value.trim()
-  if (q === search.value) return
+  if (!alive || q === search.value) return
   search.value = q
-  offset.value = 0
-  void router.replace({ query: { ...route.query, q: q || undefined } })
+  changed()
 }
 const applySearchSoon = useDebounceFn(applySearch, 300)
 watch(searchText, () => void applySearchSoon())
@@ -86,50 +122,49 @@ function clearSearch() {
   applySearch()
   searchInput.value?.$el.focus()
 }
-// On a narrow screen the placeholder has to fit.
-const narrowScreen = useMediaQuery('(max-width: 639px)')
 
-const columnNames = computed(() => props.table.columns.filter((c) => !c.hidden).map((c) => c.name))
-// A column the server hides cannot be filtered or sorted on (it answers column_redacted).
-const filterColumns = computed(() => props.table.columns.filter((c) => !c.hidden && !c.redacted).map((c) => c.name))
-
-function addFilter() {
-  drafts.value.push({ id: ++draftId, column: filterColumns.value[0] ?? '', op: '=', value: '' })
-  showFilters.value = true
+// ---------------------------------------------------------------- filters
+const filterBar = ref<InstanceType<typeof FilterBar> | null>(null)
+async function addFilter(column = filterColumns.value[0] ?? '') {
+  const id = ++draftId
+  drafts.value.push({ id, column, op: '=', value: '' })
+  await nextTick()
+  void filterBar.value?.focusValue(id)
 }
-function removeFilter(id: number) {
-  drafts.value = drafts.value.filter((d) => d.id !== id)
-  apply()
-  if (!drafts.value.length) showFilters.value = false
-}
-function toFilter(d: Draft): DbFilter {
-  if (noValue(d.op)) return { column: d.column, op: d.op }
+function toFilter(d: FilterDraft): DbFilter {
+  if (needsNoValue(d.op)) return { column: d.column, op: d.op }
   // A pattern stays text; a number in a comparison is sent as one.
   return { column: d.column, op: d.op, value: d.op === 'like' || d.op === 'not like' ? d.value : filterValue(d.value) }
 }
-function apply() {
-  applied.value = drafts.value.filter((d) => d.column && (noValue(d.op) || d.value !== '')).map(toFilter)
-  offset.value = 0
+function applyFilters() {
+  const next = drafts.value.filter((d) => d.column && (needsNoValue(d.op) || d.value !== '')).map(toFilter)
+  if (!alive || JSON.stringify(next) === JSON.stringify(applied.value)) return
+  applied.value = next
+  changed()
+}
+const applyFiltersSoon = useDebounceFn(applyFilters, 400)
+function removeFilter(id: number) {
+  drafts.value = drafts.value.filter((d) => d.id !== id)
+  applyFilters()
 }
 function clearFilters() {
   drafts.value = []
-  showFilters.value = false
-  apply()
+  applyFilters()
 }
-const dirtyFilters = computed(() => JSON.stringify(drafts.value.filter((d) => d.column && (noValue(d.op) || d.value !== '')).map(toFilter)) !== JSON.stringify(applied.value))
+/** Only the rows with the value of this cell, or all but those. */
+function filterCell(ri: number, ci: number, not: boolean) {
+  const f = filterFor(data.value?.columns[ci] ?? '', data.value?.rows[ri]?.values[ci] ?? null, not)
+  if (!f) return
+  drafts.value = [...drafts.value.filter((d) => needsNoValue(d.op) || d.value !== ''), draftOf(f)]
+  // As it is, not as its text would be read: the text "007" is not the number 7.
+  applied.value = [...applied.value, f]
+  changed()
+}
 
-function sortBy(column: string) {
-  // ascending, then descending, then the table's own order again
-  if (orderBy.value !== column) {
-    orderBy.value = column
-    desc.value = false
-  } else if (!desc.value) {
-    desc.value = true
-  } else {
-    orderBy.value = undefined
-    desc.value = false
-  }
-  offset.value = 0
+function sortBy(column: string | undefined, down: boolean) {
+  orderBy.value = column
+  desc.value = down
+  changed()
 }
 
 const query = computed<DbRowsQuery>(() => ({
@@ -153,6 +188,25 @@ watch(
     if (orderBy.value && !names.has(orderBy.value)) orderBy.value = undefined
   },
 )
+
+// ---------------------------------------------------------------- how it looks
+const { view, toggleColumn, setWidth, showAll } = useTableView(() => `${props.source.schemaKey.join('/')}#${props.table.name}`)
+const refs = computed(() => foreignKeys(props.table.sql))
+const exportColumns = computed(() => (data.value?.columns ?? []).map((name, i) => ({ name, i })).filter((c) => !view.value.hidden.includes(c.name)))
+const exportRows = computed(() => (data.value?.rows ?? []).map((r) => exportColumns.value.map((c) => r.values[c.i] ?? null)))
+
+// The chosen cell, and the panel with the whole row it is in.
+const active = ref<CellAt | null>(null)
+const body = ref<HTMLElement | null>(null)
+const { docked, open: panelOpen } = useRowPanel(body)
+const activeRow = computed(() => (active.value ? data.value?.rows[active.value.row] : undefined))
+function step(by: number) {
+  if (active.value) active.value = { row: active.value.row + by, col: active.value.col }
+}
+function follow(ri: number, ci: number) {
+  const target = refs.value[data.value?.columns[ci] ?? '']
+  if (target) emit('follow', target, data.value?.rows[ri]?.values[ci] ?? null)
+}
 
 // ---------------------------------------------------------------- paging
 const first = computed(() => (data.value?.rows.length ? data.value.offset + 1 : 0))
@@ -183,6 +237,7 @@ const rowIds = computed(() => rowKeys.value.map((k) => (k ? keyId(k) : '')))
 watch([() => props.table.name, query], () => {
   selected.value = new Set()
   editing.value = null
+  active.value = null
 })
 watch(
   () => props.readOnly,
@@ -198,6 +253,10 @@ function toggle(id: string) {
   if (!next.delete(id)) next.add(id)
   selected.value = next
 }
+/** Shift+click ticks every row between the two. */
+function toggleRange(from: number, to: number) {
+  selected.value = new Set([...selected.value, ...rowIds.value.slice(from, to + 1).filter(Boolean)])
+}
 function toggleAll(checked: boolean) {
   selected.value = checked ? new Set(rowIds.value.filter(Boolean)) : new Set()
 }
@@ -206,14 +265,16 @@ const readOnlyReason = computed(() => {
   if (!props.source.write) return '' // bitploy's own database: the page already says it is read-only
   if (props.table.type === 'view') return 'This is a view, so its rows are read-only.'
   if (editable.value) return ''
-  return 'This table has no primary key or rowid that identifies a row, so its rows are read-only here. Use the SQL tab to change them.'
+  return 'This table has no primary key or rowid that identifies a row, so its rows are read-only here. Use the SQL console to change them.'
 })
 
 // ---------------------------------------------------------------- viewing a value
 const viewing = ref<{ value: DbValue; column: string; full?: () => Promise<DbValue> } | null>(null)
 /** Show a value in full. A text the grid shows cut can be fetched whole (to copy it). */
-function openView(value: DbValue, column: string, ri: number) {
+function openView(ri: number, ci: number) {
   const row = data.value?.rows[ri]
+  const value = row?.values[ci] ?? null
+  const column = data.value?.columns[ci] ?? ''
   const cell = props.source.cell
   const key = row?.key
   viewing.value = { value, column, full: isLongText(value) && cell && key ? () => cell(props.table.name, key, column) : undefined }
@@ -308,13 +369,13 @@ watch(editing, (e) => {
   if (!e) fullText.value = null
 })
 
-async function onCellDblclick(ri: number, ci: number) {
+async function editCell(ri: number, ci: number) {
   const d = data.value
   const row = d?.rows[ri]
   if (!d || !row || pending.value || fetchingCell.value) return
   const v = row.values[ci] ?? null
   if (!cellEditable(ri, ci)) {
-    openView(v, d.columns[ci] ?? '', ri)
+    openView(ri, ci)
     return
   }
   if (!isLongText(v)) {
@@ -334,7 +395,7 @@ async function onCellDblclick(ri: number, ci: number) {
       fullText.value = full
       editing.value = { row: ri, col: ci }
     } else {
-      toast.info('This text is too long to edit here', { description: 'It opens for reading instead. Use the SQL tab to change it.' })
+      toast.info('This text is too long to edit here', { description: 'It opens for reading instead. Use the SQL console to change it.' })
       viewing.value = { value: full, column: col.name }
     }
   } catch (e) {
@@ -373,24 +434,35 @@ const inline = useMutation({
   },
 })
 
-function saveCell(ri: number, ci: number, value: DbValue) {
+/** The cell that was edited last: Tab goes on from there. */
+let edited: CellAt | null = null
+function endEdit() {
+  edited = editing.value
+  editing.value = null
+}
+function saveCell(value: DbValue) {
+  if (!editing.value) return
+  const { row: ri, col: ci } = editing.value
   const d = data.value
   const row = d?.rows[ri]
   const col = columnAt(ci)
-  editing.value = null
+  endEdit()
   if (!d || !row?.key || !col) return
   pending.value = { row: ri, col: ci, value }
   inline.mutate({ key: row.key, values: { [col.name]: value }, match: matchValues(props.table.columns, valuesOf(d.columns, row.values)) })
 }
 
 /** Tab (or Shift+Tab): on to the next cell that can be edited. */
-function moveEdit(ri: number, ci: number, back: boolean) {
+function moveEdit(back: boolean) {
+  if (!edited) return
+  const { row: ri, col: ci } = edited
   const n = data.value?.columns.length ?? 0
   const total = (data.value?.rows.length ?? 0) * n
   const step = back ? -1 : 1
   for (let pos = ri * n + ci + step; pos >= 0 && pos < total; pos += step) {
     const next = { row: Math.floor(pos / n), col: pos % n }
     // A cut text needs its whole value first (a double-click fetches it), so Tab skips it.
+    if (view.value.hidden.includes(data.value?.columns[next.col] ?? '')) continue
     if (!cellEditable(next.row, next.col) || isLongText(data.value?.rows[next.row]?.values[next.col] ?? null)) continue
     if (pending.value) queued = next
     else editing.value = next
@@ -403,6 +475,8 @@ const gridRows = computed(() =>
 )
 
 // ---------------------------------------------------------------- edit many, delete many
+const editValue = computed<DbValue>(() => (editing.value ? (fullText.value ?? data.value?.rows[editing.value.row]?.values[editing.value.col] ?? null) : null))
+
 const chosenRows = () => (data.value?.rows ?? []).filter((r) => r.key && selected.value.has(keyId(r.key)))
 const matchOf = (values: DbValue[]) => matchValues(props.table.columns, valuesOf(data.value?.columns ?? [], values))
 
@@ -480,156 +554,171 @@ const remove = useMutation({
 </script>
 
 <template>
-  <div class="grid min-w-0 gap-3">
-    <Toolbar class="gap-x-3">
-      <form class="relative min-w-48 flex-1 sm:max-w-xl" role="search" @submit.prevent="applySearch">
-        <Search class="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          ref="searchInput"
-          v-model="searchText"
-          type="search"
-          maxlength="200"
-          class="pr-8 pl-8 text-[13px] [&::-webkit-search-cancel-button]:hidden"
-          :placeholder="narrowScreen ? 'Search…' : 'Search all columns'"
-          aria-label="Search all columns"
-          title="Text columns: contains. Numbers: starts with. BLOBs are not searched."
-          autocomplete="off"
-          spellcheck="false"
-          @keydown.esc="searchText && clearSearch()"
-        />
-        <button
-          v-if="searchText"
-          type="button"
-          class="absolute top-1/2 right-1.5 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-          aria-label="Clear search"
-          @click="clearSearch"
-        >
-          <X class="size-3.5" />
-        </button>
-      </form>
-      <div class="ml-auto flex flex-wrap items-center justify-end gap-1.5">
-        <template v-if="selected.size && canWrite">
-          <Button variant="outline" @click="openBulk"><Pencil /> Edit {{ selected.size }}</Button>
-          <Button variant="destructive" :disabled="remove.isPending.value" @click="confirmDelete = true"><Trash2 /> Delete {{ selected.size }}</Button>
-        </template>
-        <Button
-          variant="outline"
-          :class="showFilters || applied.length ? 'text-foreground' : 'text-muted-foreground'"
-          :aria-expanded="showFilters"
-          @click="drafts.length ? (showFilters = !showFilters) : addFilter()"
-        >
-          <ListFilter /> Filters
-          <span v-if="applied.length" class="ml-0.5 rounded-full bg-primary px-1.5 text-[11px] leading-4 font-medium text-primary-foreground tabular-nums">{{ applied.length }}</span>
-        </Button>
-        <Button v-if="canWrite" @click="openInsert"><Plus /> New row</Button>
-      </div>
-    </Toolbar>
-
-    <p v-if="data" class="-mt-1 flex items-center gap-2 px-0.5 text-xs text-muted-foreground tabular-nums">
-      <span v-if="data.total !== null">{{ rowsLabel(data.total, narrowed) }}</span>
-      <span v-else>Count not available</span>
-      <Loader2 v-if="loading" class="size-3.5 animate-spin" />
-      <span v-if="canWrite && !hintDismissed && data.rows.length" class="ml-auto inline-flex items-center gap-1">
-        {{ touch ? 'Tick rows, then Edit' : 'Double-click a cell to edit' }}
-        <button type="button" class="inline-flex size-4 items-center justify-center rounded-md hover:bg-muted hover:text-foreground" aria-label="Dismiss" @click="dismissHint"><X class="size-3" /></button>
-      </span>
-    </p>
-
-    <form v-if="showFilters" class="grid gap-2 rounded-xl bg-muted p-3" @submit.prevent="(apply(), (showFilters = false))">
-      <Toolbar v-for="d in drafts" :key="d.id">
-        <Select v-model="d.column">
-          <SelectTrigger class="w-40 bg-card text-[13px]" aria-label="Column"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem v-for="c in filterColumns" :key="c" :value="c" class="text-[13px]">{{ c }}</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select v-model="d.op">
-          <SelectTrigger class="w-40 bg-card text-[13px]" aria-label="Condition"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem v-for="o in OPS" :key="o.value" :value="o.value">{{ o.label }}</SelectItem>
-          </SelectContent>
-        </Select>
-        <Input v-if="!noValue(d.op)" v-model="d.value" class="min-w-32 flex-1 bg-card font-mono text-[13px] sm:max-w-xs" :placeholder="d.op === 'like' || d.op === 'not like' ? 'Use % as wildcard' : 'Value'" aria-label="Value" autocomplete="off" spellcheck="false" />
-        <Button type="button" variant="ghost" size="icon" class="text-muted-foreground hover:text-foreground" title="Remove filter" aria-label="Remove filter" @click="removeFilter(d.id)"><X /></Button>
-      </Toolbar>
-      <Toolbar>
-        <Button type="button" variant="ghost" class="-ml-1 text-muted-foreground hover:text-foreground" @click="addFilter"><Plus /> Add filter</Button>
-        <span class="flex-1" />
-        <Button type="button" variant="ghost" class="text-muted-foreground hover:text-foreground" @click="clearFilters">Clear</Button>
-        <Button type="submit" :disabled="!dirtyFilters">Apply</Button>
-      </Toolbar>
-    </form>
-
-    <p v-if="readOnlyReason && data" class="flex items-start gap-1.5 px-0.5 text-xs text-muted-foreground">
-      <Info class="mt-0.5 size-3.5 shrink-0" /> {{ readOnlyReason }}
-    </p>
-
-    <InlineError v-if="rows.isError.value && data" :error="rows.error.value" @retry="rows.refetch()" />
-    <DbError v-if="rows.isError.value && !data" :error="rows.error.value" @retry="rows.refetch()" />
-    <Skeleton v-else-if="!data" class="h-72 w-full rounded-xl" />
-    <template v-else>
-      <EmptyState
-        v-if="!data.rows.length"
-        :title="search ? `No rows match “${search}”` : applied.length ? 'No rows match these filters.' : 'This table is empty.'"
-        :description="narrowed ? 'Change or clear the search and filters to see more.' : canWrite ? 'Add the first row with New row.' : undefined"
-      >
-        <Button v-if="search" variant="outline" size="sm" @click="clearSearch">Clear search</Button>
-        <Button v-if="applied.length" variant="outline" size="sm" @click="clearFilters">Clear filters</Button>
-      </EmptyState>
-      <DataGrid
-        v-else
-        :columns="data.columns"
-        :rows="gridRows"
-        :row-ids="rowIds"
-        :selectable="canWrite"
-        :selected="selected"
-        :cell-editable="cellEditable"
-        :editing="editing"
-        :saving-cell="pending ?? fetchingCell"
-        :redacted="table.columns.filter((c) => c.redacted).map((c) => c.name)"
-        sortable
-        :order-by="orderBy"
-        :desc="desc"
-        :key-columns="table.columns.filter((c) => c.pk > 0).map((c) => c.name)"
-        :dim="loading"
-        @sort="sortBy"
-        @toggle="toggle"
-        @toggle-all="toggleAll"
-        @cell-dblclick="onCellDblclick"
-        :flash-cell="flash"
-        @view="openView"
-      >
-        <template #editor="{ row, col }">
-          <CellEditor
-            v-if="columnAt(col)"
-            :column="columnAt(col)!"
-            :value="fullText ?? data.rows[row]?.values[col] ?? null"
-            @save="(v) => saveCell(row, col, v)"
-            @cancel="editing = null"
-            @next="(back) => moveEdit(row, col, back)"
+  <div class="flex min-h-0 min-w-0 flex-1 flex-col">
+    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 border-b px-3 py-2">
+      <slot name="title" />
+      <div class="flex min-w-0 flex-1 basis-80 items-center justify-end gap-1">
+        <form class="relative mr-1 min-w-0 flex-1 lg:max-w-72" role="search" @submit.prevent="applySearch">
+          <Search class="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+          <Input
+            ref="searchInput"
+            v-model="searchText"
+            type="search"
+            maxlength="200"
+            class="h-8 pr-8 pl-8 text-[13px] [&::-webkit-search-cancel-button]:hidden"
+            placeholder="Search rows"
+            aria-label="Search all columns"
+            title="Text columns: contains. Numbers: starts with. BLOBs are not searched."
+            autocomplete="off"
+            spellcheck="false"
+            @keydown.esc.stop="searchText && clearSearch()"
           />
-        </template>
-      </DataGrid>
-
-      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-[13px] text-muted-foreground">
-        <div class="flex items-center gap-2">
-          <Select :model-value="String(limit)" @update:model-value="setLimit">
-            <SelectTrigger class="w-[4.5rem] border-transparent bg-transparent text-[13px] tabular-nums shadow-none hover:bg-muted dark:bg-transparent dark:hover:bg-muted" size="sm" aria-label="Rows per page"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem v-for="n in PAGE_SIZES" :key="n" :value="String(n)">{{ n }}</SelectItem>
-            </SelectContent>
-          </Select>
-          <span class="-ml-1.5">per page</span>
-        </div>
-        <div class="flex items-center gap-2">
-          <span class="mr-1 tabular-nums">
-            {{ formatCount(first) }}-{{ formatCount(last) }}<template v-if="data.total !== null"> of {{ formatCount(data.total) }}</template>
-          </span>
-          <Button variant="outline" size="icon-sm" :disabled="!hasPrev || loading" aria-label="Previous page" @click="offset = Math.max(0, offset - limit)"><ChevronLeft /></Button>
-          <Button variant="outline" size="icon-sm" :disabled="!hasNext || loading" aria-label="Next page" @click="offset += limit"><ChevronRight /></Button>
-        </div>
+          <button
+            v-if="searchText"
+            type="button"
+            class="absolute top-1/2 right-1.5 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            aria-label="Clear search"
+            @click="clearSearch"
+          >
+            <X class="size-3.5" />
+          </button>
+        </form>
+        <Button variant="ghost" size="icon-sm" class="relative" :class="applied.length ? 'text-primary-text' : 'text-muted-foreground'" aria-label="Add a filter" title="Add a filter" @click="addFilter()"><ListFilter /></Button>
+        <DropdownMenu>
+          <DropdownMenuTrigger as-child>
+            <Button variant="ghost" size="icon-sm" :class="view.hidden.length ? 'text-primary-text' : 'text-muted-foreground'" aria-label="Columns and dates" title="Columns and dates"><SlidersHorizontal /></Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" class="w-60">
+            <DropdownMenuCheckboxItem v-model="readableDates" class="min-h-8.5 pl-2.5" @select.prevent>Show Unix times as dates</DropdownMenuCheckboxItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuLabel>Columns</DropdownMenuLabel>
+            <DropdownMenuCheckboxItem v-for="c in columnNames" :key="c" :model-value="!view.hidden.includes(c)" :disabled="!view.hidden.includes(c) && exportColumns.length < 2" class="min-h-8 pl-2.5 text-[13px]" @select.prevent="toggleColumn(c)">
+              <span class="truncate">{{ c }}</span>
+            </DropdownMenuCheckboxItem>
+            <template v-if="view.hidden.length">
+              <DropdownMenuSeparator />
+              <DropdownMenuItem @select="showAll">Show all columns</DropdownMenuItem>
+            </template>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <ExportMenu :name="table.name" :columns="exportColumns.map((c) => c.name)" :rows="exportRows" />
+        <Button variant="ghost" size="icon-sm" :class="panelOpen ? 'bg-foreground/6 text-foreground' : 'text-muted-foreground'" :aria-pressed="panelOpen" aria-label="Row panel" title="Row panel: every value of the chosen row" :disabled="!docked && !active" @click="panelOpen = !panelOpen"><PanelRight /></Button>
+        <Button v-if="canWrite" size="sm" class="ml-1.5" @click="openInsert"><Plus /> New row</Button>
       </div>
-    </template>
+    </div>
+
+    <FilterBar
+      v-if="drafts.length"
+      ref="filterBar"
+      :drafts="drafts"
+      :columns="filterColumns"
+      @change="(now) => (now ? applyFilters() : applyFiltersSoon())"
+      @add="addFilter()"
+      @remove="removeFilter"
+      @clear="clearFilters"
+    />
+    <p v-if="readOnlyReason && data" class="flex items-start gap-1.5 border-b px-4 py-2 text-xs text-muted-foreground"><Info class="mt-px size-3.5 shrink-0" /> {{ readOnlyReason }}</p>
+    <InlineError v-if="rows.isError.value && data" class="rounded-none!" :error="rows.error.value" @retry="rows.refetch()" />
+
+    <div ref="body" class="relative flex min-h-0 flex-1" @keydown.esc="panelOpen = false">
+      <div class="min-w-0 flex-1">
+        <div v-if="rows.isError.value && !data" class="p-4"><DbError :error="rows.error.value" @retry="rows.refetch()" /></div>
+        <div v-else-if="!data" class="grid gap-3 p-4" aria-hidden="true"><Skeleton v-for="n in 8" :key="n" class="h-6" :style="{ opacity: 1 - n * 0.11 }" /></div>
+        <EmptyState
+          v-else-if="!data.rows.length"
+          class="h-full bg-transparent! shadow-none!"
+          :title="search ? `No rows match “${search}”` : applied.length ? 'No rows match these filters.' : 'This table is empty.'"
+          :description="narrowed ? undefined : canWrite ? 'Add the first row with New row.' : undefined"
+        >
+          <Button v-if="search" variant="outline" size="sm" @click="clearSearch">Clear search</Button>
+          <Button v-if="applied.length" variant="outline" size="sm" @click="clearFilters">Clear filters</Button>
+        </EmptyState>
+        <DataGrid
+          v-else
+          v-model:active="active"
+          :columns="data.columns"
+          :rows="gridRows"
+          :meta="table.columns"
+          :refs="refs"
+          :hidden="view.hidden"
+          :widths="view.widths"
+          :first-number="data.offset + 1"
+          :row-ids="rowIds"
+          :selectable="canWrite"
+          :selected="selected"
+          :cell-editable="cellEditable"
+          :editing="editing"
+          :edit-value="editValue"
+          :saving-cell="pending ?? fetchingCell"
+          :flash-cell="flash"
+          sortable
+          :order-by="orderBy"
+          :desc="desc"
+          :dim="loading"
+          @sort="sortBy"
+          @toggle="toggle"
+          @toggle-range="toggleRange"
+          @toggle-all="toggleAll"
+          @edit="editCell"
+          @view="openView"
+          @open="panelOpen = true"
+          @follow="follow"
+          @filter="filterCell"
+          @filter-column="addFilter"
+          @hide="toggleColumn"
+          @resize="setWidth"
+          @save-cell="saveCell"
+          @cancel-edit="endEdit"
+          @next-cell="moveEdit"
+        />
+      </div>
+      <RowPanel
+        v-if="panelOpen && data?.rows.length && (docked || activeRow)"
+        :docked="docked"
+        :number="active && activeRow ? data.offset + active.row + 1 : null"
+        :columns="data.columns"
+        :values="activeRow?.values ?? []"
+        :meta="table.columns"
+        :refs="refs"
+        :has-prev="!!active && active.row > 0"
+        :has-next="!!active && active.row < data.rows.length - 1"
+        @close="panelOpen = false"
+        @step="step"
+        @view="(ci) => active && openView(active.row, ci)"
+        @follow="(ci) => active && follow(active.row, ci)"
+      />
+    </div>
+
+    <footer v-if="data" class="flex min-h-11 flex-wrap items-center gap-x-4 gap-y-1 border-t px-3 py-1.5 text-xs text-muted-foreground tabular-nums">
+      <div v-if="selected.size && canWrite" class="flex items-center gap-1.5">
+        <span class="mr-1.5 font-medium text-foreground">{{ formatCount(selected.size) }} selected</span>
+        <Button variant="outline" size="xs" @click="openBulk"><Pencil /> Edit</Button>
+        <Button variant="destructive" size="xs" :disabled="remove.isPending.value" @click="confirmDelete = true"><Trash2 /> Delete</Button>
+        <Button variant="ghost" size="icon-xs" aria-label="Clear selection" title="Clear selection" @click="selected = new Set()"><X /></Button>
+      </div>
+      <template v-else>
+        <span v-if="data.total !== null">{{ rowsLabel(data.total, narrowed) }}</span>
+        <span v-else>Count not available</span>
+        <span v-if="canWrite && !hintDismissed && data.rows.length" class="inline-flex items-center gap-1 max-sm:hidden">
+          {{ touch ? 'Tick rows, then Edit' : 'Double-click a cell to edit it' }}
+          <button type="button" class="inline-flex size-4 items-center justify-center rounded-md hover:bg-muted hover:text-foreground" aria-label="Dismiss" @click="dismissHint"><X class="size-3" /></button>
+        </span>
+      </template>
+      <Loader2 v-if="loading" class="size-3.5 animate-spin" aria-label="Loading" />
+      <div class="ml-auto flex items-center gap-1">
+        <Select :model-value="String(limit)" @update:model-value="setLimit">
+          <SelectTrigger class="h-7! gap-1 border-transparent bg-transparent px-2 text-xs tabular-nums hover:bg-muted dark:bg-transparent dark:hover:bg-muted" size="sm" aria-label="Rows per page"><SelectValue /></SelectTrigger>
+          <SelectContent align="end">
+            <SelectItem v-for="n in PAGE_SIZES" :key="n" :value="String(n)" class="text-[13px]">{{ n }} per page</SelectItem>
+          </SelectContent>
+        </Select>
+        <template v-if="hasPrev || hasNext">
+          <span class="mx-1.5">{{ formatCount(first) }}-{{ formatCount(last) }}</span>
+          <Button variant="ghost" size="icon-xs" :disabled="!hasPrev || loading" aria-label="Previous page" title="Previous page" @click="offset = Math.max(0, offset - limit)"><ChevronLeft /></Button>
+          <Button variant="ghost" size="icon-xs" :disabled="!hasNext || loading" aria-label="Next page" title="Next page" @click="offset += limit"><ChevronRight /></Button>
+        </template>
+      </div>
+    </footer>
 
     <RowDialog v-model:open="formOpen" :table="table" :saving="insert.isPending.value" :error="insert.error.value" @submit="(v) => insert.mutate(v)" />
     <BulkEditDialog v-model:open="bulkOpen" :table="table" :count="selected.size" :saving="bulk.isPending.value" :error="bulk.error.value" @submit="(column, value) => bulk.mutate({ column, value })" />

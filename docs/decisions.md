@@ -502,3 +502,11 @@ Choices made where SPEC.md was open or ambiguous. Newest at the bottom.
 - **The app and project lists have no `log_tail`.** `current_deployment` in `GET /apps`, `/projects`, `/projects/{id}` and `/admin/apps` leaves it out (nothing showed it, and it was most of the answer). `GET /apps/{app}`, `/apps/{app}/deployments` and `/deployments/{id}` still have it.
 - **Open streams look at the session again.** The event stream and the live logs end within 25 s after a logout, a revoked token or a suspension. Looking does not extend the session.
 - **A tab of an old build loads itself anew when needed.** Assets have a hash in their name and an update removes the old ones; opening a page that was not loaded yet then goes to the server for the new build. Nothing reloads by itself while a page works.
+
+## Database viewer redesign (2026-12-24)
+
+- **One window-high box instead of cards on a page.** The grid, the tables and the row panel each scroll by themselves, so the header of the grid and the list of tables never leave the screen. The page takes the wide column, and the header above it widens along, so their edges stay in line.
+- **A row is a component that gets only plain values.** A page can hold 1000 rows. Moving the chosen cell changes two rows, and only those are drawn again; clicks are caught once on the table (`data-r`, `data-c`, `data-act`) instead of per cell. No virtual scrolling: 1000 rows draw in under half a second, and find-in-page and copying keep working.
+- **Dates are only a way of showing.** A number becomes a date only when the column's name says so and the number fits. Everything that leaves the grid (copy, export, edit, filter) has the stored value, so nothing is changed by looking at it.
+- **Filters work as you type and live in the address.** There is no Apply button. A filter made from a cell keeps the exact value: the text `007` does not become the number 7.
+- **Exports hold the page, not the table.** A whole table would need many helper runs, and the SQLite file or a dump is one click away. Values the server cut are counted in a warning.
