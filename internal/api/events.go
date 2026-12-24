@@ -85,7 +85,8 @@ func (a *API) events(w http.ResponseWriter, r *http.Request) {
 			// above), and the dashboard retries with backoff while it is down.
 			return
 		case <-t.C:
-			if write(": ping\n\n") != nil {
+			// The next connection gets the 401 that sends the dashboard to its login page.
+			if !auth.StillValid(a.svc, r) || write(": ping\n\n") != nil {
 				return
 			}
 		case <-sub.Wake():

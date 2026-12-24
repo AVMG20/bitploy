@@ -7,7 +7,9 @@ package auth
 import (
 	"context"
 	"crypto/subtle"
+	"database/sql"
 	"encoding/json"
+	"errors"
 	"net"
 	"net/http"
 	"net/netip"
@@ -17,6 +19,7 @@ import (
 	"github.com/AVMG20/bitploy/internal/app"
 	"github.com/AVMG20/bitploy/internal/apperr"
 	"github.com/AVMG20/bitploy/internal/config"
+	"github.com/AVMG20/bitploy/internal/store"
 )
 
 type ctxKey int
@@ -271,6 +274,34 @@ func CheckCSRF(r *http.Request, publicOrigin, sessionToken string) error {
 			"Fetch it with GET /api/v1/session and send it in the X-CSRF-Token header on every change.")
 	}
 	return nil
+}
+
+// StillValid reports whether the credentials of a request that passed
+// Middleware would pass now. Requests that stay open (event and log streams)
+// ask now and then, so they end after a logout, a revoked token or a suspended
+// account. A session is only looked at, not extended: an open tab is no use of
+// it. A failed lookup says yes.
+func StillValid(svc *app.Service, r *http.Request) bool {
+	ctx := r.Context()
+	if cookie := SessionCookieFrom(ctx); cookie != "" {
+		sess, err := svc.Q.GetSessionByHash(ctx, store.HashToken(cookie))
+		if err != nil {
+			return !errors.Is(err, sql.ErrNoRows)
+		}
+		if now := svc.Now().Unix(); sess.ExpiresAt <= now || sess.AbsoluteExpiresAt <= now {
+			return false
+		}
+		u, err := svc.Q.GetUser(ctx, sess.UserID)
+		if err != nil {
+			return !errors.Is(err, sql.ErrNoRows)
+		}
+		return u.Status != "suspended"
+	}
+	if raw, ok := bearer(r.Header.Get("Authorization")); ok {
+		_, err := svc.AuthenticateToken(ctx, raw, ClientIP(r, svc.Cfg))
+		return err == nil || apperr.As(err).HTTPStatus >= http.StatusInternalServerError
+	}
+	return true
 }
 
 // Require returns the actor or a 401 error; handy for plain handlers.

@@ -60,13 +60,8 @@ func TestEventsStreamEndsWhenBitployStops(t *testing.T) {
 		t.Fatalf("first event: %s", got)
 	}
 	e.stop()
-	ended := make(chan struct{})
-	go func() {
-		_, _ = io.Copy(io.Discard, es.resp.Body)
-		close(ended)
-	}()
 	select {
-	case <-ended:
+	case <-es.ended:
 	case <-time.After(3 * time.Second):
 		t.Fatal("the event stream did not end when bitploy stopped")
 	}
