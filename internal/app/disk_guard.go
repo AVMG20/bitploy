@@ -80,7 +80,8 @@ type diskGuard struct {
 	// sizes: per app, the bytes its running containers wrote plus its
 	// volumes, at heavyAt. Replaced on every measurement; nil while the disk
 	// has room.
-	sizes map[string]int64
+	sizes   map[string]int64
+	sizesAt time.Time // when sizes was measured
 	// said: admins heard about this pause; saidAt: when they last heard about one.
 	said   bool
 	saidAt time.Time
@@ -332,8 +333,8 @@ func (s *Service) diskGuardMeasure(ctx context.Context, critical bool, free floa
 	}
 	g := &s.disk.guard
 	g.mu.Lock()
-	prev, at := g.sizes, g.heavyAt
-	g.sizes = cur
+	prev, at := g.sizes, g.sizesAt
+	g.sizes, g.sizesAt = cur, s.Now()
 	g.mu.Unlock()
 	if !critical {
 		return

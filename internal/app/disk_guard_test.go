@@ -210,7 +210,7 @@ func TestDiskGuardPausesBuildsAndStopsTheGrower(t *testing.T) {
 	clock = clock.Add(6 * time.Minute)
 	e.s.diskGuardOnce(ctx)
 	got, _ := e.s.Q.GetApp(ctx, noisy.ID)
-	if got.DesiredState != "stopped" || got.Status != "failed" || !strings.Contains(got.StatusMessage, "server disk was almost full") || !strings.Contains(got.StatusMessage, "900.0 MB") {
+	if got.DesiredState != "stopped" || got.Status != "failed" || !strings.Contains(got.StatusMessage, "server disk was almost full") || !strings.Contains(got.StatusMessage, "900.0 MB in the last 7 minutes") {
 		t.Fatalf("noisy: %s %s %q", got.DesiredState, got.Status, got.StatusMessage)
 	}
 	if w, _ := e.s.Q.GetApp(ctx, web.ID); w.DesiredState != "running" {
