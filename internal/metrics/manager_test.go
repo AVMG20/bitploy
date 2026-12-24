@@ -22,6 +22,7 @@ var t0 = time.Date(2026, 10, 29, 12, 0, 0, 0, time.UTC)
 type fakeDocker struct {
 	mu        sync.Mutex
 	stopped   []string
+	onStop    func(name string)
 	logs      []dockerx.LogEntry
 	state     dockerx.State
 	pruned    bool
@@ -47,6 +48,9 @@ func (f *fakeDocker) StopContainerGrace(_ context.Context, name string, _ int) e
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.stopped = append(f.stopped, name)
+	if f.onStop != nil {
+		f.onStop(name)
+	}
 	return nil
 }
 func (f *fakeDocker) TailLogs(context.Context, string, int, time.Time) ([]dockerx.LogEntry, error) {
@@ -317,6 +321,28 @@ func TestPruneMetrics(t *testing.T) {
 	}
 	if n := count(`SELECT COUNT(*) FROM app_disk`); n != 0 {
 		t.Errorf("orphan app_disk rows = %d", n)
+	}
+}
+
+// A copy that is cut short (a full disk, a stop of bitploy) must not look like
+// a backup: it would be the newest one, and push out a good one.
+func TestBackupDBFailureLeavesNoFile(t *testing.T) {
+	e := newEnv(t)
+	for i := range 3000 {
+		e.exec(t, `INSERT INTO audit_log (ts, channel, action, details) VALUES (?, 'api', 'x', ?)`, i, strings.Repeat("x", 4000))
+	}
+	if err := e.m.BackupDB(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	e.now = t0.Add(24 * time.Hour)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Millisecond)
+	defer cancel()
+	if err := e.m.BackupDB(ctx); err == nil {
+		t.Skip("the copy was faster than the timeout")
+	}
+	entries, _ := os.ReadDir(e.m.BackupDir())
+	if len(entries) != 1 || entries[0].Name() != "bitploy-20261029T120000Z.db" {
+		t.Errorf("left behind: %v", entries)
 	}
 }
 
@@ -719,6 +745,38 @@ func TestCrashLoopStopsContainerAndMarksCrashed(t *testing.T) {
 	e.m.HandleEvent(ctx, die("bp-a-1", "app_1", "1", e.now))
 	if st, _, _ = e.app(t, "app_1"); st != "crashed" {
 		t.Errorf("crashed app changed to %s", st)
+	}
+}
+
+// A deployment with the fix goes live while the crash loop of the old version
+// is being stopped: the new version stays up.
+func TestCrashLoopOfAReplacedContainer(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	e.addApp(t, "app_1", "bp-a-1", "running")
+	e.dk.onStop = func(string) {
+		e.exec(t, `INSERT INTO deployments (id, app_id, seq, state, source_kind, channel, container_name, queued_at) VALUES ('dep_2', 'app_1', 2, 'running', 'files', 'api', 'bp-a-2', 1)`)
+		e.exec(t, `UPDATE apps SET current_deployment_id = 'dep_2', status = 'running' WHERE id = 'app_1'`)
+	}
+	for i := range 5 {
+		e.m.HandleEvent(ctx, die("bp-a-1", "app_1", "1", t0.Add(time.Duration(i)*time.Second)))
+	}
+	if st, msg, desired := e.app(t, "app_1"); st != "running" || desired != "running" {
+		t.Errorf("the new version is marked %s, desired %s: %s", st, desired, msg)
+	}
+}
+
+// Containers tracked from their start event keep their service, so an app
+// with several services has its numbers per service after a deploy.
+func TestStartEventTracksTheService(t *testing.T) {
+	e := newEnv(t)
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	e.m.HandleEvent(ctx, dockerx.Event{Action: "start", ID: "c1", Name: "bp-a_db-1", AppID: "app_1", Service: "db", Time: t0})
+	e.m.mu.Lock()
+	defer e.m.mu.Unlock()
+	if c := e.m.tracked["c1"]; c == nil || c.service != "db" {
+		t.Errorf("tracked as %+v, want service db", c)
 	}
 }
 
