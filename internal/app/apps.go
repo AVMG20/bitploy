@@ -1352,7 +1352,7 @@ func (s *Service) checkSlugFree(ctx context.Context, slug, userID, baseDomain st
 func (s *Service) appViews(ctx context.Context, a Actor, rows []db.App) []App {
 	out := make([]App, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, s.appView(ctx, a, r))
+		out = append(out, s.appViewWith(ctx, a, r, s.deploymentSummary))
 	}
 	return out
 }
@@ -1360,6 +1360,11 @@ func (s *Service) appViews(ctx context.Context, a Actor, rows []db.App) []App {
 // appView builds the public App: URL, current deployment, domains, and the
 // container's start time and restart count from Docker.
 func (s *Service) appView(ctx context.Context, a Actor, r db.App) App {
+	return s.appViewWith(ctx, a, r, s.deploymentView)
+}
+
+// appViewWith is appView with the current deployment as deployment makes it.
+func (s *Service) appViewWith(ctx context.Context, a Actor, r db.App, deployment func(context.Context, db.Deployment, db.App) Deployment) App {
 	v := App{
 		ID: r.ID, Slug: r.Slug, Name: r.Name, Type: r.Type, Domain: s.appDomainOf(r), OwnerID: r.UserID,
 		Shared: r.UserID != a.UserID && a.UserID != "" && s.isProjectMember(ctx, r.ProjectID, a.UserID),
@@ -1403,7 +1408,7 @@ func (s *Service) appView(ctx context.Context, a Actor, r db.App) App {
 	v.GitSource = s.gitSourceState(ctx, a, r)
 	if r.CurrentDeploymentID.Valid {
 		if d, err := s.Q.GetDeployment(ctx, r.CurrentDeploymentID.String); err == nil {
-			dv := s.deploymentView(ctx, d, r)
+			dv := deployment(ctx, d, r)
 			v.Current = &dv
 			v.Static = deploy.IsStaticKind(d.BuildKind)
 			if s.Docker != nil && r.DesiredState == "running" && d.ContainerName.Valid {

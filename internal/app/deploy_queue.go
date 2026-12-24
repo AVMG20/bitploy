@@ -745,6 +745,18 @@ func (s *Service) queueDeployment(ctx context.Context, a Actor, app db.App, qs q
 
 // deploymentView builds the public Deployment.
 func (s *Service) deploymentView(ctx context.Context, d db.Deployment, app db.App) Deployment {
+	v := s.deploymentSummary(ctx, d, app)
+	if d.LogTail.Valid && d.LogTail.String != "" {
+		v.LogTail = strings.Split(d.LogTail.String, "\n")
+	} else if d.State != "queued" && d.State != "cancelled" {
+		v.LogTail = tailFile(s.Cfg.BuildLog(d.ID), maxStoredLogTail)
+	}
+	return v
+}
+
+// deploymentSummary is deploymentView without the log tail, which is read
+// from a file and is most of the answer: the lists of apps leave it out.
+func (s *Service) deploymentSummary(ctx context.Context, d db.Deployment, app db.App) Deployment {
 	v := s.deploymentBase(d, app)
 	if isMulti(app) || d.ServicesSpec != "" {
 		if rows, err := s.Q.ListDeploymentServices(ctx, d.ID); err == nil {
@@ -775,7 +787,7 @@ func deploymentServices(v Deployment, rows []db.DeploymentService, app db.App, s
 	return out
 }
 
-// deploymentBase is the Deployment without its per-service rows. The URL is
+// deploymentBase is the Deployment without its per-service rows and log. The URL is
 // the app's address now (its domain, or the domain itself).
 func (s *Service) deploymentBase(d db.Deployment, app db.App) Deployment {
 	v := Deployment{
@@ -801,11 +813,6 @@ func (s *Service) deploymentBase(d db.Deployment, app db.App) Deployment {
 	}
 	if d.ErrorCode.Valid {
 		v.Error = &DeployError{Code: d.ErrorCode.String, Message: d.ErrorMessage.String, Hint: d.ErrorHint.String, Next: d.ErrorNext.String, Service: d.ErrorService}
-	}
-	if d.LogTail.Valid && d.LogTail.String != "" {
-		v.LogTail = strings.Split(d.LogTail.String, "\n")
-	} else if d.State != "queued" && d.State != "cancelled" {
-		v.LogTail = tailFile(s.Cfg.BuildLog(d.ID), maxStoredLogTail)
 	}
 	v.NextSteps = s.nextSteps(v, app.Type)
 	return v
