@@ -55,7 +55,7 @@ func (a *API) events(w http.ResponseWriter, r *http.Request) {
 		// A browser that stopped reading must not hold this goroutine for long.
 		// The deadline is lifted again after the write: over HTTP/2 an expired
 		// deadline resets the stream even when nothing is being written.
-		_ = rc.SetWriteDeadline(time.Now().Add(30 * time.Second))
+		_ = rc.SetWriteDeadline(time.Now().Add(streamWriteTimeout))
 		defer func() { _ = rc.SetWriteDeadline(time.Time{}) }()
 		if _, err := io.WriteString(w, s); err != nil {
 			return err

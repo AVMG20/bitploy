@@ -5,11 +5,14 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/danielgtaylor/huma/v2"
 
 	"github.com/AVMG20/bitploy/internal/app"
 	"github.com/AVMG20/bitploy/internal/apperr"
@@ -181,5 +184,66 @@ func TestReadDeadlineCutsSlowBodiesButNotSlowResponses(t *testing.T) {
 	}
 	if bodyErr := <-errs; bodyErr == nil {
 		t.Fatal("slow body was not cut off by the read deadline")
+	}
+}
+
+// huma gives a request body 5 seconds unless an operation says otherwise, and
+// its deadline replaces the one of readDeadline: a 4 MB value of the database
+// viewer on a slow uplink was cut off.
+func TestEveryOperationGivesTheBodyTime(t *testing.T) {
+	e := newEnv(t)
+	a := &API{svc: e.svc, cfg: e.svc.Cfg}
+	a.h = newHuma(http.NewServeMux(), e.svc.Cfg)
+	a.accountRoutes()
+	a.dbRoutes()
+	n := 0
+	for path, item := range a.h.OpenAPI().Paths {
+		for _, op := range []*huma.Operation{item.Post, item.Put, item.Patch, item.Delete} {
+			if op == nil || op.RequestBody == nil {
+				continue
+			}
+			n++
+			if op.BodyReadTimeout < apiReadTimeout {
+				t.Errorf("%s %s: %s", op.Method, path, op.BodyReadTimeout)
+			}
+		}
+	}
+	if n < 10 {
+		t.Fatalf("only %d operations", n)
+	}
+}
+
+// A client that stops reading (a laptop that went to sleep) must not keep its
+// stream, and with it a stream slot and a Docker log stream, open for good.
+func TestSSEEndsWhenTheClientStopsReading(t *testing.T) {
+	old := streamWriteTimeout
+	streamWriteTimeout = 200 * time.Millisecond
+	defer func() { streamWriteTimeout = old }()
+	a := &API{}
+	ended := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		defer close(ended)
+		line := app.LogLine{Text: strings.Repeat("x", 64<<10)}
+		a.sse(w, r, func(context.Context) error { return nil }, func(ctx context.Context, emit func(app.LogLine) error) error {
+			for {
+				if err := emit(line); err != nil {
+					return err
+				}
+			}
+		})
+	}))
+	defer srv.Close()
+	c, err := net.Dial("tcp", srv.Listener.Addr().String())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.Close()
+	if _, err := io.WriteString(c, "GET / HTTP/1.1\r\nHost: x\r\n\r\n"); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-ended:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the stream still runs for a client that does not read")
 	}
 }

@@ -16,6 +16,10 @@ import (
 
 var heartbeatEvery = 15 * time.Second
 
+// streamWriteTimeout: a browser that stopped reading must not hold a stream
+// for longer than this.
+var streamWriteTimeout = 30 * time.Second
+
 // maxStreamsPerUser caps concurrent ?follow=1 streams per user: each one holds
 // a connection, a goroutine and (for runtime logs) a Docker log stream.
 const maxStreamsPerUser = 10
@@ -196,6 +200,9 @@ func (a *API) sse(w http.ResponseWriter, r *http.Request, precheck func(context.
 	write := func(s string) error {
 		mu.Lock()
 		defer mu.Unlock()
+		// Lifted again after the write, as in events.
+		_ = rc.SetWriteDeadline(time.Now().Add(streamWriteTimeout))
+		defer func() { _ = rc.SetWriteDeadline(time.Time{}) }()
 		if _, err := io.WriteString(w, s); err != nil {
 			return err
 		}
