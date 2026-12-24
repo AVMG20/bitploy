@@ -1,6 +1,9 @@
 package api
 
 import (
+	"context"
+	"io"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -225,5 +228,41 @@ func TestCSPAllowsPostingTheManifestToGitHubOnly(t *testing.T) {
 	}
 	if strings.Contains(csp, "script-src 'self' https") || strings.Contains(csp, "connect-src 'self' https") {
 		t.Fatalf("only form-action may mention GitHub: %s", csp)
+	}
+}
+
+// hangUp is a request body after which the sender gives up on the answer.
+type hangUp struct {
+	io.Reader
+	cancel func()
+}
+
+func (h hangUp) Read(p []byte) (int, error) {
+	n, err := h.Reader.Read(p)
+	if err != nil {
+		h.cancel()
+	}
+	return n, err
+}
+
+func TestWebhookIsHandledWhenGitHubHangsUp(t *testing.T) {
+	e := newEnv(t)
+	e.seedGitHubApp()
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	const body = `{"zen":"x"}`
+	r := httptest.NewRequest("POST", "/api/v1/github/webhook", hangUp{strings.NewReader(body), cancel}).WithContext(ctx)
+	for k, v := range signed(body) {
+		r.Header.Set(k, v)
+	}
+	r.Header.Set("X-GitHub-Event", "ping")
+	r.Header.Set("X-GitHub-Delivery", "gone-1")
+	w := httptest.NewRecorder()
+	e.h.ServeHTTP(w, r)
+	if ctx.Err() == nil {
+		t.Fatal("the request was not cancelled")
+	}
+	if w.Code != 202 || !strings.Contains(w.Body.String(), "pong") {
+		t.Fatalf("%d %s", w.Code, w.Body)
 	}
 }
