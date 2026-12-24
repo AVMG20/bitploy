@@ -1,8 +1,7 @@
 <script setup lang="ts">
-// Every project and app, always in reach. A project unfolds to its apps and an
-// app to its pages; a project with one app goes straight to that app's pages.
-// The one you are in is unfolded by itself. The order is your own ("My order"
-// on the Overview). Sits next to the page on a wide screen and in a sheet on a
+// Every project and app, always in reach. A project with several apps unfolds
+// to them; the one you are in is unfolded by itself. The pages of an app are
+// in the header, not here. The order is your own ("My order" on the Overview). Sits next to the page on a wide screen and in a sheet on a
 // narrow one (AppLayout).
 import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
@@ -16,7 +15,6 @@ import { appRoute, projectRoute } from '@/lib/appLinks'
 import { aliasOf, ownerName, projectHealth, projectIdOf, sortProjectApps } from '@/lib/projects'
 import type { App } from '@/lib/types'
 import SidebarRow from './SidebarRow.vue'
-import SidebarSections from './SidebarSections.vue'
 
 const route = useRoute()
 const projects = useProjects()
@@ -34,15 +32,14 @@ const list = computed(() => (projects.data.value?.projects ?? []).map((p) => ({ 
 const slug = computed(() => (typeof route.params.slug === 'string' ? route.params.slug : ''))
 const currentApp = computed(() => (slug.value ? list.value.flatMap((p) => p.apps).find((a) => a.slug === slug.value) : undefined))
 const projectId = computed(() => (currentApp.value ? projectIdOf(currentApp.value) : typeof route.params.projectId === 'string' ? route.params.projectId : ''))
-const { isOpen, toggle } = useSidebarTree(computed(() => [projectId.value, currentApp.value?.id ?? ''].filter(Boolean)))
+const { isOpen, toggle } = useSidebarTree(projectId)
 
 const healthOf = (apps: readonly App[]) => {
   const s = projectHealth(apps).status
   return s === 'empty' ? 'new' : s
 }
-// A folded project or app stands in for the page inside it that you are on.
-const onProject = (id: string) => id === projectId.value && (!slug.value || !isOpen(id))
-const onApp = (a: App) => a.slug === slug.value && (route.name === 'app' || !isOpen(a.id))
+// A folded project, or one with a single app, stands in for the app you are on.
+const onProject = (p: { id: string; apps: readonly App[] }) => p.id === projectId.value && (!slug.value || p.apps.length < 2 || !isOpen(p.id))
 
 // Keep the line you are on in view, also after the list loads.
 const nav = ref<HTMLElement | null>(null)
@@ -87,24 +84,20 @@ watch(
     <p v-else-if="!list.length" class="px-2 text-[13px] text-muted-foreground">{{ projects.isError.value ? 'Could not load your projects.' : 'No projects yet.' }}</p>
     <ul v-else class="grid gap-px">
       <li v-for="p in list" :key="p.id">
-        <SidebarRow :to="projectRoute(p.id)" :current="onProject(p.id)" :open="p.apps.length ? isOpen(p.id) : null" :name="p.name" @toggle="toggle(p.id)">
+        <SidebarRow :to="projectRoute(p.id)" :current="onProject(p)" :open="p.apps.length > 1 ? isOpen(p.id) : null" :name="p.name" @toggle="toggle(p.id)">
           <StatusDot :status="healthOf(p.apps)" :building="phaseOf(p.apps)" class="mx-0.5" />
           <span class="min-w-0 flex-1 truncate" :title="p.name">{{ p.name }}</span>
           <span v-if="p.shared" class="inline-flex text-muted-foreground" :title="`Shared by ${ownerName(p)}`"><Users class="size-3.5" aria-hidden="true" /><span class="sr-only">Shared by {{ ownerName(p) }}</span></span>
           <span v-if="p.apps.length > 1" class="text-xs font-normal text-muted-foreground tabular-nums"><span class="sr-only">Apps: </span>{{ p.apps.length }}</span>
         </SidebarRow>
-        <template v-if="p.apps.length && isOpen(p.id)">
-          <SidebarSections v-if="p.apps.length === 1" :app="p.apps[0]!" :depth="1" />
-          <ul v-else class="grid gap-px">
-            <li v-for="a in p.apps" :key="a.id">
-              <SidebarRow :to="appRoute(a)" :depth="1" :current="onApp(a)" :open="isOpen(a.id)" :name="aliasOf(a)" @toggle="toggle(a.id)">
-                <StatusDot :status="a.status" :building="phaseOf([a])" class="mx-0.5" />
-                <span class="min-w-0 flex-1 truncate" :title="a.name">{{ aliasOf(a) }}</span>
-              </SidebarRow>
-              <SidebarSections v-if="isOpen(a.id)" :app="a" :depth="2" under-row />
-            </li>
-          </ul>
-        </template>
+        <ul v-if="p.apps.length > 1 && isOpen(p.id)" class="grid gap-px pt-px">
+          <li v-for="a in p.apps" :key="a.id">
+            <SidebarRow :to="appRoute(a)" nested :current="a.slug === slug">
+              <StatusDot :status="a.status" :building="phaseOf([a])" class="mx-0.5" />
+              <span class="min-w-0 flex-1 truncate" :title="a.name">{{ aliasOf(a) }}</span>
+            </SidebarRow>
+          </li>
+        </ul>
       </li>
     </ul>
   </nav>

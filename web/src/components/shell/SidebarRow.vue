@@ -7,17 +7,16 @@ import { RouterLink } from 'vue-router'
 import { ChevronRight } from 'lucide-vue-next'
 import { cn } from '@/lib/utils'
 
-const props = withDefaults(defineProps<{
+withDefaults(defineProps<{
   to: RouteLocationRaw
-  /** 0 for a project, 1 for what is under it, 2 for the pages of an app in a project. */
-  depth?: number
+  /** An app, under its project. */
+  nested?: boolean
   current?: boolean
   /** Unfolded or not; null (or left out) when nothing is under it. */
   open?: boolean | null
   /** What the arrow opens, for screen readers. */
   name?: string
-  quiet?: boolean
-}>(), { depth: 0, open: null, name: '' })
+}>(), { open: null, name: '' })
 defineEmits<{ toggle: [] }>()
 </script>
 
@@ -25,9 +24,9 @@ defineEmits<{ toggle: [] }>()
   <div
     :class="cn(
       'group/row relative flex items-center rounded-lg text-sm transition-colors',
-      current ? 'bg-card font-medium text-foreground shadow-card dark:bg-accent' : cn('hover:bg-foreground/5 hover:text-foreground', quiet ? 'text-muted-foreground' : 'text-foreground/85'),
+      current ? 'bg-card font-medium text-foreground shadow-card dark:bg-accent' : 'text-foreground/85 hover:bg-foreground/5 hover:text-foreground',
+      nested && 'pl-3.5',
     )"
-    :style="{ paddingLeft: `${props.depth * 0.875}rem` }"
   >
     <button
       v-if="typeof open === 'boolean'"
