@@ -170,7 +170,8 @@ export const router = createRouter({
     },
     { path: '/:rest(.*)*', name: 'not-found', component: () => import('./pages/NotFoundPage.vue'), meta: { public: true, title: 'Not found' } },
   ],
-  scrollBehavior: () => ({ top: 0 }),
+  // A filter or an opened panel only changes the query: stay where you are.
+  scrollBehavior: (to, from) => (to.path === from.path ? false : { top: 0 }),
 })
 
 async function loadSession(): Promise<SessionInfo | null> {

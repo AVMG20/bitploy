@@ -134,7 +134,7 @@ const x = (d: Datum) => d.date.getTime()
 function fmtTick(ms: number): string {
   const d = new Date(ms)
   return props.granularity === 'hour'
-    ? d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+    ? d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false })
     : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' }) // days are UTC midnights
 }
 
@@ -151,7 +151,7 @@ const template = computed(() =>
       const date = d instanceof Date ? d : new Date(d)
       const label =
         props.granularity === 'hour'
-          ? date.toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit' })
+          ? date.toLocaleString(undefined, { weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false })
           : date.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' })
       return isCurrent(date.getTime()) ? `${label} (so far)` : label
     },

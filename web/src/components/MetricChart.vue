@@ -94,11 +94,11 @@ function fmtTime(ms: number | Date): string {
   const d = ms instanceof Date ? ms : new Date(ms)
   return tickStepMs.value >= 86_400_000
     ? d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' })
-    : d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+    : d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', hour12: false })
 }
 
 const valueTooltip = componentToString(config.value, ChartTooltipContent, {
-  labelFormatter: (d: number | Date) => (d instanceof Date ? d : new Date(d)).toLocaleString(),
+  labelFormatter: (d: number | Date) => (d instanceof Date ? d : new Date(d)).toLocaleString(undefined, { hour12: false }),
 })
 
 // Builds as faint bands over the time of the chart's points; a failed one is tinted red.

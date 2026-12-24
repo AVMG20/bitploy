@@ -72,6 +72,10 @@ const y = (d: Datum) => d.value
 
 const lastTime = computed(() => data.value.at(-1)?.date.getTime())
 const isCurrent = (ms: number) => props.summary.meta.kind === 'traffic' && ms === lastTime.value
+// This hour is still counting: its stretch of line is dashed, like in TrafficChart.
+const splitTail = computed(() => props.summary.meta.kind === 'traffic' && data.value.length > 2)
+const doneY = (d: Datum) => (splitTail.value && isCurrent(d.date.getTime()) ? undefined : d.value)
+const tailY = (d: Datum, i: number) => (i >= data.value.length - 2 ? d.value : undefined)
 
 // Label whole hours counted back from the newest: every 6th hour across 24h.
 const tickValues = computed(() => {
@@ -154,7 +158,8 @@ const BADGE_CLASS = {
           <ChartContainer v-if="data.length" :config="config" class="aspect-auto! h-40 w-full" cursor>
             <VisXYContainer :data="data" :y-domain="[0, maxY]" :margin="{ top: 8, left: 4, right: 8 }">
               <VisArea :x="x" :y="y" :color="color" :opacity="0.16" :curve-type="CurveType.MonotoneX" />
-              <VisLine :x="x" :y="y" :color="color" :line-width="2" :curve-type="CurveType.MonotoneX" />
+              <VisLine :x="x" :y="doneY" :color="color" :line-width="2" :curve-type="CurveType.MonotoneX" />
+              <VisLine v-if="splitTail" :x="x" :y="tailY" :color="color" :line-width="2" :line-dash-array="[3, 3]" :curve-type="CurveType.MonotoneX" />
               <VisScatter v-if="data.length === 1" :x="x" :y="y" :color="color" :size="5" />
               <VisAxis type="x" :x="x" :tick-values="tickValues" :tick-format="fmtTick" :grid-line="false" :domain-line="false" />
               <VisAxis type="y" :num-ticks="3" :tick-format="fmtY" :domain-line="false" />
