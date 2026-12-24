@@ -445,6 +445,32 @@ func TestIdempotencyKeyConcurrentRetries(t *testing.T) {
 	}
 }
 
+// The retry an Idempotency-Key is for: the connection broke after the server
+// did the work. The answer must be stored although the request is gone.
+func TestIdempotencyKeyAfterLostConnection(t *testing.T) {
+	e := newEnv(t)
+	calls := 0
+	ctx, hangUp := context.WithCancel(auth.WithActor(context.Background(), app.Actor{UserID: "usr_1", Scope: app.ScopeDeploy}))
+	h := idempotency(e.svc, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		hangUp()
+		w.WriteHeader(http.StatusCreated)
+		w.Write([]byte(`{"slug":"first"}`))
+	}))
+	post := func(ctx context.Context) *httptest.ResponseRecorder {
+		r := httptest.NewRequest("POST", "/api/v1/apps", strings.NewReader(`{}`)).WithContext(ctx)
+		r.Header.Set("Idempotency-Key", "lost-1")
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, r)
+		return w
+	}
+	post(ctx)
+	w := post(context.WithoutCancel(ctx))
+	if calls != 1 || w.Code != 201 || w.Header().Get("Idempotent-Replayed") != "true" {
+		t.Fatalf("the retry ran the request again (%d runs): %d %s", calls, w.Code, w.Body)
+	}
+}
+
 func TestKeyLocksReleaseTheirEntries(t *testing.T) {
 	var k keyLocks
 	unlock := k.lock("a")

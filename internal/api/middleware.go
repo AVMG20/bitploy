@@ -448,7 +448,8 @@ func idempotency(svc *app.Service, next http.Handler) http.Handler {
 		rec := &recorder{ResponseWriter: w, body: &bytes.Buffer{}, limit: idempotencyMaxBody}
 		next.ServeHTTP(rec, r)
 		if rec.status >= 200 && rec.status < 300 && rec.body != nil {
-			if err := svc.Q.InsertIdempotencyKey(ctx, db.InsertIdempotencyKeyParams{
+			// Also when the client is gone: its retry is what the key is for.
+			if err := svc.Q.InsertIdempotencyKey(context.WithoutCancel(ctx), db.InsertIdempotencyKeyParams{
 				UserID: actor.UserID, Key: key, Method: r.Method, Path: r.URL.Path,
 				Status: int64(rec.status), Body: []byte(apperr.Redact(rec.body.String())), CreatedAt: now,
 			}); err != nil {
