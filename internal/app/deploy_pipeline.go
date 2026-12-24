@@ -165,6 +165,35 @@ func (s *Service) runPipeline(ctx context.Context, depID string, slotHeld bool) 
 	p.finish(ctx, ae)
 }
 
+// waitForApp waits until nothing else works on the app's containers and
+// /data: a backup, a restore, a change of its files, a restart. Those hold
+// the app lock and give way to a deployment (appBusy) once they have it, so
+// after this none of them starts until the pipeline is done. A restore that a
+// restart of bitploy cut off (restore_backup_id) is undone first.
+func (p *pipeline) waitForApp(ctx context.Context) *apperr.Error {
+	l := p.s.appLock(p.app.ID)
+	for logged := false; ; logged = true {
+		if l.TryLock() {
+			app, err := p.s.Q.GetApp(ctx, p.app.ID)
+			l.Unlock()
+			if err != nil {
+				return errCancelled // app deleted
+			}
+			if app.RestoreBackupID == "" {
+				return nil
+			}
+		}
+		if !logged {
+			p.logf("Waiting for a backup, restore or restart of this app to finish.")
+		}
+		select {
+		case <-ctx.Done():
+			return errCancelled
+		case <-time.After(200 * time.Millisecond):
+		}
+	}
+}
+
 func (p *pipeline) releaseSlot() {
 	p.slotOnce.Do(func() {
 		if p.slotHeld {
@@ -696,6 +725,9 @@ func portFromImageConfig(exposed []int, image string) (int, *apperr.Error) {
 
 func (p *pipeline) start(ctx context.Context) *apperr.Error {
 	s := p.s
+	if ae := p.waitForApp(ctx); ae != nil {
+		return ae
+	}
 	if app, err := s.Q.GetApp(ctx, p.app.ID); err == nil {
 		p.app = app // settings may have changed during the build
 	} else {
@@ -886,13 +918,21 @@ func (p *pipeline) startRuns(ctx context.Context) *apperr.Error {
 				// The old container is still the current one: its die event must
 				// not be reported as a crash.
 				s.metricsMgr().ExpectStop(r.prevName)
-				if err := s.Docker.StopContainerGrace(ctx, r.prevName, 10); err != nil {
-					s.metricsMgr().ClearStop(r.prevName)
+				// A failed deploy restarts it only if it was running: a stopped or
+				// crash-looping app stays as it was. Known before the stop, which
+				// can also work and still return an error.
+				r.oldStopped = wasRunning
+				// A cancel does not cut the stop short: Docker finishes it anyway,
+				// and the old container can only start again once it has stopped.
+				sctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), time.Minute)
+				err := s.Docker.StopContainerGrace(sctx, r.prevName, 10)
+				cancel()
+				if ctx.Err() != nil {
+					return errCancelled
+				}
+				if err != nil {
 					return p.serviceErr(r, startFailed("The old container could not be stopped: "+dockerx.DescribeError(err), "Try again in a minute."))
 				}
-				// A failed deploy restarts it only if it was running: a stopped or
-				// crash-looping app stays as it was.
-				r.oldStopped = wasRunning
 			}
 		}
 		r.name, r.created = rs.Name, true
@@ -1406,6 +1446,11 @@ func (s *Service) waitForLiveRoute(ctx context.Context, p *pipeline) {
 
 func (p *pipeline) finish(ctx context.Context, ae *apperr.Error) {
 	s := p.s
+	if ae != nil && ctx.Err() != nil {
+		// A step that was cut off by the cancel (or by the stop of bitploy)
+		// reports what it was doing, like a failed Docker call.
+		ae = errCancelled
+	}
 	bg, cancel := context.WithTimeout(context.WithoutCancel(ctx), 2*time.Minute)
 	defer cancel()
 	defer func() {
@@ -1422,8 +1467,11 @@ func (p *pipeline) finish(ctx context.Context, ae *apperr.Error) {
 	if ae == nil {
 		p.recordBuild(bg, "live", "")
 		s.notifyDeployment(bg, p.dep.ID, EventDeploymentSucceeded)
-		s.runAfterLive(bg, p.dep.ID)
-		s.pruneApp(bg, p.app.ID)
+		// Restarts the connected apps one by one, which can take longer than bg.
+		late, lcancel := context.WithTimeout(context.WithoutCancel(ctx), time.Hour)
+		defer lcancel()
+		s.runAfterLive(late, p.dep.ID)
+		s.pruneApp(late, p.app.ID)
 		s.metricsMgr().MeasureSoon() // the new image and source count towards storage
 		return
 	}
