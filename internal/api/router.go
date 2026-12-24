@@ -103,8 +103,8 @@ func NewWithStop(svc *app.Service, mcpHandler http.Handler, web fs.FS) (http.Han
 
 	mux.Handle("POST /u/{id}", readDeadline(uploadReadTimeout, http.HandlerFunc(a.upload)))
 	mux.Handle("GET /docs/api", &docs{api: a.h, base: prefix})
-	static := spa(web)
-	mux.Handle("/", static)
+	mux.Handle("/", spa(web))
+	site := compress(mux)
 
 	root := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		// Traefik asks for this page at the address of an app that does not
@@ -122,7 +122,7 @@ func NewWithStop(svc *app.Service, mcpHandler http.Handler, web fs.FS) (http.Han
 			a.appPage(w, r, slug, domain)
 			return
 		}
-		mux.ServeHTTP(w, r)
+		site.ServeHTTP(w, r)
 	})
 	return logRequests(svc.Log, svc.Cfg, securityHeaders(svc.Cfg, root)), a.stop.stop
 }
