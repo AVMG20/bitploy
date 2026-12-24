@@ -17,6 +17,9 @@ import (
 //go:embed migrations/*.sql
 var migrations embed.FS
 
+// maxConns is how many connections to the database are open at once.
+const maxConns = 8
+
 // Store bundles the connection and the typed queries.
 type Store struct {
 	DB *sql.DB
@@ -37,7 +40,10 @@ func Open(path string) (*Store, error) {
 	}
 	// One writer at a time keeps SQLite free of SQLITE_BUSY under load;
 	// WAL still lets readers proceed while it writes.
-	conn.SetMaxOpenConns(8)
+	conn.SetMaxOpenConns(maxConns)
+	// Keep them all: by default only two stay open, and every other query
+	// that runs at the same time opens a connection and reads the schema again.
+	conn.SetMaxIdleConns(maxConns)
 	if err := conn.Ping(); err != nil {
 		return nil, fmt.Errorf("open database %s: %w", path, err)
 	}
