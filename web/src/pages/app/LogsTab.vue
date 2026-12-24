@@ -12,6 +12,7 @@ import { useQueryParam } from '@/composables/useQueryParam'
 import { api, fetchLogEntries, logStreamUrl, parseLogEntry } from '@/lib/api'
 import type { LogEntry, LogKind, LogTarget } from '@/lib/api'
 import { versionLabel } from '@/lib/format'
+import { followLogStream } from '@/lib/logStream'
 import { highlightEntry, LOG_TOKEN_CLASS, logRowClass } from '@/lib/logHighlight'
 import { toastError } from '@/lib/notify'
 import { cn } from '@/lib/utils'
@@ -111,7 +112,7 @@ const visible = computed(() => {
   return f ? lines.value.filter((l) => l.text.toLowerCase().includes(f)) : lines.value
 })
 
-let source: EventSource | null = null
+let stopStream: (() => void) | null = null
 let abort: AbortController | null = null
 let pending: LogEntry[] = []
 let flushTimer: number | null = null
@@ -151,8 +152,8 @@ function push(text: string) {
 }
 
 function stop() {
-  source?.close()
-  source = null
+  stopStream?.()
+  stopStream = null
   abort?.abort()
   abort = null
   pending = []
@@ -186,47 +187,38 @@ async function start() {
     return
   }
   status.value = 'connecting'
-  const es = new EventSource(logStreamUrl(target.value))
-  source = es
-  let opened = false
-  // The stream starts with the latest lines, so start from a clean slate on every (re)connect.
-  es.onopen = () => {
-    opened = true
-    pending = []
-    lines.value = []
-    status.value = 'live'
-  }
-  es.onmessage = (e: MessageEvent<string>) => push(e.data)
-  es.addEventListener('end', () => {
-    es.close()
-    status.value = 'ended'
-  })
-  es.onerror = (e: Event) => {
-    // The server reports a failed stream with `event: error` and a JSON body, then hangs up.
-    // Without this the browser would reconnect (and clear the log) forever.
-    if (e instanceof MessageEvent && typeof e.data === 'string') {
-      es.close()
-      source = null
-      try {
-        streamError.value = (JSON.parse(e.data) as { error?: { message?: string } }).error?.message ?? ''
-      } catch {
-        streamError.value = ''
-      }
-      status.value = 'failed'
-      return
-    }
-    if (!opened) {
-      // Could not start streaming at all: show what is there instead.
-      es.close()
-      source = null
-      void snapshot()
-    } else if (es.readyState === EventSource.CLOSED) {
+  followed = container.value
+  stopStream = followLogStream(logStreamUrl(target.value), {
+    // The stream starts with the latest lines, so start from a clean slate on every (re)connect.
+    open: () => {
+      pending = []
+      lines.value = []
+      status.value = 'live'
+    },
+    line: push,
+    lost: () => (status.value = 'reconnecting'),
+    end: () => {
       status.value = 'ended'
-    } else {
-      status.value = 'reconnecting'
-    }
-  }
+      followNewContainer()
+    },
+    fail: (message) => {
+      streamError.value = message
+      status.value = 'failed'
+      followNewContainer()
+    },
+    // Could not start streaming at all: show what is there instead.
+    unavailable: () => void snapshot(),
+  })
 }
+
+// A deploy or a restart puts another container in place, and the stream of
+// the old one ends (or there was none yet): go on with the new one's log.
+const container = computed(() => `${app.data.value?.current_deployment?.id ?? ''} ${app.data.value?.started_at ?? ''}`)
+let followed = ''
+function followNewContainer() {
+  if ((status.value === 'ended' || status.value === 'failed') && kind.value === 'runtime' && live.value && container.value !== followed) void start()
+}
+watch(container, followNewContainer)
 
 watch(
   // Only build logs depend on the chosen deployment; the runtime stream must not restart when the list loads.
