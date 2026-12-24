@@ -151,7 +151,7 @@ function openProject(id: string) {
 
           <td class="hidden max-w-64 px-3 py-3.5 text-[13px] text-muted-foreground xl:table-cell">
             <div v-if="r.last" class="flex min-w-0 items-center gap-1.5">
-              <Sparkles v-if="r.last.channel === 'mcp'" class="size-3.5 shrink-0 text-primary-text" aria-hidden="true" />
+              <Sparkles v-if="r.last.channel === 'mcp'" class="size-3.5 shrink-0 text-ai" aria-hidden="true" />
               <GitCommitHorizontal v-else-if="r.last.channel === 'github'" class="size-3.5 shrink-0" aria-hidden="true" />
               <Rocket v-else class="size-3.5 shrink-0" aria-hidden="true" />
               <span class="truncate">{{ r.last.what }}</span>

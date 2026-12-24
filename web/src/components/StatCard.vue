@@ -36,7 +36,7 @@ const changeClass = { good: 'text-success', bad: 'text-destructive', same: 'text
     :class="to && 'group/stat block rounded-xl outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring'"
   >
     <Card :class="cn('h-full', to && 'transition-colors group-hover/stat:shadow-raised')">
-      <CardHeader :class="compact ? 'px-4 pb-0' : 'pb-0'">
+      <CardHeader :class="'pb-0'">
         <CardTitle class="flex items-center justify-between gap-2 text-[13px] font-medium tracking-normal text-muted-foreground" :title="hint">
           {{ title }}
           <ChevronRight
@@ -46,7 +46,7 @@ const changeClass = { good: 'text-success', bad: 'text-destructive', same: 'text
           />
         </CardTitle>
       </CardHeader>
-      <CardContent :class="compact ? 'grid gap-1.5 px-4' : 'grid gap-2'">
+      <CardContent :class="compact ? 'grid gap-2' : 'grid gap-2.5'">
         <template v-if="loading">
           <Skeleton class="h-8 w-24" />
           <Skeleton class="h-3 w-32" />
@@ -60,7 +60,7 @@ const changeClass = { good: 'text-success', bad: 'text-destructive', same: 'text
                 <span aria-hidden="true">{{ change.text }}</span><span class="sr-only">{{ change.words }}</span>
               </span>
             </div>
-            <div v-if="$slots.aside" class="w-16 shrink-0"><slot name="aside" /></div>
+            <div v-if="$slots.aside" class="w-20 shrink-0 max-sm:hidden"><slot name="aside" /></div>
           </div>
           <Progress
             v-if="progress !== undefined"

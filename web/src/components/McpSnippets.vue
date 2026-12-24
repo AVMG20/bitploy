@@ -12,8 +12,8 @@ const snippets = computed(() => clientSnippets(props.mcpUrl, props.token))
   <Tabs default-value="claude-code" class="min-w-0 gap-3">
     <!-- The tool picker scrolls sideways on a phone instead of squeezing the names. -->
     <div class="-mx-1 overflow-x-auto px-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-      <TabsList>
-        <TabsTrigger v-for="s in snippets" :key="s.id" :value="s.id" class="px-3 text-[13px]">{{ s.label }}</TabsTrigger>
+      <TabsList class="max-w-none">
+        <TabsTrigger v-for="s in snippets" :key="s.id" :value="s.id">{{ s.label }}</TabsTrigger>
       </TabsList>
     </div>
     <TabsContent v-for="s in snippets" :key="s.id" :value="s.id" class="mt-0 grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2.5">

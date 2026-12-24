@@ -33,7 +33,7 @@ function syncScroll(e: Event) {
 </script>
 
 <template>
-  <div :class="cn('relative rounded-lg bg-muted/30 dark:bg-input/30', disabled && 'bg-input/50 opacity-50 dark:bg-input/80')">
+  <div :class="cn('relative rounded-lg bg-muted', disabled && 'bg-input/50 opacity-50 dark:bg-input/80')">
     <!-- The code's extra room (pr-6 pb-6) lets the copy scroll as far as the textarea, whose scrollbars take space. -->
     <pre
       ref="underlay"

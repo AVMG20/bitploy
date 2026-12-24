@@ -137,7 +137,7 @@ const eventCount = (c: NotificationChannel) => (c.events.length === 1 ? '1 event
         <div
           :class="cn(
             'flex size-8 shrink-0 items-center justify-center rounded-lg border',
-            thisBrowser?.enabled ? 'bg-brand/10 text-primary-text' : 'bg-muted/50 text-muted-foreground',
+            thisBrowser?.enabled ? 'bg-brand/10 text-primary-text' : 'bg-muted text-muted-foreground',
           )"
         >
           <BellRing class="size-4" />
@@ -192,7 +192,7 @@ const eventCount = (c: NotificationChannel) => (c.events.length === 1 ? '1 event
               @update:model-value="(on: boolean) => toggle.mutate({ c, on })"
             />
           </div>
-          <div class="flex flex-wrap gap-2 border-t bg-muted/40 px-5 py-2.5">
+          <div class="flex flex-wrap gap-2 border-t px-5 py-2.5">
             <Button size="sm" variant="outline" :disabled="testing === c.id" @click="test.mutate(c)">
               <Send /> {{ testing === c.id ? 'Sending...' : 'Send test message' }}
             </Button>

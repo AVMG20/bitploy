@@ -548,8 +548,8 @@ const submit = form.handleSubmit(run)
       <div class="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="How do you want to do it?">
         <button
           v-for="r in [
-            { id: 'ai', title: 'My AI assistant does it', text: 'Claude Code, Cursor, Codex: say \u201cdeploy this\u201d and it is live.', icon: Sparkles },
-            { id: 'self', title: 'I\u2019ll do it myself', text: 'From GitHub, a folder on your computer, or a ready-made app.', icon: MousePointerClick },
+            { id: 'ai', title: 'With my AI assistant', text: 'Connect Claude Code, Cursor or Codex and tell it to deploy.', icon: Sparkles },
+            { id: 'self', title: 'Myself', text: 'From GitHub, a folder on your computer, or a ready-made app.', icon: MousePointerClick },
           ] as const"
           :key="r.id"
           type="button"
@@ -561,14 +561,13 @@ const submit = form.handleSubmit(run)
         >
           <span
             class="flex size-9 shrink-0 items-center justify-center rounded-lg border"
-            :class="r.id === 'ai' ? 'bg-brand/10 text-primary-text' : 'bg-muted/50 text-muted-foreground group-aria-checked:text-foreground'"
+            :class="r.id === 'ai' ? 'bg-ai/10 text-ai' : 'bg-muted text-muted-foreground group-aria-checked:text-foreground'"
           >
             <component :is="r.icon" class="size-4" />
           </span>
           <span class="grid min-w-0 flex-1 gap-1 pr-6">
             <span class="flex flex-wrap items-center gap-2 text-sm font-semibold tracking-tight">
               {{ r.title }}
-              <span v-if="r.id === 'ai'" class="rounded-full bg-brand/10 px-2 text-[11px] leading-5 font-medium text-primary-text">Easiest</span>
             </span>
             <span class="text-[13px] text-muted-foreground">{{ r.text }}</span>
           </span>
@@ -587,7 +586,7 @@ const submit = form.handleSubmit(run)
           <ol class="grid gap-7">
             <li class="relative flex gap-4">
               <span class="absolute top-8 bottom-[-1.75rem] left-[13px] w-px bg-border" aria-hidden="true" />
-              <span class="relative z-[1] grid size-7 shrink-0 place-items-center rounded-full bg-foreground text-xs font-semibold text-background tabular-nums">1</span>
+              <span class="relative z-[1] grid size-7 shrink-0 place-items-center rounded-full bg-primary text-xs font-semibold text-primary-foreground tabular-nums">1</span>
               <div class="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-3">
                 <div class="pt-1 text-sm font-semibold tracking-tight">Add bitploy to your assistant</div>
                 <div class="flex flex-wrap items-center gap-2 text-[13px]">

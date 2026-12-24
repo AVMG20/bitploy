@@ -116,7 +116,7 @@ function expiryState(t: Token): 'never' | 'expired' | 'date' {
     </EmptyState>
     <div v-else class="sheet overflow-x-auto">
       <Table>
-        <TableHeader class="bg-muted/40">
+        <TableHeader>
           <TableRow class="hover:bg-transparent">
             <TableHead>Name</TableHead>
             <TableHead>Can</TableHead>

@@ -550,7 +550,7 @@ const deleteText = computed(() => {
       <Skeleton class="h-40 w-full rounded-xl" />
     </template>
   </div>
-  <div v-else class="relative grid gap-6">
+  <div v-else class="relative grid grid-cols-[minmax(0,1fr)] gap-6">
     <!-- In the margin on a wide screen, where it stays in view; a row on top on a smaller one. -->
     <div class="xl:absolute xl:inset-y-0 xl:-left-40 xl:w-36">
       <nav aria-label="Settings sections" class="scrollbar-none -mx-4 flex gap-1 overflow-x-auto px-4 xl:sticky xl:top-20 xl:mx-0 xl:grid xl:px-0">

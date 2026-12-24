@@ -79,7 +79,7 @@ function nextText(at: string): string {
       <CardContent class="px-0">
         <!-- Column labels from sm up; on a phone each row stacks and the cells say what they are. -->
         <div
-          class="hidden grid-cols-[minmax(0,1fr)_minmax(0,16rem)_minmax(0,11rem)] gap-x-6 border-y bg-muted/40 px-5 py-2 text-xs font-medium text-muted-foreground sm:grid"
+          class="hidden grid-cols-[minmax(0,1fr)_minmax(0,16rem)_minmax(0,11rem)] gap-x-6 border-y px-5 py-2 text-xs font-medium text-muted-foreground sm:grid"
         >
           <span>Job</span>
           <span>Last run</span>

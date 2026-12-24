@@ -154,7 +154,7 @@ const oneLine = (q: string) => q.replace(/\s+/g, ' ').trim()
           @keydown.meta.enter.prevent="execute"
         />
       </div>
-      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t bg-muted/40 px-3 py-2">
+      <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t px-3 py-2">
         <p v-if="!writable" class="text-xs text-muted-foreground">Read-only. Hidden (secret) columns come back as NULL here.</p>
         <p v-else-if="!write" class="text-xs text-muted-foreground">Runs read-only. Turn on Allow changes to run INSERT, UPDATE or DELETE.</p>
         <span v-else class="inline-flex items-center gap-1.5 rounded-full bg-warning/12 px-2 py-0.5 text-xs font-medium text-warning-text">

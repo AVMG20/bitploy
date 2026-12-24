@@ -236,7 +236,7 @@ const takesFile = (f: Field) => f.aff === 'blob' && f.col.type.toUpperCase().inc
           </div>
         </div>
 
-        <SheetFooter class="flex-row justify-end border-t bg-muted/40">
+        <SheetFooter class="flex-row justify-end border-t">
           <Button type="button" variant="outline" :disabled="saving" @click="open = false">Cancel</Button>
           <Button type="submit" :disabled="saving">{{ saving ? 'Saving...' : 'Insert row' }}</Button>
         </SheetFooter>

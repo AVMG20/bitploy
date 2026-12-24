@@ -91,7 +91,7 @@ const to = computed(() => ({ query: { ...route.query, service: props.service.nam
       </div>
     </div>
 
-    <div class="-mx-4 -mb-4 mt-auto flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 rounded-b-xl border-t bg-muted/30 px-4 py-2.5 text-xs text-muted-foreground">
+    <div class="-mx-4 -mb-4 mt-auto flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 rounded-b-xl border-t px-4 py-2.5 text-xs text-muted-foreground">
       <span v-if="service.depends_on?.length" class="inline-flex min-w-0 items-center gap-1.5" :title="`${service.name} starts after ${listWords(service.depends_on)} and reaches them by name.`">
         <ArrowRight class="size-3 shrink-0" /> Talks to <span class="truncate text-foreground/80">{{ service.depends_on.join(', ') }}</span>
       </span>

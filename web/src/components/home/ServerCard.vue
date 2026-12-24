@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// "Your server" on Home: memory, CPU, storage and apps, a line and a bar each.
-// Bars stay calm while there is plenty of room, turn orange/amber when
+// "Your server" on Home: memory, CPU, storage and apps, a ring each.
+// Rings stay calm while there is plenty of room, turn orange/amber when
 // nearing a limit, and red over it. Storage is interactive (opens per-app view).
 import { computed } from 'vue'
 import { ChevronRight } from 'lucide-vue-next'
@@ -9,6 +9,7 @@ import { cpuFromPercent, formatCPUMillis, formatMB } from '@/lib/format'
 import { usageBar } from '@/lib/usage'
 import type { UsageBar } from '@/lib/usage'
 import { cn } from '@/lib/utils'
+import RingGauge from '@/components/RingGauge.vue'
 import { useServerUsage } from './useServerUsage'
 
 const emit = defineEmits<{ storage: [] }>()
@@ -93,49 +94,29 @@ const tiles = computed<Tile[]>(() => {
     { ...limited('apps', 'Apps', u.apps_running, u.apps, q.apps, String), title: `${u.apps} apps of ${q.apps}, ${u.apps_running} running` },
   ]
 })
-
-const BAR_CLASS: Record<Tile['tone'], string> = {
-  calm: 'bg-brand',
-  near: 'bg-warning',
-  warn: 'bg-warning',
-  over: 'bg-destructive',
-}
-
-const VALUE_CLASS: Record<Tile['tone'], string> = {
-  calm: 'text-foreground',
-  near: 'text-warning-text',
-  warn: 'text-warning-text',
-  over: 'text-destructive',
-}
 </script>
 
 <template>
-  <section class="sheet p-5" aria-label="Your server" data-testid="server-card">
-    <h2 class="text-sm font-semibold">Usage</h2>
-    <div v-if="me.isPending.value" class="mt-4 grid gap-5">
-      <Skeleton v-for="i in 4" :key="i" class="h-7 w-full" />
+  <section class="sheet flex flex-col p-5" aria-label="Your server" data-testid="server-card">
+    <h2 class="text-sm font-semibold">Your server</h2>
+    <div v-if="me.isPending.value" class="mt-5 grid grid-cols-4 gap-4 lg:grid-cols-2">
+      <Skeleton v-for="i in 4" :key="i" class="h-28 w-full" />
     </div>
-    <ul v-else-if="tiles.length" class="mt-4 grid gap-x-8 gap-y-4 max-lg:sm:grid-cols-2">
-      <li v-for="t in tiles" :key="t.key">
+    <ul v-else-if="tiles.length" class="mt-2 grid flex-1 grid-cols-2 gap-1 sm:grid-cols-4 lg:grid-cols-2">
+      <li v-for="t in tiles" :key="t.key" class="grid">
         <component
           :is="t.key === 'storage' ? 'button' : 'div'"
           :type="t.key === 'storage' ? 'button' : undefined"
-          :class="cn('grid w-full gap-2 text-left', t.key === 'storage' && 'group cursor-pointer rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring')"
+          :class="cn('grid content-center justify-items-center gap-2 rounded-lg py-1.5 text-center', t.key === 'storage' && 'group transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring')"
           :title="t.key === 'storage' ? `${t.title}. Click to see storage per app.` : t.title"
           @click="t.key === 'storage' && emit('storage')"
         >
-          <span class="flex items-baseline justify-between gap-2 text-[13px]">
-            <span class="inline-flex items-center gap-0.5 text-muted-foreground group-hover:text-foreground">
-              {{ t.label }}
-              <ChevronRight v-if="t.key === 'storage'" class="size-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+          <RingGauge :pct="t.pct" :tone="t.tone" :label="`${t.label}: ${t.pctLabel}, ${t.title}`" />
+          <span class="grid gap-0.5">
+            <span class="inline-flex items-center justify-center gap-0.5 text-[13px] font-medium">
+              {{ t.label }}<ChevronRight v-if="t.key === 'storage'" class="size-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
             </span>
-            <span class="tabular-nums">
-              <span :class="cn('font-semibold', VALUE_CLASS[t.tone])">{{ t.main }}</span>
-              <span class="text-muted-foreground"> {{ t.of }}</span>
-            </span>
-          </span>
-          <span role="img" :aria-label="`${t.label}: ${t.pctLabel}, ${t.title}`" class="block h-1.5 w-full overflow-hidden rounded-full bg-foreground/8">
-            <span :class="cn('block h-full rounded-full transition-[width] duration-500', BAR_CLASS[t.tone])" :style="{ width: `${Math.max(t.pct > 0 ? 2 : 0, t.pct)}%` }" />
+            <span class="text-xs text-muted-foreground tabular-nums">{{ t.main }} {{ t.of }}</span>
           </span>
         </component>
       </li>

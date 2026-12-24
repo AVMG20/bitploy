@@ -117,7 +117,7 @@ watch(
         <CopyForAiButton v-if="app && failed" :app="app" :deployment="latest" variant="outline" />
       </div>
 
-      <div class="-mx-5 -mb-5 flex flex-wrap items-center justify-end gap-2 border-t bg-muted/40 px-5 py-3">
+      <div class="-mx-5 -mb-5 flex flex-wrap items-center justify-end gap-2 border-t px-5 py-3">
         <Button as-child size="sm" variant="ghost" class="text-muted-foreground">
           <RouterLink :to="{ name: 'app-logs', params: { slug }, query: { kind: 'build' } }"><ScrollText /> Open the full build log</RouterLink>
         </Button>

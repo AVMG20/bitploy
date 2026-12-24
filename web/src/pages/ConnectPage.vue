@@ -55,14 +55,14 @@ function usePasted() {
 </script>
 
 <template>
-  <div class="mx-auto grid w-full max-w-3xl gap-8">
+  <div class="mx-auto grid w-full max-w-3xl grid-cols-[minmax(0,1fr)] gap-8">
     <PageHeader title="Connect your AI assistant" description="Your assistant can put your code online for you.">
       <template #icon>
-        <span class="flex size-10 items-center justify-center rounded-lg bg-brand/10 text-primary-text"><Sparkles class="size-5" /></span>
+        <span class="flex size-10 items-center justify-center rounded-lg bg-ai/10 text-ai"><Sparkles class="size-5" /></span>
       </template>
     </PageHeader>
 
-    <ol class="grid gap-4">
+    <ol class="grid grid-cols-[minmax(0,1fr)] gap-4">
       <!-- 1. A token -->
       <li class="relative grid grid-cols-[1.75rem_minmax(0,1fr)] gap-x-4">
         <span class="absolute top-9 bottom-[-1rem] left-[13px] w-px bg-border" aria-hidden="true" />
@@ -154,7 +154,7 @@ function usePasted() {
               <CircleCheck class="size-4 shrink-0 text-success" />
               <span>It works: your assistant used this token <RelativeTime :date="current.last_used_at" />.</span>
             </p>
-            <p v-else-if="current" class="flex items-center gap-2.5 rounded-lg bg-muted/50 px-3 py-2.5 text-[13px] text-muted-foreground" role="status" data-testid="token-waiting">
+            <p v-else-if="current" class="flex items-center gap-2.5 rounded-lg bg-muted px-3 py-2.5 text-[13px] text-muted-foreground" role="status" data-testid="token-waiting">
               <LoaderCircle class="size-4 shrink-0 animate-spin motion-reduce:animate-none" />
               <span>Waiting for your assistant to use this token.</span>
             </p>

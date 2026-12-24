@@ -17,8 +17,9 @@ const language = computed(() => (props.sql ? 'sql' : props.lang))
 </script>
 
 <template>
-  <div class="relative rounded-lg bg-muted dark:bg-black/20">
-    <div class="absolute top-1.5 right-1.5">
+  <div class="relative rounded-lg bg-muted">
+    <!-- Solid behind the button, so a long line that scrolls does not show through. -->
+    <div class="absolute top-1.5 right-1.5 rounded-md bg-muted">
       <CopyButton :value="code" :what="what" variant="secondary" label="Copy" />
     </div>
     <pre :class="['p-3 pr-20 font-mono text-xs leading-relaxed', wrap ? 'whitespace-pre-wrap' : 'overflow-x-auto whitespace-pre']"><code><SqlText v-if="language === 'sql'" :sql="code" /><CodeText v-else-if="language" :code="code" :lang="language" /><template v-else>{{ code }}</template></code></pre>

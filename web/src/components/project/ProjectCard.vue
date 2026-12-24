@@ -181,7 +181,7 @@ const ROLE_ICONS = { website: Globe, api: Server, worker: Cog, database: Databas
     <!-- Where the last version came from, and when -->
     <div class="mt-auto flex min-w-0 items-center gap-2 border-t pt-3.5 text-[13px] text-muted-foreground">
       <template v-if="last">
-        <Sparkles v-if="last.channel === 'mcp'" class="size-3.5 shrink-0 text-primary-text" aria-hidden="true" />
+        <Sparkles v-if="last.channel === 'mcp'" class="size-3.5 shrink-0 text-ai" aria-hidden="true" />
         <GitCommitHorizontal v-else-if="last.channel === 'github'" class="size-3.5 shrink-0" aria-hidden="true" />
         <Rocket v-else class="size-3.5 shrink-0" aria-hidden="true" />
         <span class="min-w-0 flex-1 truncate">

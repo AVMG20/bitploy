@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { Check, ClipboardCopy, Loader2 } from 'lucide-vue-next'
+import { Check, Loader2, Sparkles } from 'lucide-vue-next'
 import { Button } from '@/components/ui/button'
 import { buildFailureText } from '@/lib/copyForAi'
 import { copyText, copyTextLater } from '@/lib/notify'
@@ -53,7 +53,7 @@ async function copy() {
   <Button type="button" :size="size ?? 'sm'" :variant="variant ?? 'outline'" :disabled="busy" @click="copy">
     <Loader2 v-if="busy" class="animate-spin" />
     <Check v-else-if="done" />
-    <ClipboardCopy v-else />
+    <Sparkles v-else class="text-ai" />
     {{ done ? 'Copied' : 'Copy for AI' }}
   </Button>
 </template>

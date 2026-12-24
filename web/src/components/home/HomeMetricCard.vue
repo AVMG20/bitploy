@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// On Home, next to the projects: a selectable 24-hour fleet chart
+// On Home: a selectable 24-hour chart of all your apps
 // (Visitors by default, switchable to Requests, Page views, Errors, Memory or
 // CPU) rendered with Unovis + interactive crosshair/tooltip, with a top-3
-// breakdown underneath.
+// breakdown next to it.
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { CurveType } from '@unovis/ts'
@@ -136,59 +136,60 @@ const BADGE_CLASS = {
       <Skeleton class="h-32 w-full" />
     </div>
 
-    <template v-else>
-      <div class="flex flex-wrap items-baseline gap-2 px-5 pt-1" :title="summary.totalTitle">
-        <span class="text-[1.75rem] leading-tight font-semibold tracking-[-0.02em] tabular-nums">{{ summary.totalDisplay }}</span>
-        <span class="text-sm text-muted-foreground">{{ summary.meta.heroUnit }}</span>
-        <span
-          v-if="summary.badge"
-          :class="cn('rounded-md px-1.5 py-0.5 text-xs font-medium tabular-nums', BADGE_CLASS[summary.badge.tone])"
-          :title="summary.badge.title"
-        >
-          {{ summary.badge.text }}
-        </span>
-      </div>
+    <div v-else class="flex min-w-0 flex-1 flex-col md:flex-row">
+      <div class="flex min-w-0 flex-1 flex-col">
+        <div class="flex flex-wrap items-baseline gap-2 px-5 pt-1" :title="summary.totalTitle">
+          <span class="text-[1.75rem] leading-tight font-semibold tracking-[-0.02em] tabular-nums">{{ summary.totalDisplay }}</span>
+          <span class="text-sm text-muted-foreground">{{ summary.meta.heroUnit }}</span>
+          <span
+            v-if="summary.badge"
+            :class="cn('rounded-md px-1.5 py-0.5 text-xs font-medium tabular-nums', BADGE_CLASS[summary.badge.tone])"
+            :title="summary.badge.title"
+          >
+            {{ summary.badge.text }}
+          </span>
+        </div>
 
-      <div class="px-3 pt-2 pb-3" role="region" :aria-label="`${summary.meta.label} over the last 24 hours`">
-        <ChartContainer v-if="data.length" :config="config" class="aspect-auto! h-32 w-full" cursor>
-          <VisXYContainer :data="data" :y-domain="[0, maxY]" :margin="{ top: 8, left: 4, right: 8 }">
-            <VisArea :x="x" :y="y" :color="color" :opacity="0.16" :curve-type="CurveType.MonotoneX" />
-            <VisLine :x="x" :y="y" :color="color" :line-width="2" :curve-type="CurveType.MonotoneX" />
-            <VisScatter v-if="data.length === 1" :x="x" :y="y" :color="color" :size="5" />
-            <VisAxis type="x" :x="x" :tick-values="tickValues" :tick-format="fmtTick" :grid-line="false" :domain-line="false" />
-            <VisAxis type="y" :num-ticks="2" :tick-format="fmtY" :domain-line="false" />
-            <ChartCrosshair :x="x" :y="[y]" :template="template" :color="color" />
-            <ChartTooltip />
-          </VisXYContainer>
-        </ChartContainer>
-        <div v-else class="flex h-32 items-center justify-center text-sm text-muted-foreground">
-          {{ summary.emptyText }}
+        <div class="mt-auto px-3 pt-2 pb-3" role="region" :aria-label="`${summary.meta.label} over the last 24 hours`">
+          <ChartContainer v-if="data.length" :config="config" class="aspect-auto! h-40 w-full" cursor>
+            <VisXYContainer :data="data" :y-domain="[0, maxY]" :margin="{ top: 8, left: 4, right: 8 }">
+              <VisArea :x="x" :y="y" :color="color" :opacity="0.16" :curve-type="CurveType.MonotoneX" />
+              <VisLine :x="x" :y="y" :color="color" :line-width="2" :curve-type="CurveType.MonotoneX" />
+              <VisScatter v-if="data.length === 1" :x="x" :y="y" :color="color" :size="5" />
+              <VisAxis type="x" :x="x" :tick-values="tickValues" :tick-format="fmtTick" :grid-line="false" :domain-line="false" />
+              <VisAxis type="y" :num-ticks="3" :tick-format="fmtY" :domain-line="false" />
+              <ChartCrosshair :x="x" :y="[y]" :template="template" :color="color" />
+              <ChartTooltip />
+            </VisXYContainer>
+          </ChartContainer>
+          <div v-else class="flex h-40 items-center justify-center text-sm text-muted-foreground">
+            {{ summary.emptyText }}
+          </div>
         </div>
       </div>
-
-      <div class="px-5 pt-1 pb-5">
+      <div class="px-5 pt-1 pb-5 md:w-56 md:shrink-0 md:self-center md:pl-3">
         <div class="mb-2.5 text-xs text-muted-foreground">{{ summary.meta.kind === 'traffic' ? 'Top sites' : 'Top projects' }}</div>
-        <ul v-if="summary.top.length" class="grid gap-2">
+        <ul v-if="summary.top.length" class="grid gap-3.5">
           <li v-for="item in summary.top" :key="item.projectId">
             <RouterLink
               :to="projectRoute(item.projectId)"
-              class="group grid grid-cols-[minmax(0,1fr)_4rem_auto] items-center gap-3 text-[13px]"
+              class="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 text-[13px]"
             >
               <span class="min-w-0 truncate text-foreground/90 group-hover:text-foreground">
                 {{ summary.meta.kind === 'traffic' ? item.subtitle : item.name }}
               </span>
-              <span class="h-1.5 overflow-hidden rounded-full bg-foreground/8">
+              <span class="min-w-11 text-right text-muted-foreground tabular-nums group-hover:text-foreground">{{ item.display }}</span>
+              <span class="col-span-2 h-1.5 overflow-hidden rounded-full bg-foreground/8">
                 <span
                   :class="cn('block h-full rounded-full transition-[width] duration-500', summary.tone === 'danger' ? 'bg-destructive' : 'bg-brand/80 group-hover:bg-brand')"
                   :style="{ width: `${Math.max(4, Math.round((item.value / maxTop) * 100))}%` }"
                 />
               </span>
-              <span class="min-w-11 text-right text-muted-foreground tabular-nums group-hover:text-foreground">{{ item.display }}</span>
             </RouterLink>
           </li>
         </ul>
         <p v-else class="text-[13px] text-muted-foreground">{{ summary.emptyText }}</p>
       </div>
-    </template>
+    </div>
   </section>
 </template>

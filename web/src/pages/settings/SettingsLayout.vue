@@ -15,7 +15,7 @@ const current = computed(() => String(route.name))
 </script>
 
 <template>
-  <div class="mx-auto w-full max-w-5xl">
+  <div>
     <SectionNav label="Settings" :items="sections" :current="current" />
     <h1 class="sr-only">Settings: {{ sections.find((s) => s.key === current)?.label }}</h1>
     <RouterView />

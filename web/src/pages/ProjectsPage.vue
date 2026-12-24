@@ -24,8 +24,8 @@ import { filterAndSortProjects, HOME_METRICS, homeMetricMeta, isHomeMetric, isHo
 import type { HomeFilter, HomeSort, HomeView } from '@/lib/home'
 import { cn } from '@/lib/utils'
 
-// Home: your projects first. What needs you sits above them, and the server's
-// room, the visitors and the latest activity are a quiet column on the right.
+// Overview: what needs you, the last 24 hours and the room on the server in
+// charts, then the projects with the latest activity.
 const projects = useProjects()
 const templates = useServiceTemplates()
 const { user } = useSession()
@@ -120,7 +120,7 @@ const firstName = computed(() => (user.value?.name || user.value?.email.split('@
     <template v-else>
       <header class="flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
         <div class="min-w-0">
-          <h1 class="text-[1.75rem] leading-tight font-semibold tracking-[-0.02em]">Projects</h1>
+          <h1 class="text-[1.75rem] leading-tight font-semibold tracking-[-0.02em]">Overview</h1>
           <p v-if="apps.length" class="mt-1.5 flex items-center gap-2 text-sm text-muted-foreground">
             <span :class="cn('size-2 rounded-full', failedApps > 0 ? 'bg-destructive' : 'bg-brand')" aria-hidden="true" />
             <span v-if="failedApps > 0" class="font-medium text-destructive">{{ failedApps }} {{ failedApps === 1 ? 'app needs' : 'apps need' }} attention</span>
@@ -134,24 +134,32 @@ const firstName = computed(() => (user.value?.name || user.value?.email.split('@
 
       <AttentionList :apps="apps" :resources="attention" @storage="storageOpen = true" />
 
+      <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_21rem]">
+        <HomeMetricCard v-model:metric="chartMetric" :summary="chartSummary" :loading="chartLoading" />
+        <ServerCard @storage="storageOpen = true" />
+      </div>
+
       <StorageAppsDialog v-if="me.data.value" v-model:open="storageOpen" :projects="all" :owner-id="me.data.value.user.id" :used-mb="storageUsed" />
 
-      <div class="grid items-start gap-x-8 gap-y-10 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_21rem]">
+      <div class="grid items-start gap-5 pt-2 lg:grid-cols-[minmax(0,1fr)_19rem] xl:grid-cols-[minmax(0,1fr)_21rem]">
         <QueryError v-if="projects.isError.value && !projects.data.value" :error="projects.error.value" @retry="projects.refetch()" />
 
         <section v-else class="grid min-w-0 gap-4" aria-label="Projects">
           <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <div class="inline-flex h-9 items-center rounded-lg bg-foreground/6 p-[3px]" role="group" aria-label="Filter projects">
-              <button
-                v-for="f in filters"
-                :key="f.key"
-                type="button"
-                :aria-pressed="filter === f.key"
-                :class="cn('h-full rounded-md px-3 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring', filter === f.key ? 'bg-card text-foreground shadow-card dark:bg-foreground/12' : 'text-muted-foreground hover:text-foreground')"
-                @click="filter = f.key"
-              >
-                {{ f.label }}
-              </button>
+            <div class="flex flex-wrap items-center gap-4">
+              <h2 class="text-lg font-semibold">Projects <span class="ml-1 text-sm font-normal text-muted-foreground tabular-nums">{{ visibleProjects.length }}</span></h2>
+              <div class="inline-flex h-9 items-center rounded-lg bg-foreground/6 p-[3px]" role="group" aria-label="Filter projects">
+                <button
+                  v-for="f in filters"
+                  :key="f.key"
+                  type="button"
+                  :aria-pressed="filter === f.key"
+                  :class="cn('h-full rounded-md px-3 text-[13px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-ring', filter === f.key ? 'bg-card text-foreground shadow-card dark:bg-foreground/12' : 'text-muted-foreground hover:text-foreground')"
+                  @click="filter = f.key"
+                >
+                  {{ f.label }}
+                </button>
+              </div>
             </div>
 
             <div class="flex items-center gap-1 max-sm:w-full">
@@ -228,11 +236,7 @@ const firstName = computed(() => (user.value?.name || user.value?.email.split('@
           </template>
         </section>
 
-        <aside class="grid min-w-0 gap-5 max-lg:sm:grid-cols-2" aria-label="Your server">
-          <ServerCard class="max-lg:sm:col-span-2" @storage="storageOpen = true" />
-          <HomeMetricCard v-model:metric="chartMetric" :summary="chartSummary" :loading="chartLoading" />
-          <ActivityRail />
-        </aside>
+        <ActivityRail />
       </div>
     </template>
   </div>

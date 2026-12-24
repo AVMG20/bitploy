@@ -332,12 +332,12 @@ const splits = computed<Split[]>(() => {
                   i % 2 === 1 && 'border-l',
                   i >= 2 && 'border-t lg:border-t-0',
                   i > 0 && 'lg:border-l',
-                  field === t.field ? 'bg-muted/50' : 'hover:bg-muted/30',
+                  field === t.field ? '' : 'hover:bg-muted/60',
                 )
               "
               @click="field = t.field"
             >
-              <span v-if="field === t.field" class="absolute inset-x-0 bottom-0 h-0.5 bg-foreground" aria-hidden="true" />
+              <span v-if="field === t.field" class="absolute inset-x-0 bottom-0 h-0.5 bg-brand" aria-hidden="true" />
               <span
                 :class="cn('text-[13px] font-medium', field === t.field ? 'text-foreground' : 'text-muted-foreground group-hover:text-foreground')"
               >{{ t.label }}</span>

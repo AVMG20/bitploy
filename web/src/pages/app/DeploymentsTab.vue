@@ -21,6 +21,7 @@ import ServiceIcon from '@/components/ServiceIcon.vue'
 import { isMulti, serviceRole } from '@/lib/services'
 import { useRollback } from './useRollback'
 import CancelBuildButton from './CancelBuildButton.vue'
+import DeployHistory from './DeployHistory.vue'
 import DeployFailure from './DeployFailure.vue'
 import DeploymentWarnings from './DeploymentWarnings.vue'
 import UploadVersionButton from './UploadVersionButton.vue'
@@ -98,71 +99,74 @@ function serviceState(d: Deployment, s: DeploymentService) {
       <UploadVersionButton v-if="app.data.value && !app.data.value.git_source && !app.data.value.catalog_id" :slug="slug" variant="default" label="Upload files" />
       <Button as-child variant="outline"><RouterLink to="/connect">Connect your AI assistant</RouterLink></Button>
     </EmptyState>
-    <div v-else class="sheet divide-y overflow-hidden">
-      <article v-for="d in list.data.value" :key="d.id" class="grid gap-2.5 px-5 py-4">
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-          <span class="text-sm font-semibold tracking-tight">{{ versionLabel(d.seq) }}</span>
-          <StatusBadge v-bind="stateOf(d)" />
-          <span class="text-[13px] text-muted-foreground"><RelativeTime :date="d.queued_at" /> {{ deployedVia(d.channel) }}</span>
-          <span v-if="d.duration_seconds !== null" class="text-[13px] text-muted-foreground tabular-nums">Took {{ formatDuration(d.duration_seconds) }}</span>
-          <div class="ml-auto flex flex-wrap items-center gap-2">
-            <Button as-child size="sm" variant="ghost" class="text-muted-foreground">
-              <RouterLink :to="{ name: 'app-logs', params: { slug }, query: { kind: 'build', deployment: d.id } }"><ScrollText /> Build log</RouterLink>
-            </Button>
-            <CancelBuildButton :slug="slug" :deployment="d" />
-            <Button v-if="canRollback(d)" size="sm" variant="outline" @click="target = d">
-              <Undo2 /> Go back to this version
-            </Button>
-            <span v-else-if="d.state === 'superseded' && d.image_removed" class="inline-flex h-8 items-center text-xs text-muted-foreground">
-              Its image was deleted, so it cannot be restored
+    <template v-else>
+      <DeployHistory :slug="slug" :deployments="list.data.value" />
+      <div class="sheet divide-y overflow-hidden">
+        <article v-for="d in list.data.value" :key="d.id" class="grid gap-2.5 px-5 py-4">
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span class="text-sm font-semibold tracking-tight">{{ versionLabel(d.seq) }}</span>
+            <StatusBadge v-bind="stateOf(d)" />
+            <span class="text-[13px] text-muted-foreground"><RelativeTime :date="d.queued_at" /> {{ deployedVia(d.channel) }}</span>
+            <span v-if="d.duration_seconds !== null" class="text-[13px] text-muted-foreground tabular-nums">Took {{ formatDuration(d.duration_seconds) }}</span>
+            <div class="ml-auto flex flex-wrap items-center gap-2">
+              <Button as-child size="sm" variant="ghost" class="text-muted-foreground">
+                <RouterLink :to="{ name: 'app-logs', params: { slug }, query: { kind: 'build', deployment: d.id } }"><ScrollText /> Build log</RouterLink>
+              </Button>
+              <CancelBuildButton :slug="slug" :deployment="d" />
+              <Button v-if="canRollback(d)" size="sm" variant="outline" @click="target = d">
+                <Undo2 /> Go back to this version
+              </Button>
+              <span v-else-if="d.state === 'superseded' && d.image_removed" class="inline-flex h-8 items-center text-xs text-muted-foreground">
+                Its image was deleted, so it cannot be restored
+              </span>
+            </div>
+          </div>
+          <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
+            <span>{{ describeSource(d, app.data.value, list.data.value) }}</span>
+            <span v-if="d.commit_sha" class="min-w-0">
+              <a v-if="commitUrl(app.data.value, d.commit_sha)" :href="commitUrl(app.data.value, d.commit_sha)" target="_blank" rel="noopener noreferrer" class="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground hover:bg-accent">{{ shortSha(d.commit_sha) }}</a>
+              <span v-else class="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs">{{ shortSha(d.commit_sha) }}</span>
+              <span v-if="d.commit_message" class="ml-2 text-foreground/85">{{ d.commit_message }}</span>
             </span>
           </div>
-        </div>
-        <div class="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
-          <span>{{ describeSource(d, app.data.value, list.data.value) }}</span>
-          <span v-if="d.commit_sha" class="min-w-0">
-            <a v-if="commitUrl(app.data.value, d.commit_sha)" :href="commitUrl(app.data.value, d.commit_sha)" target="_blank" rel="noopener noreferrer" class="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs text-foreground hover:bg-accent">{{ shortSha(d.commit_sha) }}</a>
-            <span v-else class="rounded-md bg-muted px-1.5 py-0.5 font-mono text-xs">{{ shortSha(d.commit_sha) }}</span>
-            <span v-if="d.commit_message" class="ml-2 text-foreground/85">{{ d.commit_message }}</span>
-          </span>
-        </div>
-        <DeployFailure v-if="d.error && d.state !== 'cancelled'" :error="d.error" :log-tail="d.log_tail" :multi="multi" :slug="slug" :live-kept="liveKept(d)">
-          <template #actions>
-            <CopyForAiButton v-if="d.state === 'failed' && app.data.value" :app="app.data.value" :deployment="d" />
-          </template>
-          <details v-if="d.log_tail?.length" class="mt-3">
-            <summary class="w-fit cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground">Show the last log lines</summary>
-            <div class="mt-2 max-h-60 overflow-auto rounded-lg border bg-card p-3 font-mono text-xs leading-relaxed text-foreground"><LogLines :lines="d.log_tail" /></div>
+          <DeployFailure v-if="d.error && d.state !== 'cancelled'" :error="d.error" :log-tail="d.log_tail" :multi="multi" :slug="slug" :live-kept="liveKept(d)">
+            <template #actions>
+              <CopyForAiButton v-if="d.state === 'failed' && app.data.value" :app="app.data.value" :deployment="d" />
+            </template>
+            <details v-if="d.log_tail?.length" class="mt-3">
+              <summary class="w-fit cursor-pointer text-xs font-medium text-muted-foreground hover:text-foreground">Show the last log lines</summary>
+              <div class="mt-2 max-h-60 overflow-auto rounded-lg border bg-card p-3 font-mono text-xs leading-relaxed text-foreground"><LogLines :lines="d.log_tail" /></div>
+            </details>
+          </DeployFailure>
+          <details v-if="multi && d.services?.length" class="group overflow-hidden rounded-lg border" :open="d.services.some((s) => !!s.error) || undefined">
+            <summary class="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-[13px] font-medium text-muted-foreground select-none hover:bg-muted/40 hover:text-foreground [&::-webkit-details-marker]:hidden">
+              <ChevronRight class="size-4 transition-transform group-open:rotate-90" aria-hidden="true" />
+              {{ summary(d) }}
+            </summary>
+            <ul class="divide-y border-t">
+              <li v-for="s in rowsOf(d)" :key="s.service" class="grid gap-1 px-3 py-2.5">
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <ServiceIcon :role="roleOf(s.service).key" size="sm" />
+                  <span class="text-sm font-medium">{{ roleOf(s.service).label }}</span>
+                  <span class="font-mono text-xs text-muted-foreground">{{ s.service }}</span>
+                  <StatusBadge v-bind="serviceState(d, s)" />
+                  <span v-if="s.image" class="ml-auto max-w-[50%] truncate font-mono text-xs text-muted-foreground" :title="s.image">{{ s.image }}</span>
+                </div>
+                <p v-if="s.reused" class="pl-10 text-xs text-muted-foreground">Nothing changed, so the running copy was kept.</p>
+                <p v-if="s.error" class="pl-10 text-[13px] text-destructive">
+                  {{ s.error.message }} <span v-if="plainHint(s.error.code, s.error.hint)">{{ plainHint(s.error.code, s.error.hint) }}</span>
+                </p>
+              </li>
+            </ul>
           </details>
-        </DeployFailure>
-        <details v-if="multi && d.services?.length" class="group overflow-hidden rounded-lg border" :open="d.services.some((s) => !!s.error) || undefined">
-          <summary class="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-[13px] font-medium text-muted-foreground select-none hover:bg-muted/40 hover:text-foreground [&::-webkit-details-marker]:hidden">
-            <ChevronRight class="size-4 transition-transform group-open:rotate-90" aria-hidden="true" />
-            {{ summary(d) }}
-          </summary>
-          <ul class="divide-y border-t">
-            <li v-for="s in rowsOf(d)" :key="s.service" class="grid gap-1 px-3 py-2.5">
-              <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                <ServiceIcon :role="roleOf(s.service).key" size="sm" />
-                <span class="text-sm font-medium">{{ roleOf(s.service).label }}</span>
-                <span class="font-mono text-xs text-muted-foreground">{{ s.service }}</span>
-                <StatusBadge v-bind="serviceState(d, s)" />
-                <span v-if="s.image" class="ml-auto max-w-[50%] truncate font-mono text-xs text-muted-foreground" :title="s.image">{{ s.image }}</span>
-              </div>
-              <p v-if="s.reused" class="pl-10 text-xs text-muted-foreground">Nothing changed, so the running copy was kept.</p>
-              <p v-if="s.error" class="pl-10 text-[13px] text-destructive">
-                {{ s.error.message }} <span v-if="plainHint(s.error.code, s.error.hint)">{{ plainHint(s.error.code, s.error.hint) }}</span>
-              </p>
-            </li>
-          </ul>
-        </details>
-        <DeploymentWarnings v-if="d.warnings?.length" :warnings="d.warnings" :slug="slug" />
-        <p v-if="d.after_deploy === 'pending' || d.after_deploy === 'running'" class="flex items-center gap-2 text-[13px] text-muted-foreground">
-          <Loader2 class="size-3.5 animate-spin" aria-hidden="true" />
-          This version is live. Running its after-deploy command now (up to 5 minutes).
-        </p>
-      </article>
-    </div>
+          <DeploymentWarnings v-if="d.warnings?.length" :warnings="d.warnings" :slug="slug" />
+          <p v-if="d.after_deploy === 'pending' || d.after_deploy === 'running'" class="flex items-center gap-2 text-[13px] text-muted-foreground">
+            <Loader2 class="size-3.5 animate-spin" aria-hidden="true" />
+            This version is live. Running its after-deploy command now (up to 5 minutes).
+          </p>
+        </article>
+      </div>
+    </template>
 
     <ConfirmDialog
       v-model:open="confirmOpen"

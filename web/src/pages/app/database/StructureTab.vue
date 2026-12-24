@@ -29,7 +29,7 @@ const indexSql = computed(() =>
       </h2>
       <div class="sheet min-w-0 overflow-x-auto">
         <Table>
-          <TableHeader class="bg-muted/40">
+          <TableHeader>
             <TableRow class="hover:bg-transparent">
               <TableHead>Name</TableHead>
               <TableHead>Type</TableHead>
@@ -72,7 +72,7 @@ const indexSql = computed(() =>
       <p v-if="!table.indexes.length" class="text-[13px] text-muted-foreground">{{ table.type === 'view' ? 'Views have no indexes.' : 'This table has no indexes.' }}</p>
       <div v-else class="sheet min-w-0 overflow-x-auto">
         <Table>
-          <TableHeader class="bg-muted/40">
+          <TableHeader>
             <TableRow class="hover:bg-transparent">
               <TableHead>Name</TableHead>
               <TableHead>Columns</TableHead>

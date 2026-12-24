@@ -20,6 +20,8 @@ const props = defineProps<{
   points: TrafficPoint[]
   field: TrafficField
   granularity: 'hour' | 'day'
+  /** A lower chart, for the Overview. */
+  compact?: boolean
 }>()
 
 // What the bars and lines are drawn from (numbers) is kept apart from what the
@@ -33,9 +35,9 @@ interface Datum {
 }
 
 const errorColor = 'var(--destructive)'
-// Bots: a quiet grey next to the indigo of people, so people stand out.
+// Bots: a quiet grey next to the green of people, so people stand out.
 const botColor = 'var(--muted-foreground)'
-// The slow answers in amber, next to the indigo of the typical ones: never green, which reads as good.
+// The slow answers in amber, next to the green of the typical ones.
 const slowColor = 'var(--chart-3)'
 
 interface Series {
@@ -159,7 +161,7 @@ const template = computed(() =>
 
 <template>
   <div>
-    <ChartContainer :config="config" class="aspect-auto! h-56 w-full" cursor>
+    <ChartContainer :config="config" :class="['aspect-auto! w-full', compact ? 'h-44' : 'h-56']" cursor>
       <VisXYContainer :data="data" :y-domain="[0, maxY]" :margin="{ top: 8, left: 4, right: 8 }">
         <template v-if="isLine">
           <VisLine v-for="(y, i) in ys" :key="series[i]!.key" :x="x" :y="y" :color="colors[i]" :line-width="2" :curve-type="CurveType.MonotoneX" />
@@ -184,7 +186,7 @@ const template = computed(() =>
           <VisScatter v-if="data.length === 1" :x="x" :y="lineYs[0]" :color="colors[0]" :size="5" />
         </template>
         <VisAxis type="x" :x="x" :tick-values="tickValues" :tick-format="fmtTick" :grid-line="false" :domain-line="false" />
-        <VisAxis type="y" :num-ticks="4" :tick-format="fmtY" :domain-line="false" />
+        <VisAxis type="y" :num-ticks="compact ? 3 : 4" :tick-format="fmtY" :domain-line="false" />
         <ChartCrosshair :x="x" :y="lineYs" :template="template" :color="colors" />
         <ChartTooltip />
       </VisXYContainer>

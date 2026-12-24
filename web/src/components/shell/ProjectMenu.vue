@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // The project switcher behind the arrow next to a project's name in the
 // header: every project with its status, in your own order (Home sets it).
+import type { HTMLAttributes } from 'vue'
 import { RouterLink } from 'vue-router'
 import { Check, ChevronsUpDown, CircleAlert, LayoutGrid, Plus, Users } from 'lucide-vue-next'
 import StatusDot from '@/components/StatusDot.vue'
@@ -8,8 +9,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 import { useActiveBuilds, useProjects } from '@/composables/queries'
 import { projectRoute } from '@/lib/appLinks'
 import { ownerName, projectHealth } from '@/lib/projects'
+import { cn } from '@/lib/utils'
 
-defineProps<{ current: string }>()
+defineProps<{ current: string; class?: HTMLAttributes['class'] }>()
 const projects = useProjects()
 const { phaseOf } = useActiveBuilds()
 
@@ -24,7 +26,7 @@ const hasFailed = (apps: readonly { status: string }[]) => apps.some((a) => a.st
 <template>
   <DropdownMenu>
     <DropdownMenuTrigger
-      class="inline-flex h-8 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-foreground/6 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-expanded:bg-foreground/6"
+      :class="cn('inline-flex h-8 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors outline-none hover:bg-foreground/6 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring aria-expanded:bg-foreground/6', $props.class)"
       aria-label="Switch to another project"
     >
       <ChevronsUpDown class="size-3.5" />

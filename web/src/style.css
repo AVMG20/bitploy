@@ -10,7 +10,7 @@
  * bitploy theme: white sheets on a soft grey page, no outlines around them,
  * and one green. Green is every action, link and bar, and also "it runs": a
  * page where all is well has one colour, so amber or red always means look
- * here. Text is ink with a second, quieter grey. Status colours are tokens
+ * here. Blue belongs to the AI assistant. Text is ink with a second, quieter grey. Status colours are tokens
  * too, so badges and dots stay the same in light and dark.
  */
 @theme inline {
@@ -46,6 +46,7 @@
     --color-primary-foreground: var(--primary-foreground);
     --color-primary: var(--primary);
     --color-primary-text: var(--primary-text);
+    --color-ai: var(--ai);
     --color-brand: var(--brand);
     --color-brand-foreground: var(--brand-foreground);
     --color-popover-foreground: var(--popover-foreground);
@@ -83,6 +84,8 @@
     /* The green of bars, charts and switches. */
     --brand: oklch(0.54 0.115 160);
     --brand-foreground: oklch(0.99 0.005 165);
+    /* Blue is what an AI assistant does or can do, nothing else. */
+    --ai: oklch(0.52 0.14 250);
     --primary-text: oklch(0.45 0.095 162);
     --secondary: oklch(0.95 0.004 165);
     --secondary-foreground: oklch(0.29 0.013 170);
@@ -130,7 +133,7 @@
 
     --background: oklch(0.165 0.005 170);
     --foreground: oklch(0.945 0.004 165);
-    --card: oklch(0.205 0.006 170);
+    --card: oklch(0.212 0.006 170);
     --card-foreground: var(--foreground);
     --popover: oklch(0.235 0.007 170);
     --popover-foreground: var(--foreground);
@@ -139,6 +142,7 @@
     --primary-foreground: oklch(0.2 0.035 165);
     --brand: oklch(0.7 0.13 160);
     --brand-foreground: oklch(0.18 0.03 165);
+    --ai: oklch(0.76 0.115 245);
     --primary-text: oklch(0.8 0.12 160);
     --secondary: oklch(0.265 0.007 170);
     --secondary-foreground: var(--foreground);
@@ -205,11 +209,9 @@
   body {
     @apply bg-background text-foreground font-sans;
   }
-  /* Enough room for the sticky header when a link jumps to a section, and no
-     jump sideways between a page that scrolls and one that does not. */
+  /* Enough room for the sticky header when a link jumps to a section. */
   html {
     scroll-padding-top: 5rem;
-    scrollbar-gutter: stable;
   }
   h1, h2, h3 {
     letter-spacing: -0.012em;
@@ -287,17 +289,6 @@
   margin-top: -0.125rem;
   border-radius: 9999px;
   background: color-mix(in oklch, var(--muted-foreground) 50%, transparent);
-}
-
-/* A page or a tab arrives softly instead of snapping in. */
-@keyframes page-in {
-  from { opacity: 0; transform: translateY(4px); }
-}
-.page-in {
-  animation: page-in 0.18s ease-out;
-}
-@media (prefers-reduced-motion: reduce) {
-  .page-in { animation: none; }
 }
 
 /* A row that scrolls sideways without a scrollbar (the section tabs on a phone). */

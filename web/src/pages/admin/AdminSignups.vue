@@ -152,7 +152,7 @@ const submitLimits = form.handleSubmit((v) => {
               @click="mode = m.value"
             >
               <span :class="cn('mt-0.5 grid size-4 shrink-0 place-items-center rounded-full border', mode === m.value ? 'border-primary' : 'border-muted-foreground/50')">
-                <span v-if="mode === m.value" class="size-2 rounded-full bg-foreground" />
+                <span v-if="mode === m.value" class="size-2 rounded-full bg-primary" />
               </span>
               <span class="grid gap-0.5">
                 <span class="text-sm font-medium">{{ m.label }}<Badge v-if="m.value === 'any_invite'" variant="secondary" class="ml-2">Default</Badge></span>

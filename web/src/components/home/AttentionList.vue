@@ -82,7 +82,7 @@ function askAi(a: App) {
           <RouterLink :to="appRoute(f.app)">See what went wrong</RouterLink>
         </Button>
         <Button size="sm" variant="outline" class="bg-card" @click="askAi(f.app)">
-          <Sparkles class="size-3.5 text-primary-text" /> Ask AI to fix
+          <Sparkles class="size-3.5 text-ai" /> Ask AI to fix
         </Button>
       </div>
     </div>
@@ -91,7 +91,7 @@ function askAi(a: App) {
       v-for="r in resources"
       :key="r.key"
       :class="cn(
-        'flex flex-col gap-3 rounded-xl border px-4 py-3 sm:flex-row sm:items-center sm:justify-between',
+        'flex flex-col gap-3 rounded-xl px-4 py-3 sm:flex-row sm:items-center sm:justify-between',
         r.tone === 'bad' ? 'bg-destructive/8' : 'bg-warning/12',
       )"
     >

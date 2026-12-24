@@ -10,6 +10,7 @@ import RelativeTime from '@/components/RelativeTime.vue'
 import ServiceIcon from '@/components/ServiceIcon.vue'
 import Sparkline from '@/components/Sparkline.vue'
 import StatCard from '@/components/StatCard.vue'
+import TrafficChart from '@/components/TrafficChart.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import StatusDot from '@/components/StatusDot.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -89,12 +90,13 @@ const cpuLimit = computed(() => (data.value?.cpu_millis ?? 0) / 1000)
 const memoryPct = computed(() => (live.value ? pct(live.value.memory_mb, data.value?.memory_mb ?? 0) : 0))
 // CPU as the average of the last 24 hours (5-minute buckets): a reading of one moment says little.
 const metricsDay = useAppMetrics(() => props.slug, '24h', () => single.value)
+const dayPoints = computed(() => metricsDay.data.value?.points ?? [])
+const hourPoints = computed(() => metrics.data.value?.points ?? [])
 const cpuAvg = computed(() => {
-  const pts = metricsDay.data.value?.points ?? []
+  const pts = dayPoints.value
   return pts.length ? pts.reduce((sum, p) => sum + cpuFromPercent(p.cpu), 0) / pts.length : null
 })
 const cpuPct = computed(() => (cpuAvg.value !== null ? pct(cpuAvg.value, cpuLimit.value) : 0))
-const OVER = 75
 
 // Answer time and errors of the last 24 hours; only websites have them.
 const traffic = useQuery({
@@ -215,7 +217,11 @@ const schedule = computed(() => SCHEDULE[backups.data.value?.settings.schedule ?
             :suffix="`of ${formatCPU(cpuLimit)}`"
             :progress="cpuPct"
             :to="{ name: 'app-traffic', params: { slug } }"
-          />
+          >
+            <template v-if="dayPoints.length > 1" #aside>
+              <Sparkline :values="dayPoints.map((p) => cpuFromPercent(p.cpu))" :max="cpuLimit" color="var(--chart-1)" :format="(v) => formatCPU(v)" label="CPU over 24 hours" />
+            </template>
+          </StatCard>
 
           <StatCard
             compact
@@ -225,7 +231,11 @@ const schedule = computed(() => SCHEDULE[backups.data.value?.settings.schedule ?
             :suffix="`of ${formatMB(data.memory_mb)}`"
             :progress="memoryPct"
             :to="{ name: 'app-traffic', params: { slug } }"
-          />
+          >
+            <template v-if="hourPoints.length > 1" #aside>
+              <Sparkline :values="hourPoints.map((p) => p.memory_mb)" :max="data.memory_mb" color="var(--chart-2)" :format="(v) => formatMB(v)" label="Memory over the last hour" />
+            </template>
+          </StatCard>
 
           <template v-if="isWeb">
             <StatCard
@@ -249,7 +259,11 @@ const schedule = computed(() => SCHEDULE[backups.data.value?.settings.schedule ?
               :value="t ? t.totals.errors.toLocaleString() : '-'"
               suffix="server errors"
               :to="{ name: 'app-logs', params: { slug } }"
-            />
+            >
+              <template #aside>
+                <Sparkline v-if="t && t.points.length > 1 && t.totals.errors" :values="t.points.map((p) => p.errors)" color="var(--destructive)" :format="(v) => `${v} ${v === 1 ? 'error' : 'errors'}`" label="Server errors per hour" />
+              </template>
+            </StatCard>
           </template>
           <template v-else>
             <StatCard compact title="Running for" :value="running ? uptime(data.started_at, nowMs) : appStatusInfo(data.status).label" />
@@ -259,6 +273,20 @@ const schedule = computed(() => SCHEDULE[backups.data.value?.settings.schedule ?
 
         <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
           <div class="grid min-w-0 content-start gap-6">
+            <Card v-if="isWeb && t && t.points.length > 1" class="gap-2" data-testid="overview-visitors">
+              <CardHeader class="flex flex-row items-start justify-between gap-2">
+                <div>
+                  <CardTitle>Visitors</CardTitle>
+                  <p class="mt-1.5 flex items-baseline gap-1.5">
+                    <span class="text-2xl leading-tight font-semibold tracking-[-0.02em] tabular-nums">{{ t.totals.visitors.toLocaleString() }}</span>
+                    <span class="text-sm text-muted-foreground">in 24 hours</span>
+                  </p>
+                </div>
+                <RouterLink :to="{ name: 'app-traffic', params: { slug } }" class="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground">All metrics <ArrowRight class="size-3.5" aria-hidden="true" /></RouterLink>
+              </CardHeader>
+              <CardContent class="px-3"><TrafficChart compact :points="t.points" field="visitors" granularity="hour" /></CardContent>
+            </Card>
+
             <Card class="gap-0 py-0">
               <CardHeader class="flex flex-row items-center justify-between gap-2 py-4">
                 <CardTitle>Recent deploys</CardTitle>
@@ -268,10 +296,10 @@ const schedule = computed(() => SCHEDULE[backups.data.value?.settings.schedule ?
                 <div v-if="deployments.isPending.value" class="border-t px-5 py-4"><Skeleton class="h-24" /></div>
                 <ul v-else class="divide-y border-t text-sm">
                   <li v-for="d in recent" :key="d.id" class="flex flex-wrap items-center gap-x-3 gap-y-1.5 px-5 py-3 transition-colors hover:bg-muted/40">
-                    <StatusBadge :label="pill(d).label" :tone="pill(d).tone" />
+                    <span class="w-19 shrink-0"><StatusBadge :label="pill(d).label" :tone="pill(d).tone" /></span>
                     <span class="w-8 shrink-0 text-xs font-medium text-muted-foreground tabular-nums">v{{ d.seq }}</span>
                     <span class="min-w-0 flex-1 truncate text-[13px] max-sm:order-last max-sm:basis-full" :title="messageOf(d)">{{ messageOf(d) }}</span>
-                    <span class="inline-flex shrink-0 items-center gap-1 text-xs whitespace-nowrap text-muted-foreground"><Sparkles v-if="d.channel === 'mcp'" class="size-3.5 text-primary-text" aria-hidden="true" />{{ who(d) }}</span>
+                    <span class="inline-flex shrink-0 items-center gap-1 text-xs whitespace-nowrap text-muted-foreground"><Sparkles v-if="d.channel === 'mcp'" class="size-3.5 text-ai" aria-hidden="true" />{{ who(d) }}</span>
                     <span class="shrink-0 text-right text-xs whitespace-nowrap text-muted-foreground tabular-nums"><RelativeTime :date="d.finished_at ?? d.queued_at" /></span>
                     <Button v-if="canRollback(d)" size="xs" variant="ghost" class="h-6 px-2 text-xs text-muted-foreground" @click="target = d"><Undo2 /> Roll back</Button>
                   </li>
@@ -357,7 +385,7 @@ const schedule = computed(() => SCHEDULE[backups.data.value?.settings.schedule ?
                       <template v-else><span class="font-normal text-muted-foreground">Limit</span> {{ formatMB(data.volume_mb) }}</template>
                     </span>
                   </div>
-                  <Progress class="h-1.5" :class="volumePct > OVER && '[&>[data-slot=progress-indicator]]:bg-destructive'" :model-value="volumePct" />
+                  <Progress class="h-1.5" :class="volumePct >= 90 ? '[&>[data-slot=progress-indicator]]:bg-destructive' : volumePct >= 75 ? '[&>[data-slot=progress-indicator]]:bg-warning' : ''" :model-value="volumePct" />
                   <p v-if="!data.backups_supported" class="text-xs text-muted-foreground">Kept between deploys. Not backed up: it can be rebuilt.</p>
                   <p v-else-if="lastBackup" class="flex items-center gap-1.5 text-xs text-muted-foreground">
                     <span class="size-1.5 rounded-full bg-success" aria-hidden="true" />

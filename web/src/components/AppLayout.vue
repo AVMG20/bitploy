@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
 import { RouterLink, RouterView, useRoute } from 'vue-router'
-import { useScroll } from '@vueuse/core'
+import { useScroll, useWindowScroll } from '@vueuse/core'
 import { Check, ChevronsUpDown, Plus, Search } from 'lucide-vue-next'
 import StatusDot from '@/components/StatusDot.vue'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
@@ -61,7 +61,7 @@ const HOME = ['overview', 'activity', 'connect']
 const onHome = computed(() => HOME.includes(String(route.name)))
 const aiConnected = useAiConnected()
 const homeSections = computed<SectionItem[]>(() => [
-  { key: 'overview', label: 'Projects', to: '/' },
+  { key: 'overview', label: 'Overview', to: '/' },
   { key: 'activity', label: 'Activity', to: '/activity' },
   { key: 'connect', label: 'Connect AI', to: '/connect', dot: aiConnected.value === false ? 'Not connected yet' : undefined },
 ])
@@ -78,6 +78,8 @@ function sameTab(a: App) {
 // same way the router's scrollBehavior resets the window.
 const page = ref<HTMLElement | null>(null)
 const { y } = useScroll(page)
+const { y: windowY } = useWindowScroll() // a phone scrolls the window
+const scrolled = computed(() => y.value > 8 || windowY.value > 8)
 watch(
   () => route.path,
   () => page.value?.scrollTo({ top: 0 }),
@@ -91,8 +93,8 @@ watch(
     <!-- The first row scrolls away; the sections stay on top. Without sections the first row stays. -->
     <header
       :class="cn(
-        'app-header sticky top-0 z-30 bg-background/90 backdrop-blur-lg transition-shadow has-[#section-nav_nav]:-top-14 max-md:has-[#section-nav_nav]:top-[-3.25rem]',
-        y > 56 && 'shadow-[0_1px_0_var(--border)]',
+        'sticky top-0 z-30 transition-[background-color,box-shadow] has-[#section-nav_nav]:-top-14 max-md:has-[#section-nav_nav]:top-[-3.25rem]',
+        scrolled && 'bg-background/90 shadow-[0_1px_0_var(--border)] backdrop-blur-lg',
       )"
     >
       <div class="page-width flex h-13 items-center gap-1.5 md:h-14">
@@ -103,16 +105,17 @@ watch(
 
         <nav aria-label="Where you are" class="flex min-w-0 flex-1 items-center text-sm font-medium">
           <template v-if="projectId">
-            <span class="px-1.5 text-border md:px-2" aria-hidden="true">/</span>
+            <span class="px-0.5 text-muted-foreground/50 sm:px-1.5 md:px-2" aria-hidden="true">/</span>
             <RouterLink
               :to="projectRoute(projectId)"
               :aria-current="!slug && !pages.length ? 'page' : undefined"
-              :class="cn('min-w-0 truncate rounded-md px-1 py-1 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring', slug || pages.length ? 'text-muted-foreground' : 'text-foreground')"
+              :class="cn('min-w-6 shrink-[3] truncate rounded-md px-1 py-1 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring', slug || pages.length ? 'text-muted-foreground' : 'text-foreground')"
             >{{ projectName || 'Project' }}</RouterLink>
-            <ProjectMenu :current="projectId" />
+            <!-- A phone has room for one switcher: inside an app it is the app's. -->
+            <ProjectMenu :current="projectId" :class="(slug || pages.length > 0) && 'max-sm:hidden'" />
           </template>
           <template v-if="slug">
-            <span class="px-1.5 text-border md:px-2" aria-hidden="true">/</span>
+            <span class="px-0.5 text-muted-foreground/50 sm:px-1.5 md:px-2" aria-hidden="true">/</span>
             <StatusDot v-if="app.data.value" :status="app.data.value.status" :building="phaseOf([app.data.value])" class="mr-1 ml-0.5" />
             <RouterLink :to="{ name: 'app', params: { projectId: projectId || '-', slug } }" class="min-w-0 truncate rounded-md px-1 py-1 focus-visible:outline-2 focus-visible:outline-ring" aria-current="page">{{ appName }}</RouterLink>
             <DropdownMenu v-if="siblings.length > 1 || canAdd">
@@ -140,7 +143,7 @@ watch(
             </DropdownMenu>
           </template>
           <template v-for="(c, i) in pages" :key="i">
-            <span class="px-1.5 text-border md:px-2" aria-hidden="true">/</span>
+            <span class="px-0.5 text-muted-foreground/50 sm:px-1.5 md:px-2" aria-hidden="true">/</span>
             <RouterLink v-if="c.to" :to="c.to" :class="cn('truncate rounded-md px-1 py-1 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring', i < pages.length - 1 && 'text-muted-foreground')">{{ c.label }}</RouterLink>
             <span v-else class="truncate px-1" aria-current="page">{{ c.label }}</span>
           </template>
@@ -186,6 +189,15 @@ watch(
 </template>
 
 <style scoped>
+/* A page arrives softly instead of snapping in. */
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(6px); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  main > :deep(div:not([id])) {
+    animation: page-in 0.2s ease-out;
+  }
+}
 /* A page without sections and buttons has no second row. */
 .empty-row:not(:has(nav, button, a)) {
   display: none;

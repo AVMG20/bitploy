@@ -173,7 +173,7 @@ const remove = useMutation({
           <p class="text-[13px] text-muted-foreground">Add these records where you bought the domain. bitploy checks every 5 minutes; DNS changes can take a few hours to show up.</p>
           <div class="overflow-x-auto rounded-xl border bg-card">
             <table class="w-full text-sm">
-              <thead class="bg-muted/40 text-left text-xs text-muted-foreground">
+              <thead class="text-left text-xs text-muted-foreground">
                 <tr><th class="px-4 py-2.5 font-medium">Type</th><th class="px-4 py-2.5 font-medium">Name</th><th class="px-4 py-2.5 font-medium">Value</th></tr>
               </thead>
               <tbody>

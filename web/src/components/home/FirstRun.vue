@@ -22,7 +22,6 @@ const sentence = computed(() => {
   <div class="mx-auto grid w-full max-w-5xl gap-6">
     <header>
       <h1 class="text-[28px] leading-tight font-semibold tracking-[-0.02em]">Welcome to bitploy<template v-if="name">, {{ name }}</template></h1>
-      <p class="mt-1.5 text-sm text-muted-foreground">Your code, online at its own address, in a few minutes.</p>
     </header>
 
     <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
@@ -45,7 +44,7 @@ const sentence = computed(() => {
 
           <li class="relative flex gap-3.5 bg-linear-to-r from-brand/[0.07] to-transparent to-70% px-5 py-5">
             <span class="absolute inset-y-0 left-0 w-0.5 bg-brand" aria-hidden="true" />
-            <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-foreground text-xs font-semibold text-background tabular-nums">2</span>
+            <span class="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-primary-foreground tabular-nums">2</span>
             <div class="min-w-0 flex-1">
               <div class="text-sm font-semibold">Deploy something</div>
               <p class="mt-1 text-[13px] text-muted-foreground">Let your AI assistant do it, use GitHub, or drop a folder.</p>
@@ -63,7 +62,7 @@ const sentence = computed(() => {
               <p class="mt-0.5 text-[13px] text-muted-foreground">So it can deploy, read logs and fix failures for you.</p>
             </div>
             <Button size="sm" variant="outline" class="ml-10.5 sm:ml-0" as-child>
-              <RouterLink :to="{ name: 'connect' }"><Sparkles class="text-primary-text" /> Connect</RouterLink>
+              <RouterLink :to="{ name: 'connect' }"><Sparkles class="text-ai" /> Connect</RouterLink>
             </Button>
           </li>
 

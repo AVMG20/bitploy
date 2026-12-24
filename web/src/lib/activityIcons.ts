@@ -28,7 +28,7 @@ export function activityIcon(r: { action: string; channel: string }) {
 
 /** Classes for the round icon tile in front of an entry. */
 export const ACTIVITY_ICON_CLASS: Record<ActivityTone, string> = {
-  mcp: 'text-primary-text',
+  mcp: 'text-ai',
   ok: 'text-success',
   bad: 'text-destructive',
   muted: 'text-muted-foreground',

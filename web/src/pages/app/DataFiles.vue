@@ -331,7 +331,7 @@ const remove = useMutation({
         <EmptyState v-if="!list.items.length" :icon="Folder" title="This folder is empty." description="Upload a file or drop one here." />
         <div v-else class="overflow-hidden rounded-lg border transition-opacity" :class="loadingFolder && 'opacity-60'">
           <Table>
-            <TableHeader class="bg-muted/40">
+            <TableHeader>
               <TableRow class="hover:bg-transparent">
                 <TableHead>Name</TableHead>
                 <TableHead class="text-right">Size</TableHead>

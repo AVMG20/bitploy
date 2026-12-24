@@ -12,7 +12,7 @@ defineProps<{ title: string; description?: string }>()
       <div v-if="$slots.icon" class="shrink-0 pt-0.5"><slot name="icon" /></div>
       <div class="min-w-0">
         <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
-          <h1 class="min-w-0 truncate text-[1.75rem] leading-tight font-semibold tracking-[-0.02em]">{{ title }}</h1>
+          <h1 class="line-clamp-2 min-w-0 break-words text-[1.75rem] leading-tight font-semibold tracking-[-0.02em]">{{ title }}</h1>
           <slot name="badges" />
         </div>
         <!-- Each element in the meta slot is one fact, with a dot between two facts (see .meta-dots). -->
