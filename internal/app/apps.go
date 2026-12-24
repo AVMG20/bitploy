@@ -894,7 +894,10 @@ func (s *Service) renameApp(ctx context.Context, row db.App, p db.UpdateAppSetti
 		}
 	}
 
-	// 4. Start the current image again under the new names.
+	// 4. Start the current image again under the new names, also when the
+	// client is gone by now: the old containers are.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), bringUpTimeout)
+	defer cancel()
 	fresh, err := s.Q.GetApp(ctx, row.ID)
 	if err != nil {
 		return apperr.Internal(err)
@@ -1007,14 +1010,16 @@ func (s *Service) deleteApp(ctx context.Context, a Actor, ref, confirmSlug strin
 		_ = os.RemoveAll(s.Cfg.BuildDir(d.ID))
 		_ = os.Remove(s.sourceZip(d.ID))
 	}
-	if err := s.Store.Tx(ctx, func(q *db.Queries) error {
-		if err := q.DeleteAppRow(ctx, row.ID); err != nil {
+	// Not the request's context: the containers and the volume are gone, so
+	// the rows go too when the client has left.
+	if err := s.Store.Tx(bg, func(q *db.Queries) error {
+		if err := q.DeleteAppRow(bg, row.ID); err != nil {
 			return err
 		}
-		if err := q.DeleteAutoProjectIfEmpty(ctx, row.ProjectID); err != nil {
+		if err := q.DeleteAutoProjectIfEmpty(bg, row.ProjectID); err != nil {
 			return err
 		}
-		return q.UpsertSlugReservation(ctx, db.UpsertSlugReservationParams{
+		return q.UpsertSlugReservation(bg, db.UpsertSlugReservationParams{
 			Slug: row.Slug, UserID: row.UserID, ExpiresAt: s.now() + slugReserveDays*86400,
 		})
 	}); err != nil {
@@ -1031,7 +1036,7 @@ func (s *Service) deleteApp(ctx context.Context, a Actor, ref, confirmSlug strin
 	}
 	s.trafficMgr().Forget(row.ID)    // the stored stats went with the app row (foreign key cascade)
 	s.wireProject(bg, row.ProjectID) // one app left: the project network goes
-	s.auditAbout(ctx, a, appScope(row), "app.delete", "app", row.ID, map[string]any{"slug": row.Slug})
+	s.auditAbout(bg, a, appScope(row), "app.delete", "app", row.ID, map[string]any{"slug": row.Slug})
 	s.metricsMgr().MeasureSoon()
 	return nil
 }

@@ -13,6 +13,9 @@ import (
 	"github.com/AVMG20/bitploy/internal/store/db"
 )
 
+// bringUpTimeout bounds one start or restart, in case Docker hangs.
+const bringUpTimeout = 15 * time.Minute
+
 // RestartApp recreates the current containers from their images, so new env
 // vars and resource limits apply. An optional service name restarts only that
 // service of a running app; without it every service restarts.
@@ -42,9 +45,20 @@ func (s *Service) bringUp(ctx context.Context, a Actor, ref, action string, forc
 	l := s.appLock(row.ID)
 	l.Lock()
 	defer l.Unlock()
+	// From here on the containers are replaced: a client that goes away (a
+	// closed tab, an MCP timeout) must not leave the app without one.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), bringUpTimeout)
+	defer cancel()
 	row, err = s.Q.GetApp(ctx, row.ID)
 	if err != nil {
 		return App{}, appNotFound(ref)
+	}
+	// The lock can take long (a backup holds it): look again.
+	if s.appBusy(row.ID) {
+		return App{}, busyErr()
+	}
+	if row.RestoreBackupID != "" {
+		return App{}, backupBusyErr() // a restore bitploy's restart cut off, about to be undone
 	}
 	if action == "" && row.Asleep == 0 { // a wake-up (wakeProject): stopped or started meanwhile
 		return s.appView(ctx, a, row), nil
@@ -169,6 +183,7 @@ func (s *Service) stopApp(ctx context.Context, a Actor, row db.App) error {
 	l := s.appLock(row.ID)
 	l.Lock()
 	defer l.Unlock()
+	ctx = context.WithoutCancel(ctx) // its deployments are cancelled already: finish the stop
 	if err := s.Q.SetAppDesiredState(ctx, db.SetAppDesiredStateParams{
 		DesiredState: "stopped", Status: "stopped", StatusMessage: "", UpdatedAt: now, ID: row.ID,
 	}); err != nil {
