@@ -96,7 +96,6 @@ const ROLE_ICONS = { website: Globe, api: Server, worker: Cog, database: Databas
           <h3 class="min-w-0 truncate text-base leading-snug font-semibold">
             <RouterLink
               :to="projectRoute(project.id)"
-              :data-project-link="project.id"
               draggable="false"
               :aria-keyshortcuts="sortable ? 'Alt+ArrowUp Alt+ArrowDown' : undefined"
               class="outline-none after:absolute after:inset-0 after:rounded-xl"

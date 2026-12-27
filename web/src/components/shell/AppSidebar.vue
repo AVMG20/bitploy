@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // Every project and app, always in reach. A project with several apps unfolds
 // to them; the one you are in is unfolded by itself. The pages of an app are
-// in the header, not here. The order is your own ("My order" on the Overview). Sits next to the page on a wide screen and in a sheet on a
-// narrow one (AppLayout).
+// in the header, not here. The order is your own: drag a project, here or on
+// the Overview ("My order"). Sits next to the page on a wide screen and in a
+// sheet on a narrow one (AppLayout).
 import { computed, nextTick, ref, watch } from 'vue'
 import { RouterLink, useRoute } from 'vue-router'
 import { useElementVisibility } from '@vueuse/core'
@@ -10,6 +11,7 @@ import { History, LayoutGrid, Plus, Sparkles, Users } from 'lucide-vue-next'
 import StatusDot from '@/components/StatusDot.vue'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useActiveBuilds, useAiConnected, useProjects, useServiceTemplates } from '@/composables/queries'
+import { useProjectOrder } from '@/composables/useProjectOrder'
 import { useSidebarTree } from '@/composables/useSidebar'
 import { appRoute, projectRoute } from '@/lib/appLinks'
 import { aliasOf, ownerName, projectHealth, projectIdOf, sortProjectApps } from '@/lib/projects'
@@ -28,7 +30,12 @@ const pages = computed(() => [
   { name: 'connect', label: 'Connect AI', to: '/connect', icon: Sparkles, dot: aiConnected.value === false },
 ])
 
-const list = computed(() => (projects.data.value?.projects ?? []).map((p) => ({ ...p, apps: sortProjectApps(p.apps, templates.data.value ?? []) })))
+const all = computed(() => projects.data.value?.projects ?? [])
+// An old server (one app per project) keeps no order.
+const canSort = computed(() => !projects.data.value?.fallback && all.value.length > 1)
+const order = useProjectOrder(all, canSort)
+const { dragId } = order
+const list = computed(() => order.list.value.map((p) => ({ ...p, apps: sortProjectApps(p.apps, templates.data.value ?? []) })))
 const slug = computed(() => (typeof route.params.slug === 'string' ? route.params.slug : ''))
 const currentApp = computed(() => (slug.value ? list.value.flatMap((p) => p.apps).find((a) => a.slug === slug.value) : undefined))
 const projectId = computed(() => (currentApp.value ? projectIdOf(currentApp.value) : typeof route.params.projectId === 'string' ? route.params.projectId : ''))
@@ -82,9 +89,19 @@ watch(
 
     <div v-if="projects.isPending.value" class="grid gap-3 px-2 pt-1" aria-hidden="true"><Skeleton v-for="i in 5" :key="i" class="h-5" /></div>
     <p v-else-if="!list.length" class="px-2 text-[13px] text-muted-foreground">{{ projects.isError.value ? 'Could not load your projects.' : 'No projects yet.' }}</p>
-    <ul v-else class="grid gap-px">
-      <li v-for="p in list" :key="p.id">
-        <SidebarRow :to="projectRoute(p.id)" :current="onProject(p)" :open="p.apps.length > 1 ? isOpen(p.id) : null" :name="p.name" @toggle="toggle(p.id)">
+    <ul v-else class="grid gap-px" @dragover="dragId && $event.preventDefault()" @drop="order.onDrop">
+      <li v-for="p in list" :key="p.id" :class="p.id === dragId && 'opacity-50'" @dragover="order.onDragOver($event, p.id, 'y')">
+        <SidebarRow
+          :to="projectRoute(p.id)"
+          :current="onProject(p)"
+          :open="p.apps.length > 1 ? isOpen(p.id) : null"
+          :name="p.name"
+          :sortable="canSort"
+          @toggle="toggle(p.id)"
+          @dragstart="order.onDragStart($event, p.id)"
+          @dragend="order.onDragEnd"
+          @keydown="order.onKey($event, p.id)"
+        >
           <StatusDot :status="healthOf(p.apps)" :building="phaseOf(p.apps)" class="mx-0.5" />
           <span class="min-w-0 flex-1 truncate" :title="p.name">{{ p.name }}</span>
           <span v-if="p.shared" class="inline-flex text-muted-foreground" :title="`Shared by ${ownerName(p)}`"><Users class="size-3.5" aria-hidden="true" /><span class="sr-only">Shared by {{ ownerName(p) }}</span></span>

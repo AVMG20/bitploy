@@ -1,4 +1,4 @@
-import { computed, nextTick, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import type { ComputedRef } from 'vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { keys } from '@/composables/queries'
@@ -9,8 +9,8 @@ import { placeId, sortByIds } from '@/lib/projects'
 import type { Project } from '@/lib/types'
 
 /**
- * Your own order of the projects, kept by the server: drag a project on Home,
- * or move the focused one with Alt and an arrow key. `list` is the order to
+ * Your own order of the projects, kept by the server: drag a project on Home
+ * or in the sidebar, or move the focused one with Alt and an arrow key. `list` is the order to
  * show, also while a drag is on; `enabled` says whether it can change now.
  */
 export function useProjectOrder(all: ComputedRef<Project[]>, enabled: ComputedRef<boolean>) {
@@ -70,19 +70,19 @@ export function useProjectOrder(all: ComputedRef<Project[]>, enabled: ComputedRe
   }
 
   /** Alt and an arrow key move the focused project. */
-  async function onKey(e: KeyboardEvent, id: string) {
+  function onKey(e: KeyboardEvent, id: string) {
     if (!e.altKey || !enabled.value) return
     const step = e.key === 'ArrowUp' || e.key === 'ArrowLeft' ? -1 : e.key === 'ArrowDown' || e.key === 'ArrowRight' ? 1 : 0
     if (!step) return
     e.preventDefault()
+    const focused = e.target as HTMLElement
     const ids = list.value.map((p) => p.id)
     const i = ids.indexOf(id)
     const target = ids[i + step]
     if (i < 0 || !target) return
-    const done = saveOrder(placeId(ids, id, target, step > 0))
-    await nextTick()
-    document.querySelector<HTMLElement>(`[data-project-link="${CSS.escape(id)}"]`)?.focus()
-    await done
+    // Moving the line in the page can drop its focus.
+    watch(list, () => focused.focus(), { flush: 'post', once: true })
+    void saveOrder(placeId(ids, id, target, step > 0))
   }
 
   return { list, dragId, onDragStart, onDragOver, onDrop, onDragEnd, onKey }

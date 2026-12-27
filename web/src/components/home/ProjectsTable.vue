@@ -15,7 +15,7 @@ import type { HomeMetricMeta, ProjectMetricSummary } from '@/lib/home'
 import { aliasOf, appRole, isPublicApp, mainApp, projectHealth, roleTitle, sortProjectApps } from '@/lib/projects'
 import type { Project, ServiceTemplate } from '@/lib/types'
 import { cn } from '@/lib/utils'
-import type { useProjectOrder } from './useProjectOrder'
+import type { useProjectOrder } from '@/composables/useProjectOrder'
 
 const props = defineProps<{
   projects: readonly Project[]
@@ -98,7 +98,7 @@ function openProject(id: string) {
             <div class="flex min-w-0 items-center gap-2.5">
               <StatusDot :status="r.status" :building="r.phase" />
               <div class="min-w-0">
-                <RouterLink :to="projectRoute(r.project.id)" :data-project-link="r.project.id" draggable="false" :aria-keyshortcuts="order ? 'Alt+ArrowUp Alt+ArrowDown' : undefined" class="block truncate font-medium text-foreground hover:underline" @click.stop>
+                <RouterLink :to="projectRoute(r.project.id)" draggable="false" :aria-keyshortcuts="order ? 'Alt+ArrowUp Alt+ArrowDown' : undefined" class="block truncate font-medium text-foreground hover:underline" @click.stop>
                   {{ r.project.name }}
                 </RouterLink>
                 <a
