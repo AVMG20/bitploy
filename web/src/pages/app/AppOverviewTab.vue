@@ -10,7 +10,6 @@ import RelativeTime from '@/components/RelativeTime.vue'
 import ServiceIcon from '@/components/ServiceIcon.vue'
 import Sparkline from '@/components/Sparkline.vue'
 import StatCard from '@/components/StatCard.vue'
-import TrafficChart from '@/components/TrafficChart.vue'
 import StatusBadge from '@/components/StatusBadge.vue'
 import StatusDot from '@/components/StatusDot.vue'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
@@ -273,20 +272,6 @@ const schedule = computed(() => SCHEDULE[backups.data.value?.settings.schedule ?
 
         <div class="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
           <div class="grid min-w-0 content-start gap-6">
-            <Card v-if="isWeb && t && t.points.length > 1" class="gap-2" data-testid="overview-visitors">
-              <CardHeader class="flex flex-row items-start justify-between gap-2">
-                <div>
-                  <CardTitle>Visitors</CardTitle>
-                  <p class="mt-1.5 flex items-baseline gap-1.5">
-                    <span class="text-2xl leading-tight font-semibold tracking-[-0.02em] tabular-nums">{{ t.totals.visitors.toLocaleString() }}</span>
-                    <span class="text-sm text-muted-foreground">in 24 hours</span>
-                  </p>
-                </div>
-                <RouterLink :to="{ name: 'app-traffic', params: { slug } }" class="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground">All metrics <ArrowRight class="size-3.5" aria-hidden="true" /></RouterLink>
-              </CardHeader>
-              <CardContent class="px-3"><TrafficChart compact :points="t.points" field="visitors" granularity="hour" /></CardContent>
-            </Card>
-
             <Card class="gap-0 py-0">
               <CardHeader class="flex flex-row items-center justify-between gap-2 py-4">
                 <CardTitle>Recent deploys</CardTitle>
