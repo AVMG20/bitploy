@@ -89,7 +89,9 @@ function showSidebar() {
 watch([() => route.fullPath, roomy], () => (sheetOpen.value = false))
 
 // From md up this element scrolls, not the window; reset it on navigation the
-// same way the router's scrollBehavior resets the window.
+// same way the router's scrollBehavior resets the window. It is `relative` so
+// that sr-only text (absolute) in a long page scrolls with it, instead of making
+// the window scroll too.
 const page = ref<HTMLElement | null>(null)
 const { y } = useScroll(page)
 const { y: windowY } = useWindowScroll() // a phone scrolls the window
@@ -125,7 +127,7 @@ watch(
       </SheetContent>
     </Sheet>
 
-    <div ref="page" class="flex min-h-svh min-w-0 flex-1 flex-col md:h-svh md:overflow-y-auto md:[scrollbar-gutter:stable]">
+    <div ref="page" class="relative flex min-h-svh min-w-0 flex-1 flex-col md:h-svh md:overflow-y-auto md:[scrollbar-gutter:stable]">
       <!-- The first row scrolls away; the sections stay on top. Without sections the first row stays. -->
       <header
         :class="cn(
