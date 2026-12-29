@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { canCancelDeployment, deploymentStateInfo } from '../src/lib/format.ts'
+import { canCancelDeployment, deploymentInProgress, deploymentStateInfo, elapsedSeconds } from '../src/lib/format.ts'
 
 test('a build can be cancelled until it goes live', () => {
   for (const s of ['queued', 'fetching', 'validating', 'building', 'starting', 'health_check']) assert.equal(canCancelDeployment(s), true, s)
@@ -61,4 +61,14 @@ test('a short count follows the language for its decimal', async () => {
   const { compactCount } = await import('../src/lib/format.ts')
   assert.equal(compactCount(12_345, 'nl-NL'), '12,3k')
   assert.equal(compactCount(9999, 'nl-NL'), '9.999')
+})
+
+test('the time a deployment has been running, in whole seconds', () => {
+  const t = Date.parse('2026-12-29T10:00:00Z')
+  assert.equal(elapsedSeconds('2026-12-29T10:00:00Z', t + 72_900), 72)
+  assert.equal(elapsedSeconds('2026-12-29T10:00:00Z', t - 3000), 0)
+  assert.equal(elapsedSeconds('', t), 0)
+  assert.equal(deploymentInProgress('health_check'), true)
+  assert.equal(deploymentInProgress('queued'), true)
+  assert.equal(deploymentInProgress('cancelled'), false)
 })

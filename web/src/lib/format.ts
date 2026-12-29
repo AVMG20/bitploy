@@ -33,6 +33,12 @@ export function canCancelDeployment(state: string): boolean {
   return CANCELLABLE.includes(state)
 }
 
+const ENDED = ['running', 'failed', 'superseded', 'cancelled']
+/** A deployment that waits, builds, starts or is going live. */
+export function deploymentInProgress(state: string): boolean {
+  return !ENDED.includes(state)
+}
+
 /**
  * A deployment's state in words. A finished deployment (`running`) is the
  * version the app runs: "Live" while the app runs, "Current" when the app is
@@ -139,6 +145,11 @@ export function formatDuration(seconds: number | null | undefined): string {
   if (m < 60) return `${m} min ${s % 60} s`
   const h = Math.floor(m / 60)
   return `${h} h ${m % 60} min`
+}
+
+/** Whole seconds since a time; 0 when this device's clock is behind the server's. */
+export function elapsedSeconds(since: string, now: number): number {
+  return Math.max(0, Math.floor((now - new Date(since).getTime()) / 1000)) || 0
 }
 
 /** "Up 3 d 4 h" style uptime from a start time. */

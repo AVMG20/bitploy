@@ -7,6 +7,7 @@ import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import LogLines from '@/components/LogLines.vue'
 import CopyForAiButton from '@/components/CopyForAiButton.vue'
 import { plainHint } from '@/lib/errors'
+import ElapsedTime from '@/components/ElapsedTime.vue'
 import EmptyState from '@/components/EmptyState.vue'
 import QueryError from '@/components/QueryError.vue'
 import RelativeTime from '@/components/RelativeTime.vue'
@@ -15,7 +16,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { keys, livePoll, REFRESH_MS, useApp } from '@/composables/queries'
 import { api } from '@/lib/api'
-import { commitUrl, deployedVia, deploymentStateInfo, describeSource, formatDuration, shortSha, versionLabel } from '@/lib/format'
+import { commitUrl, deployedVia, deploymentInProgress, deploymentStateInfo, describeSource, formatDuration, shortSha, versionLabel } from '@/lib/format'
 import type { Deployment, DeploymentService } from '@/lib/types'
 import ServiceIcon from '@/components/ServiceIcon.vue'
 import { isMulti, serviceRole } from '@/lib/services'
@@ -108,6 +109,7 @@ function serviceState(d: Deployment, s: DeploymentService) {
             <StatusBadge v-bind="stateOf(d)" />
             <span class="text-[13px] text-muted-foreground"><RelativeTime :date="d.queued_at" /> {{ deployedVia(d.channel) }}</span>
             <span v-if="d.duration_seconds !== null" class="text-[13px] text-muted-foreground tabular-nums">Took {{ formatDuration(d.duration_seconds) }}</span>
+            <span v-else-if="d.started_at && deploymentInProgress(d.state)" class="text-[13px] text-muted-foreground"><ElapsedTime :since="d.started_at" class="text-foreground" /> so far</span>
             <div class="ml-auto flex flex-wrap items-center gap-2">
               <Button as-child size="sm" variant="ghost" class="text-muted-foreground">
                 <RouterLink :to="{ name: 'app-logs', params: { slug }, query: { kind: 'build', deployment: d.id } }"><ScrollText /> Build log</RouterLink>

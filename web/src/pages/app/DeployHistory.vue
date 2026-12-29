@@ -1,41 +1,47 @@
 <script setup lang="ts">
 // The last deployments as a chart, oldest on the left: how tall is how long it
-// took, the colour is how it ended. Hovering names the deployment, a click
+// took, the colour is how it ended. One that still builds stands on the right in
+// a softer green and grows every second. Hovering names the deployment, a click
 // opens its build log (the list below has the same link for the keyboard).
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useElementSize } from '@vueuse/core'
 import { AxisType } from '@unovis/ts'
 import { VisAxis, VisPlotline, VisStackedBar, VisXYContainer } from '@unovis/vue'
 import { ChartContainer, ChartCrosshair, ChartTooltip } from '@/components/ui/chart'
+import { useSecondsNow } from '@/composables/useNow'
 import { escapeHtml } from '@/lib/builds'
 import { barSlots, durationTicks } from '@/lib/deployChart'
-import { formatDuration, shortSha, versionLabel } from '@/lib/format'
+import { deploymentInProgress, deploymentStateInfo, elapsedSeconds, formatDuration, shortSha, versionLabel } from '@/lib/format'
 import type { Deployment } from '@/lib/types'
 
 const props = defineProps<{ slug: string; deployments: readonly Deployment[] }>()
 const router = useRouter()
 const MAX = 40
 
-type Outcome = 'live' | 'failed' | 'other'
+type Outcome = 'live' | 'failed' | 'other' | 'busy'
 interface Bar {
   i: number
   d: Deployment
+  /** 0 while it still builds: its height comes from the clock (busyY). */
   seconds: number
   outcome: Outcome
 }
-const COLOR: Record<Outcome, string> = { live: 'var(--chart-1)', failed: 'var(--destructive)', other: 'var(--chart-4)' }
-const WORD: Record<Outcome, string> = { live: 'Went live', failed: 'Failed', other: 'Cancelled' }
+const COLOR: Record<Outcome, string> = { live: 'var(--chart-1)', failed: 'var(--destructive)', other: 'var(--chart-4)', busy: 'color-mix(in oklab, var(--chart-1) 50%, transparent)' }
+const WORD: Record<Exclude<Outcome, 'busy'>, string> = { live: 'Went live', failed: 'Failed', other: 'Cancelled' }
 
-// One that still builds has no duration yet; it gets its bar when it is done.
+function outcomeOf(d: Deployment): Outcome {
+  if (deploymentInProgress(d.state)) return 'busy'
+  return d.state === 'failed' ? 'failed' : d.state === 'cancelled' ? 'other' : 'live'
+}
 const bars = computed<Bar[]>(() =>
   props.deployments
-    .filter((d) => d.duration_seconds !== null)
+    .filter((d) => d.duration_seconds !== null || deploymentInProgress(d.state))
     .slice(0, MAX)
     .reverse()
-    .map((d, i) => ({ i, d, seconds: d.duration_seconds!, outcome: d.state === 'failed' ? 'failed' : d.state === 'cancelled' ? 'other' : 'live' })),
+    .map((d, i) => ({ i, d, seconds: d.duration_seconds ?? 0, outcome: outcomeOf(d) })),
 )
-const ended = computed(() => bars.value.filter((b) => b.outcome !== 'other'))
+const ended = computed(() => bars.value.filter((b) => b.outcome === 'live' || b.outcome === 'failed'))
 const good = computed(() => ended.value.filter((b) => b.outcome === 'live'))
 const typical = computed(() => {
   const t = good.value.map((b) => b.seconds).sort((a, b) => a - b)
@@ -46,7 +52,20 @@ const slowest = computed(() => (good.value.length ? good.value.reduce((a, b) => 
 const x = (b: Bar) => b.i
 const y = (b: Bar) => b.seconds
 const color = (b: Bar) => COLOR[b.outcome]
-const ticksY = computed(() => durationTicks(Math.max(0, ...bars.value.map(y))))
+
+// The bars that still build are a layer of their own: only that layer is drawn
+// again each second, since new data for the whole chart would close the tooltip.
+const busy = computed(() => bars.value.filter((b) => b.outcome === 'busy'))
+const now = useSecondsNow(() => busy.value.some((b) => b.d.started_at))
+const soFar = (b: Bar) => (b.outcome === 'busy' && b.d.started_at ? elapsedSeconds(b.d.started_at, now.value) : 0)
+/** A new function each second, which is what makes the layer draw again. */
+const busyY = computed(() => {
+  void now.value
+  return (b: Bar) => soFar(b)
+})
+// A number first, so the axis changes only when a growing bar passes the top.
+const topY = computed(() => durationTicks(Math.max(0, ...bars.value.map(y), ...busy.value.map(soFar))).at(-1)!)
+const ticksY = computed(() => durationTicks(topY.value))
 const slots = computed(() => barSlots(bars.value.length))
 
 const box = ref<HTMLElement | null>(null)
@@ -71,14 +90,20 @@ function template(b: Bar | undefined): string {
   hovered = b
   const { d } = b
   const source = [d.commit_sha && shortSha(d.commit_sha), d.commit_message?.split('\n')[0]].filter(Boolean).join(' ')
-  const row = (label: string, value: string) => `<div class="flex justify-between gap-6"><span class="text-muted-foreground">${label}</span><span class="font-medium tabular-nums">${escapeHtml(value)}</span></div>`
+  const word = b.outcome === 'busy' ? deploymentStateInfo(d.state).label : WORD[b.outcome]
+  const row = (label: string, value: string, attrs = '') => `<div class="flex justify-between gap-6"><span class="text-muted-foreground">${label}</span><span class="font-medium tabular-nums" ${attrs}>${escapeHtml(value)}</span></div>`
   return `<div class="grid max-w-72 min-w-48 gap-1.5 rounded-lg bg-popover px-3 py-2.5 text-xs text-popover-foreground shadow-raised">
-    <div class="flex items-center gap-2 font-medium"><span class="size-2 rounded-full" style="background:${COLOR[b.outcome]}"></span>${escapeHtml(versionLabel(d.seq))}<span class="ml-auto font-normal text-muted-foreground">${WORD[b.outcome]}</span></div>
+    <div class="flex items-center gap-2 font-medium"><span class="size-2 rounded-full" style="background:${COLOR[b.outcome]}"></span>${escapeHtml(versionLabel(d.seq))}<span class="ml-auto font-normal text-muted-foreground">${word}</span></div>
     ${source ? `<div class="truncate text-muted-foreground">${escapeHtml(source)}</div>` : ''}
-    ${row('Took', formatDuration(b.seconds))}
+    ${b.outcome !== 'busy' ? row('Took', formatDuration(b.seconds)) : d.started_at ? row('So far', formatDuration(soFar(b)), 'data-so-far') : ''}
     ${row('Started', when(d.queued_at))}
   </div>`
 }
+// The tooltip is plain HTML, so its time is written into it while it is open.
+watch(now, () => {
+  const el = box.value?.querySelector('[data-so-far]')
+  if (el && hovered?.outcome === 'busy') el.textContent = formatDuration(soFar(hovered))
+})
 function openLog() {
   if (hovered) void router.push({ name: 'app-logs', params: { slug: props.slug }, query: { kind: 'build', deployment: hovered.d.id } })
 }
@@ -100,10 +125,11 @@ function openLog() {
         <dd class="mt-1 text-sm font-medium tabular-nums">{{ formatDuration(slowest.seconds) }} <span class="font-normal text-muted-foreground">{{ versionLabel(slowest.d.seq).toLowerCase() }}</span></dd>
       </div>
     </dl>
-    <div ref="box" class="min-w-0 cursor-pointer" role="img" :aria-label="`How long the last ${bars.length} deployments took. ${good.length} of ${ended.length} went live.`" @click="openLog" @mouseleave="hovered = null">
+    <div ref="box" class="min-w-0 cursor-pointer" role="img" :aria-label="`How long the last ${bars.length - busy.length} deployments took. ${good.length} of ${ended.length} went live.${busy.length ? ` ${busy.length} in progress.` : ''}`" @click="openLog" @mouseleave="hovered = null">
       <ChartContainer :config="{}" class="aspect-auto! h-48 w-full">
-        <VisXYContainer class="column-cursor" :data="bars" :x-domain="[-0.5, slots - 0.5]" :y-domain="[0, ticksY.at(-1)!]" :margin="{ top: 8, left: 4, right: 4 }" :duration="0">
+        <VisXYContainer class="column-cursor" :data="bars" :x-domain="[-0.5, slots - 0.5]" :y-domain="[0, topY]" :margin="{ top: 8, left: 4, right: 4 }" :duration="0">
           <VisStackedBar :x="x" :y="[y]" :color="color" :data-step="1" :bar-max-width="36" :bar-padding="0.25" :rounded-corners="4" :duration="0" />
+          <VisStackedBar v-if="busy.length" :x="x" :y="[busyY]" :color="color" :data-step="1" :bar-max-width="36" :bar-padding="0.25" :rounded-corners="4" :duration="900" />
           <VisPlotline v-if="typical !== null" :axis="AxisType.Y" :value="typical" color="color-mix(in oklch, var(--foreground) 35%, transparent)" :line-width="1" :line-style="[4, 4]" :duration="0" />
           <VisAxis type="x" :tick-values="ticksX" :tick-format="tickX" :grid-line="false" :domain-line="false" :tick-line="false" />
           <VisAxis type="y" :tick-values="ticksY" :tick-format="tickY" :domain-line="false" :tick-line="false" />
